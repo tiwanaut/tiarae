@@ -13,13 +13,13 @@ const shadeName = s => /^\d/.test(s) && s !== '1B' ? `Colour ${s}` : s;
 const WORDS = {Black:'black jet','1B':'black off-black natural','4':'brown dark brown chocolate','27':'blonde honey light brown caramel','30':'brown auburn copper','33':'auburn red dark brown','613':'blonde light platinum','30/33':'brown auburn red','27/613':'blonde honey','27/30':'brown blonde caramel','30/350':'red copper ginger','Burgundy':'burgundy red wine'};
 
 const P = {
-  amara:{name:'Amara Curls',price:'From ₦7,500',len:'12″ and 24″',lens:['12″','24″'],line:'Soft, bouncy curls',best:'Boho and French curls',img:'amara-b2.jpg',life:'amara-cam.jpg',
+  amara:{name:'Amara Curls',price:'From ₦7,500',len:'12″ and 24″',lens:['12″','24″'],line:'Soft, bouncy curls',best:'Boho and French curls',img:'amara-b4.jpg',life:'girl4-5.jpg',
     shades:['Black','30/33','33','27/613','30','27/30','4'],imgs:['amara-b4.jpg','amara-b2.jpg','amara-b7.jpg','amara-b1.jpg','amara-b5.jpg','amara-b3.jpg','amara-b6.jpg'],
     blurb:'Defined curls with plenty of volume, in 12 and 24 inch lengths from ₦7,500.'},
-  noa:{name:'Noa Straight',price:'₦14,500',len:'28″',lens:['28″'],line:'Sleek and polished',best:'Knotless and straight-backs',img:'noa-b4.jpg',life:'install-Noa-2.jpg',
+  noa:{name:'Noa Straight',price:'₦14,500',len:'28″',lens:['28″'],line:'Sleek and polished',best:'Knotless and straight-backs',img:'noa-b5.jpg',life:'install-Noa-1.jpg',
     shades:['Black','27','30','4','33','Burgundy'],imgs:['noa-b2.jpg','noa-b5.jpg','noa-b4.jpg','noa-b3.jpg','noa-b1.jpg','noa-b6.jpg'],
     blurb:'Sleek straight hair in our longest length of 28 inches for ₦14,500.'},
-  moriah:{name:'Moriah Wave',price:'₦16,500',len:'26″',lens:['26″'],line:'Full, easy movement',best:'Goddess and boho waves',img:'moriah-b3.jpg',life:'moriah-cam.jpg',
+  moriah:{name:'Moriah Wave',price:'₦16,500',len:'26″',lens:['26″'],line:'Full, easy movement',best:'Goddess and boho waves',img:'moriah-b1.jpg',life:'install-Moriah-2.jpg',
     shades:['1B','33','613','30','30/350'],imgs:['moriah-b2.jpg','moriah-b1.jpg','moriah-b5.jpg','moriah-b3.jpg','moriah-b6.jpg'],
     blurb:'A soft body wave at 26 inches with a loose and flowing finish for ₦16,500.'}
 };
@@ -27,8 +27,7 @@ const SH = []; for (const k in P) P[k].shades.forEach((s, i) => SH.push({k, s, i
 const heartSvg = '<svg viewBox="0 0 24 24"><path d="M12 19.5s-7-4.4-7-9.6A4 4 0 0 1 12 7.7a4 4 0 0 1 7 2.2c0 5.2-7 9.6-7 9.6z"/></svg>';
 
 const shadeCard = (x) => { const p = P[x.k]; return `<article class="card">
-  <div class="ph"><img class="prod" src="${A(x.img)}" alt="${p.name} bundle in ${shadeName(x.s)}" loading="lazy"><img class="alt" src="${A(p.life)}" alt="" loading="lazy">
-    <button class="heart" aria-pressed="false" aria-label="Save ${p.name} in ${shadeName(x.s)} to wishlist" data-wish="${x.k}|${x.s}|${x.img}">${heartSvg}</button>
+  <div class="ph"><img class="prod" src="${A(x.img)}" alt="${p.name} bundle in ${shadeName(x.s)}" loading="lazy">    <button class="heart" aria-pressed="false" aria-label="Save ${p.name} in ${shadeName(x.s)} to wishlist" data-wish="${x.k}|${x.s}|${x.img}">${heartSvg}</button>
     <div class="quick"><span>Choose a length</span>${p.lens.map(l => `<button data-add="${x.k}|${x.s}|${x.img}|${l}">${l}</button>`).join('')}</div></div>
   <div class="nm">${p.name} <em>in ${shadeName(x.s)}</em></div>
   <div class="meta"><span>${p.price}</span><small>${dot(x.s)}${p.len}</small></div></article>`; };
@@ -59,7 +58,7 @@ $('#compare').innerHTML = ['amara','noa','moriah'].map(k => { const p = P[k]; re
   <a class="btn iv w" href="wireframes/#pdp-a">Shop ${p.name}</a></div>`; }).join('');
 
 // best sellers
-$('#best').innerHTML = [1, 16, 7, 4, 13, 9, 3, 15].map(i => shadeCard(SH[i])).join('');
+$('#best').innerHTML = [1, 17, 7, 4, 13, 9, 3, 15].map(i => shadeCard(SH[i])).join('');
 $$('[data-scroll]').forEach(b => b.addEventListener('click', () => { const t = $('#' + b.dataset.scroll); t.scrollBy({left:(t.clientWidth / 4 + 6) * +b.dataset.dir, behavior:'smooth'}); }));
 
 // spotlight
@@ -89,16 +88,16 @@ $$('.film', films).forEach(f => { const v = $('video', f), ph = $('.ph', f);
   v.addEventListener('timeupdate', () => { $('.prog i', f).style.width = (v.currentTime / v.duration * 100 || 0) + '%'; }); });
 
 // inspiration
-const INS = [['girl2-1.jpg','Moriah Wave in 1B','Four bundles at 26 inches'],['amara-cam.jpg','Amara Curls in Black','Five bundles at 24 inches'],['girl1-5.jpg','Amara Curls in Colour 33','Five bundles at 24 inches'],['install-Noa-2.jpg','Noa Straight in Colour 4','Six bundles at 28 inches'],['girl3-3.jpg','Noa Straight in Black','Six bundles at 28 inches'],['moriah-cam.jpg','Moriah Wave in Colour 30','Four bundles at 26 inches']];
+const INS = [['girl2-3.jpg','Moriah Wave in 1B','Four bundles at 26 inches'],['girl1-5.jpg','Amara Curls in Colour 33','Five bundles at 24 inches'],['girl3-5.jpg','Noa Straight in Black','Six bundles at 28 inches'],['install-Moriah-4.jpg','Moriah Wave in Colour 30','Four bundles at 26 inches']];
 $('#inspo').innerHTML = INS.map(([im, t, t2]) => `<div class="it"><div class="ph"><img src="${A(im)}" alt="${t}" loading="lazy" style="object-position:50% 30%"></div><div class="t">${t}</div><div class="t2">${t2}</div><a class="lk" href="wireframes/#pdp-a">Shop the look</a></div>`).join('');
 
 // reviews ticker
-const REV = [['My braider asked where I got it. No tangling, and the curls held for six weeks.','Ada O., Lekki','Amara Curls in Colour 30/33','girl1-3.jpg'],['Exactly the shade in the photos. First time that has happened to me online.','Tolu A., Yaba','Noa Straight in Colour 4','noa-cam.jpg'],['Light on my head, and it still looked fresh at week five.','Chioma E., Ikeja','Moriah Wave in Colour 30','moriah-cam.jpg'],['Arrived the next morning, just in time for my appointment.','Bisi K., Surulere','Amara Curls in Black',''],['So easy to install that my braider finished an hour early.','Ngozi U., Ajah','Noa Straight in Black','install-Noa.jpg'],['I have reordered three times and the quality is the same every time.','Funmi B., Gbagada','Moriah Wave in 1B','']];
+const REV = [['My braider asked where I got it. No tangling, and the curls held for six weeks.','Ada O., Lekki','Amara Curls in Colour 30/33',''],['Exactly the shade in the photos. First time that has happened to me online.','Tolu A., Yaba','Noa Straight in Colour 4',''],['Light on my head, and it still looked fresh at week five.','Chioma E., Ikeja','Moriah Wave in Colour 30',''],['Arrived the next morning, just in time for my appointment.','Bisi K., Surulere','Amara Curls in Black',''],['So easy to install that my braider finished an hour early.','Ngozi U., Ajah','Noa Straight in Black',''],['I have reordered three times and the quality is the same every time.','Funmi B., Gbagada','Moriah Wave in 1B','']];
 const rc = ([t, by, pr, im]) => `<figure class="rc"><span class="stars" aria-label="5 out of 5">★★★★★</span><p>${t}</p><figcaption class="by">${im ? `<span class="ph"><img src="${A(im)}" alt="" loading="lazy"></span>` : ''}<span><b>${by}</b><span>${pr}</span></span></figcaption></figure>`;
 $('#ticker').innerHTML = REV.map(rc).join('') + REV.map(rc).join('').replaceAll('<figure class="rc"', '<figure class="rc" aria-hidden="true"');
 
 // the TIARAE standard: stacked sticky cards
-const STD = [['Worth the sit','The hair should be worth every hour in the chair.','girl3-3.jpg','50% 30%'],['Nothing lost on the way','The shade you choose on screen is the shade that arrives.','install-Noa-4.jpg','50% 35%'],['Priced to come back','Fair prices and the same hair with every order.','girl2-1.jpg','50% 30%']];
+const STD = [['Worth the sit','The hair should be worth every hour in the chair.','girl3-3.jpg','50% 30%'],['Nothing lost on the way','The shade you choose on screen is the shade that arrives.','install-Noa-4.jpg','50% 35%'],['Priced to come back','Fair prices and the same hair with every order.','girl1-3.jpg','50% 30%']];
 $('#std').innerHTML = STD.map(([h, t, im, pos], i) => `<article class="scard" style="top:${160 + i * 20}px"><img src="${A(im)}" alt="" loading="lazy" style="object-position:${pos}"><div class="lab"><h3>${h}</h3><p>${t}</p></div></article>`).join('');
 const cards = $$('.scard');
 function stack() { if (reduce || innerWidth < 1000) return; cards.forEach((c, i) => { const next = cards[i + 1]; const r = c.getBoundingClientRect();
@@ -108,7 +107,7 @@ function stack() { if (reduce || innerWidth < 1000) return; cards.forEach((c, i)
 stack();
 
 // instagram
-$('#igrid').innerHTML = ['girl2-1.jpg','girl1-5.jpg','girl3-3.jpg','amara-cam.jpg','girl4-5.jpg','install-Noa-4.jpg'].map(im => `<a class="ph" href="https://www.instagram.com/tiaraehairco/" target="_blank" rel="noopener" aria-label="Open @tiaraehairco on Instagram"><img src="${A(im)}" alt="" loading="lazy" style="object-position:50% 30%"></a>`).join('');
+$('#igrid').innerHTML = ['girl2-1.jpg','girl1-1.jpg','girl4-3.jpg','moriah-b4.jpg'].map(im => `<a class="ph" href="https://www.instagram.com/tiaraehairco/" target="_blank" rel="noopener" aria-label="Open @tiaraehairco on Instagram"><img src="${A(im)}" alt="" loading="lazy" style="object-position:50% 30%"></a>`).join('');
 
 // reveal on scroll
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), {rootMargin:'0px 0px -8% 0px'});
