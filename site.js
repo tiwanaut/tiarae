@@ -52,7 +52,7 @@ $$('a[href^="#"]').forEach(a => a.addEventListener('click', e => { const t = $(a
 const startHero = () => requestAnimationFrame(() => document.body.classList.add('loaded'));
 const first = $('.hero-ph img'); first && first.complete ? startHero() : (first.onload = startHero, setTimeout(startHero, 1200));
 const hps = $$('.hp');
-function drift() { if (reduce || innerWidth < 1000) return; const y = window.scrollY || (lenis ? lenis.scroll : 0); if (y > innerHeight * 1.4) return; hps.forEach((h, i) => h.style.translate = `0 ${-y * [0.05, 0.11, 0.05][i]}px`); }
+function drift() { if (reduce || innerWidth < 1000) return; const y = window.scrollY || (lenis ? lenis.scroll : 0); if (y > innerHeight * 1.4) return; hps.forEach((h, i) => { const im = h.firstElementChild; im.style.translate = `0 ${Math.min(y * [0.07, 0.04, 0.07][i], 60)}px`; }); }
 
 // collection: one card per texture; a shade swaps the photograph
 $('#collection').innerHTML = KEYS.map(k => { const p = P[k]; return `<article class="pc rv" data-k="${k}">
@@ -67,6 +67,12 @@ $('#collection').addEventListener('click', e => { const b = e.target.closest('.s
   const img = $('img.prod', c); img.style.opacity = 0; setTimeout(() => { img.onload = () => img.style.opacity = 1; img.src = A(p.imgs[i]); }, 180);
   $('[data-wish]', c).dataset.wish = `${k}|${s}|${p.imgs[i]}`; $$('[data-add]', c).forEach(x => { const l = x.dataset.add.split('|')[3]; x.dataset.add = `${k}|${s}|${p.imgs[i]}|${l}`; }); });
 
+// cursor label over the films (mouse only)
+const cur = (() => { if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return {set(){}}; const el = document.createElement('div'); el.className = 'cur'; el.innerHTML = '<span></span>'; document.body.appendChild(el);
+  let x = 0, y = 0, tx = 0, ty = 0; addEventListener('mousemove', e => { tx = e.clientX; ty = e.clientY; }, {passive:true});
+  const loop = () => { x += (tx - x) * .18; y += (ty - y) * .18; el.style.transform = `translate(${x}px,${y}px)`; requestAnimationFrame(loop); }; loop();
+  return {el, set(t) { el.firstChild.textContent = t; }, on(t) { this.set(t); el.classList.add('on'); }, off() { el.classList.remove('on'); }}; })();
+
 // community: films and stills from different installs, captioned by style only
 const TILES = [['f','amara','Boho knotless','Five bundles, a week after install'],['s','g/amara-cam.jpg','Half-up with curly ends','Photographed in Lagos'],['f','moriah','Cornrow updo with curls','Four bundles'],['s','g/girl3-5.jpg','Floor-length knotless','Eight bundles'],['f','noa','Waist-length knotless','Six bundles, fresh from the chair']];
 $('#films').innerHTML = TILES.map(([t, k, n, d]) => t === 'f' ? `<div class="film rv"><div class="ph" tabindex="0" role="button" aria-label="Play film: ${n}">
@@ -77,8 +83,8 @@ const films = $('#films'); const fine = matchMedia('(hover: hover)').matches;
 const play = f => { $$('.film', films).forEach(o => { if (o !== f) { o.classList.remove('on'); $('video', o).pause(); } }); f.classList.add('on'); films.classList.add('playing'); $('video', f).play().catch(() => {}); };
 const stop = f => { f.classList.remove('on'); $('video', f).pause(); if (!$('.film.on', films)) films.classList.remove('playing'); };
 $$('.film', films).forEach(f => { const v = $('video', f), ph = $('.ph', f);
-  if (fine) { ph.addEventListener('mouseenter', () => play(f)); ph.addEventListener('mouseleave', () => stop(f)); }
-  ph.addEventListener('click', e => { if (e.target.closest('.snd')) return; f.classList.contains('on') && !fine ? stop(f) : play(f); });
+  if (fine) { ph.addEventListener('mouseenter', () => { play(f); cur.on && cur.on(v.muted ? 'Sound on' : 'Sound off'); }); ph.addEventListener('mouseleave', () => { stop(f); cur.off && cur.off(); }); }
+  ph.addEventListener('click', e => { if (e.target.closest('.snd')) return; if (fine) { v.muted = !v.muted; cur.set(v.muted ? 'Sound on' : 'Sound off'); return; } f.classList.contains('on') ? stop(f) : play(f); });
   ph.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f.classList.contains('on') ? stop(f) : play(f); } });
   $('.snd', f).addEventListener('click', e => { e.stopPropagation(); v.muted = !v.muted; e.target.textContent = v.muted ? 'Sound' : 'Mute'; e.target.setAttribute('aria-label', v.muted ? 'Turn sound on' : 'Turn sound off'); });
   v.addEventListener('timeupdate', () => { $('.prog i', f).style.width = (v.currentTime / v.duration * 100 || 0) + '%'; }); });
@@ -89,8 +95,13 @@ $$('.films-nav .arr').forEach(b => b.addEventListener('click', () => { const t =
 
 // reviews: the words, a first name and a place (placeholders for TIARAE to replace)
 const REV = [['My braider asked where I got it. No tangling at all, and the curls held for six weeks.','Ada','Lekki'],['Exactly the shade in the photos, which is the first time that has happened to me online.','Tolu','Yaba'],['Light on my head, and it still looked fresh at week five.','Chioma','Ikeja'],['It arrived the next morning, just in time for my appointment.','Bisi','Surulere'],['So easy to work with that my braider finished an hour early.','Ngozi','Ajah'],['I have reordered three times and the quality is the same every time.','Funmi','Gbagada']];
-const rc = (r, hide) => `<figure class="rc"${hide ? ' aria-hidden="true"' : ''}><span class="stars" aria-label="5 out of 5">★★★★★</span><blockquote>${r[0]}</blockquote><figcaption><b class="serif">${r[1]}</b><span>${r[2]}</span></figcaption></figure>`;
+const rc = (r, hide) => `<figure class="rc"${hide ? ' aria-hidden="true"' : ''}><span class="stars" role="img" aria-label="5 out of 5"><svg viewBox="0 0 12 12"><path d="M6 .8l1.55 3.3 3.6.45-2.65 2.5.68 3.57L6 8.85 2.82 10.62l.68-3.57L.85 4.55l3.6-.45z"/></svg><svg viewBox="0 0 12 12"><path d="M6 .8l1.55 3.3 3.6.45-2.65 2.5.68 3.57L6 8.85 2.82 10.62l.68-3.57L.85 4.55l3.6-.45z"/></svg><svg viewBox="0 0 12 12"><path d="M6 .8l1.55 3.3 3.6.45-2.65 2.5.68 3.57L6 8.85 2.82 10.62l.68-3.57L.85 4.55l3.6-.45z"/></svg><svg viewBox="0 0 12 12"><path d="M6 .8l1.55 3.3 3.6.45-2.65 2.5.68 3.57L6 8.85 2.82 10.62l.68-3.57L.85 4.55l3.6-.45z"/></svg><svg viewBox="0 0 12 12"><path d="M6 .8l1.55 3.3 3.6.45-2.65 2.5.68 3.57L6 8.85 2.82 10.62l.68-3.57L.85 4.55l3.6-.45z"/></svg></span><blockquote>${r[0]}</blockquote><figcaption><b class="serif">${r[1]}</b><span>${r[2]}</span></figcaption></figure>`;
 $('#ticker').innerHTML = REV.map(r => rc(r)).join('') + REV.map(r => rc(r, 1)).join('');
+
+// headings: each word rises from a mask
+$$('.hero h1, h2.d2').forEach(hd => { let i = 0; const wrap = n => { const s = document.createElement('span'); s.className = 'w'; const t = document.createElement('span'); t.style.transitionDelay = (i++ * 70) + 'ms'; t.appendChild(n); s.appendChild(t); return s; };
+  [...hd.childNodes].forEach(n => { if (n.nodeType === 3) { const parts = n.nodeValue.split(/(\s+)/); const frag = document.createDocumentFragment(); parts.forEach(p => { if (!p) return; frag.appendChild(/\s/.test(p) ? document.createTextNode(p) : wrap(document.createTextNode(p))); }); hd.replaceChild(frag, n); } else if (n.nodeType === 1 && n.tagName !== 'BR') { hd.replaceChild(wrap(n.cloneNode(true)), n); } });
+  hd.classList.add('split'); });
 
 // reveal on scroll
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), {rootMargin:'0px 0px -8% 0px'});
