@@ -14,15 +14,15 @@ const shadeName = s => /^\d/.test(s) && s !== '1B' ? `Colour ${s}` : s;
 const WORDS = {Black:'black jet','1B':'black off-black natural','4':'brown dark brown chocolate','27':'blonde honey light brown caramel','30':'brown auburn copper','33':'auburn red dark brown','613':'blonde light platinum','30/33':'brown auburn red','27/613':'blonde honey','27/30':'brown blonde caramel','30/350':'red copper ginger','Burgundy':'burgundy red wine'};
 
 const P = {
-  amara:{name:'Amara Curls',first:'Amara',last:'Curls',price:'From ₦7,500',len:'12″ and 24″',lens:['12″','24″'],line:'Soft, bouncy curls',best:'Boho and French curls',img:'amara-b4.jpg',life:'girl4-5.jpg',hero:'amara-cam.jpg',heroPos:'50% 30%',
+  amara:{name:'Amara Curls',first:'Amara',last:'Curls',price:'From ₦7,500',len:'12″ and 24″',lens:['12″','24″'],line:'Soft, bouncy curls',best:'Boho and French curls',img:'amara-b4.jpg',life:'g/amara-cam.jpg',hero:'g/girl1-3.jpg',heroPos:'50% 35%',
     shades:['Black','30/33','33','27/613','30','27/30','4'],imgs:['amara-b4.jpg','amara-b2.jpg','amara-b7.jpg','amara-b1.jpg','amara-b5.jpg','amara-b3.jpg','amara-b6.jpg'],
     blurb:'Defined curls with plenty of volume, in 12 and 24 inch lengths from ₦7,500.',
     desc:'Full, defined curls with plenty of volume. Choose 12 inches for a neater curl or 24 inches for a longer, fuller look.'},
-  noa:{name:'Noa Straight',first:'Noa',last:'Straight',price:'₦14,500',len:'28″',lens:['28″'],line:'Sleek and polished',best:'Knotless and straight-backs',img:'noa-b5.jpg',life:'install-Noa-1.jpg',hero:'noa-cam.jpg',heroPos:'50% 40%',
+  noa:{name:'Noa Straight',first:'Noa',last:'Straight',price:'₦14,500',len:'28″',lens:['28″'],line:'Sleek and polished',best:'Knotless and straight-backs',img:'noa-b5.jpg',life:'g/install-Noa-1.jpg',hero:'g/noa-cam.jpg',heroPos:'50% 40%',
     shades:['Black','27','30','4','33','Burgundy'],imgs:['noa-b2.jpg','noa-b5.jpg','noa-b4.jpg','noa-b3.jpg','noa-b1.jpg','noa-b6.jpg'],
     blurb:'Sleek straight hair in our longest length of 28 inches for ₦14,500.',
     desc:'Smooth, straight hair for clean and neat braids. At 28 inches it is our longest bundle, so there is plenty to work with.'},
-  moriah:{name:'Moriah Wave',first:'Moriah',last:'Wave',price:'₦16,500',len:'26″',lens:['26″'],line:'Full, easy movement',best:'Goddess and boho waves',img:'moriah-b1.jpg',life:'clean-Moriah-2.jpg',hero:'moriah-cam.jpg',heroPos:'50% 22%',
+  moriah:{name:'Moriah Wave',first:'Moriah',last:'Wave',price:'₦16,500',len:'26″',lens:['26″'],line:'Full, easy movement',best:'Goddess and boho waves',img:'moriah-b1.jpg',life:'g/clean-Moriah-2.jpg',hero:'g/moriah-cam.jpg',heroPos:'50% 22%',
     shades:['1B','33','613','30','30/350'],imgs:['moriah-b2.jpg','moriah-b1.jpg','moriah-b5.jpg','moriah-b3.jpg','moriah-b6.jpg'],
     blurb:'A soft body wave at 26 inches with a loose and flowing finish for ₦16,500.',
     desc:'A soft body wave with a full look and a loose finish. At 26 inches it gives braids movement without looking messy.'}
@@ -109,7 +109,7 @@ $('.spot').addEventListener('click', e => { const b = e.target.closest('#spotSw 
 renderSpot(false);
 
 // films
-const FILMS = [['amara','Amara Curls in Black at 24 inches','Boho knotless with five bundles, a week after install.'],['noa','Noa Straight in Colour 4 at 28 inches','Waist-length knotless with six bundles.'],['moriah','Moriah Wave in 1B at 26 inches','A cornrow updo with loose curls, using four bundles.']];
+const FILMS = [['amara','Amara Curls in Colour 30/33 at 24 inches','Boho knotless with five bundles, a week after install.'],['noa','Noa Straight in Colour 4 at 28 inches','Waist-length knotless with six bundles.'],['moriah','Moriah Wave in 1B at 26 inches','A cornrow updo with loose curls, using four bundles.']];
 $('#films').innerHTML = FILMS.map(([k, t, d]) => `<div class="film rv"><div class="ph" tabindex="0" role="button" aria-label="Play film: ${t}">
   <video src="${A('film/' + k + '.mp4')}" poster="${A('film/' + k + '.jpg')}" muted loop playsinline preload="none"></video><span class="play" aria-hidden="true"></span>
   <div class="ctl"><button class="snd" aria-label="Turn sound on">Sound</button></div><div class="prog"><i></i></div></div>
@@ -125,7 +125,7 @@ $$('.film', films).forEach(f => { const v = $('video', f), ph = $('.ph', f);
   v.addEventListener('timeupdate', () => { $('.prog i', f).style.width = (v.currentTime / v.duration * 100 || 0) + '%'; }); });
 
 // inspiration
-const INS = [['girl2-3.jpg','Moriah Wave in 1B','Four bundles at 26 inches'],['girl1-5.jpg','Amara Curls in Colour 33','Five bundles at 24 inches'],['girl3-5.jpg','Noa Straight in Black','Six bundles at 28 inches'],['clean-Moriah-4.jpg','Moriah Wave in Colour 30','Four bundles at 26 inches']];
+const INS = [['g/girl2-3.jpg','Moriah Wave in 1B','Four bundles at 26 inches'],['g/girl1-5.jpg','Amara Curls in Colour 33','Five bundles at 24 inches'],['g/girl3-5.jpg','Noa Straight in Black','Six bundles at 28 inches'],['g/clean-Moriah-4.jpg','Moriah Wave in Colour 30','Four bundles at 26 inches']];
 $('#inspo').innerHTML = INS.map(([im, t, t2]) => `<div class="it"><div class="ph"><img src="${A(im)}" alt="${t}" loading="lazy" style="object-position:50% 30%"></div><div class="t">${t}</div><div class="t2">${t2}</div><a class="lk" href="wireframes/#pdp-a">Shop the look</a></div>`).join('');
 
 // reviews ticker
@@ -155,8 +155,8 @@ const cutoff = () => { const now = new Date(); const lag = new Date(now.getTime(
   $('#cutoff').textContent = mins > 0 ? `Order in the next ${mins >= 60 ? `${Math.floor(mins / 60)} hr ` : ''}${mins % 60} min for delivery tomorrow.` : 'Order by 2pm tomorrow for delivery the day after.'; };
 cutoff(); setInterval(cutoff, 30000);
 
-// instagram: three looks and a brand tile
-const IG = [['girl1-3.jpg','Amara Curls in Colour 30/33','50% 30%'],null,['install-Noa-4.jpg','Noa Straight in Colour 4','50% 30%'],['girl2-1.jpg','Moriah Wave in 1B','50% 30%']];
+// instagram: two looks either side of a brand tile
+const IG = [['g/girl2-1.jpg','Moriah Wave in 1B','50% 30%'],null,['g/install-Noa-4.jpg','Noa Straight in Colour 4','50% 30%']];
 const igIcon = $('.social svg').outerHTML;
 $('#igrid').innerHTML = IG.map(x => x ? `<a class="ig rv" href="https://www.instagram.com/tiaraehairco/" target="_blank" rel="noopener"><img src="${A(x[0])}" alt="${x[1]}" loading="lazy" style="object-position:${x[2]}"><span class="ig-o">${igIcon}<span>${x[1]}</span></span></a>`
   : `<a class="ig ig-brand rv" href="https://www.instagram.com/tiaraehairco/" target="_blank" rel="noopener"><img src="assets/monogram-ivory.png" alt="" class="mono"><span class="serif">@tiaraehairco</span><span class="lk iv">Follow on Instagram</span></a>`).join('');
