@@ -25,7 +25,7 @@
 <body>
 <nav class="side" id="side" aria-label="Frames"><img src="../assets/wordmark-cocoa.png" alt="TIARAE"><div><a class="back" href="../">Back to the interactive homepage</a></div></nav>
 <main class="main"><div id="out"></div></main>
-<script src="lib.js"></script><script src="home.js"></script><script src="shop.js"></script><script src="pdp.js"></script><script src="flows.js"></script><script src="mobile.js"></script>
+<script src="ph.js"></script><script src="lib.js"></script><script src="home.js"></script><script src="shop.js"></script><script src="pdp.js"></script><script src="flows.js"></script><script src="mobile.js"></script>
 <script>
 const parts = t => t.split(' · ');
 document.getElementById('out').innerHTML = F.map(f => { const [g, n, ...d] = parts(f.title); return `<section class="frame" id="${f.id}"><h2>${g}: ${n}</h2>${d.length ? `<p>${d.join('. ')}</p>` : ''}<div class="screen ${f.cls}">${f.html}</div></section>`; }).join('');

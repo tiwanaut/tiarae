@@ -2,6 +2,7 @@
   --cocoa:#584738;--ivory:#F4F1EC;--mocha:#716052;--taupe:#A9A59D;--champ:#D8C8AF;
   --sand:#E4DCD0;--tint:#ECE6DD;--ink:#3A2E26;
   --ease:cubic-bezier(.22,.61,.36,1);--m:64px;
+  --r:12px;--sh:0 1px 2px rgba(58,46,38,.05),0 12px 32px rgba(58,46,38,.07);--sh2:0 2px 4px rgba(58,46,38,.06),0 24px 56px rgba(58,46,38,.13);
   --edge:max(var(--m),calc((100vw - 1408px)/2 + var(--m)));
 }
 *{box-sizing:border-box;margin:0;padding:0}
@@ -279,11 +280,7 @@ legend{font-size:15px;margin-bottom:12px;color:var(--cocoa)}
 .pc.rv,.film.rv,.still.rv{transform:none}
 /* hero frames hold a slightly taller photo so it can drift */
 .hp img{position:absolute;left:0;top:-8%;height:116%}
-/* cursor label for films */
-.cur{position:fixed;left:0;top:0;z-index:60;pointer-events:none}
-.cur span{position:absolute;left:0;top:0;translate:-50% -50%;display:flex;align-items:center;justify-content:center;width:96px;height:96px;border-radius:50%;background:rgba(244,241,236,.82);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font-size:13px;color:var(--cocoa);scale:0;transition:scale .5s var(--ease)}
-.cur.on span{scale:1}
-@media (hover:hover) and (pointer:fine){.film .ph{cursor:none}.film .play,.film .ctl{display:none}}
+
 .play{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);background:rgba(244,241,236,.82)!important;width:72px!important;height:72px!important;margin:-36px 0 0 -36px!important}
 /* the standard: icons lift on hover */
 .std-g svg{transition:transform .6s var(--ease)}
@@ -338,4 +335,49 @@ legend{font-size:15px;margin-bottom:12px;color:var(--cocoa)}
   *,*:before,*:after{animation:none!important;transition:none!important}
   .split .w>span{transform:none}.rv .ph{clip-path:none!important}.rv .ph img{scale:1!important}
   .hp{clip-path:none}.hp img{transform:none}.hx,.rv{opacity:1;transform:none}
+}
+
+/* ---------- cards and depth ---------- */
+.btn{border-radius:8px}
+.input{border-radius:8px}
+.sub-form .input{border-radius:8px 0 0 8px}.sub-form .btn{border-radius:0 8px 8px 0}
+/* collection: each texture sits on its own card */
+.pc{background:#fff;border-radius:var(--r);padding:12px 12px 28px;box-shadow:var(--sh);position:relative;transition:transform .7s var(--ease),box-shadow .7s var(--ease),opacity 1.1s var(--ease)}
+.pc:hover{transform:translateY(-8px)!important;box-shadow:var(--sh2)}
+.pc .ph{border-radius:8px;background:var(--tint)}
+.pc-h,.pc-l,.pc-sw{margin-left:16px;margin-right:16px}
+.pc:before,.std-g article:before,.rc:before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .5s var(--ease);background:radial-gradient(420px circle at var(--mx,50%) var(--my,50%),rgba(216,200,175,.22),transparent 60%);z-index:1}
+.pc:hover:before,.std-g article:hover:before,.rc:hover:before{opacity:1}
+/* community tiles */
+.film .ph,.still .ph{border-radius:var(--r)}
+.film,.still{transition:transform .7s var(--ease),opacity 1.1s var(--ease)}
+.film:hover,.still:hover{transform:translateY(-6px)!important}
+.film-cap{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px}
+.film-cap b{font-size:15px}
+.add{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 16px;border-radius:19px;border:1px solid var(--taupe);font-size:13px;color:var(--cocoa);white-space:nowrap;transition:background .4s var(--ease),color .4s var(--ease),border-color .4s var(--ease)}
+.add svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.4;transition:transform .5s var(--ease)}
+.add:hover{background:var(--cocoa);border-color:var(--cocoa);color:var(--ivory)}.add:hover svg{transform:rotate(90deg)}
+.prog{border-radius:1px}
+/* the standard: glass cards on the cocoa band */
+.std-g{gap:20px}
+.std-g article,.std-g article:first-child{position:relative;border:1px solid rgba(244,241,236,.12);border-radius:var(--r);background:rgba(244,241,236,.05);padding:56px 40px 52px;transition:transform .7s var(--ease),background .7s var(--ease),border-color .7s var(--ease)}
+.std-g article:hover{transform:translateY(-8px);background:rgba(244,241,236,.08);border-color:rgba(244,241,236,.22)}
+.std-g svg{width:56px;height:56px}
+.std-g article>svg{box-sizing:content-box;padding:22px;border-radius:50%;background:rgba(244,241,236,.07)}
+/* reviews: cards with depth */
+.ticker{padding:12px 0 48px}
+.ticker-in{gap:20px}
+.rc{position:relative;width:380px;background:#fff;border:0;border-radius:var(--r);padding:36px 36px 32px;box-shadow:var(--sh);transition:transform .7s var(--ease),box-shadow .7s var(--ease)}
+.rc:hover{transform:translateY(-6px);box-shadow:var(--sh2)}
+.rc .stars svg{width:20px;height:20px}
+/* newsletter: an inset card */
+.news{background:transparent;padding:0}
+.news-in{background:var(--tint);border-radius:20px;padding:88px 80px;max-width:calc(1408px - 2 * var(--m));margin:0 auto}
+@media (max-width:1000px){
+  .news-in{margin:0 var(--m);padding:56px 24px;grid-template-columns:minmax(0,1fr)}
+  .pc:hover,.film:hover,.still:hover,.std-g article:hover,.rc:hover{transform:none!important}
+  .std-g article,.std-g article:first-child{padding:44px 28px;border-top:1px solid rgba(244,241,236,.12)}
+  .std-g{gap:12px}
+  .rc{width:300px;padding:28px 24px}
+  .film-cap{flex-direction:column;align-items:flex-start;gap:10px}
 }

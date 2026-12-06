@@ -3,7 +3,7 @@ const ICONS = {
   search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/>',
   user:'<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.4-3.6 4.2-5.4 7.5-5.4s6.1 1.8 7.5 5.4"/>',
   heart:'<path d="M12 19.5s-7-4.4-7-9.6A4 4 0 0 1 12 7.7a4 4 0 0 1 7 2.2c0 5.2-7 9.6-7 9.6z"/>',
-  bag:'<path d="M5.5 8.5h13l-.9 11.5H6.4z"/><path d="M9 8.5V7a3 3 0 0 1 6 0v1.5"/>',
+  bag:'<path d="M3.5 4.5h2.2l2.1 10.2h10.4l1.8-7.2H7"/><circle cx="9.5" cy="19" r="1.3"/><circle cx="17" cy="19" r="1.3"/>',
   menu:'<path d="M4 8h16M4 16h16"/>', close:'<path d="M6 6l12 12M18 6L6 18"/>',
   down:'<path d="M7 10l5 5 5-5"/>', up:'<path d="M7 14l5-5 5 5"/>', right:'<path d="M10 7l5 5-5 5"/>', left:'<path d="M14 7l-5 5 5 5"/>',
   plus:'<path d="M12 6v12M6 12h12"/>', minus:'<path d="M6 12h12"/>',
@@ -53,7 +53,7 @@ const mhdr = (n = 0, noBar) => `${noBar ? '' : `<div class="bar" style="font-siz
 // product card (per texture)
 const card = (k, o = {}) => { const p = P[k]; const img = o.img || p.img; const h = o.h || 400;
   return `<div class="card" style="width:${o.w || 272}px">
-  <div class="ph ${o.hov ? 'hovswap hov' : 'hovswap'}" style="height:${h}px;${o.out ? 'opacity:.6' : ''}"><img class="prod" src="${A(img)}"><img class="alt" src="${A(p.life)}">
+  <div class="ph ${o.hov ? 'hovswap hov' : 'hovswap'}" style="height:${h}px;${o.out ? 'opacity:.6' : ''}"><img class="prod" src="${A(img)}">
     <div class="heart">${o.fav ? `<svg class="ic" viewBox="0 0 24 24" style="fill:#584738">${ICONS.heart}</svg>` : ic('heart', 20)}</div>
     ${o.tag ? `<span class="tag">${o.tag}</span>` : ''}${o.out ? `<span class="tag lt">Sold out</span>` : ''}
     ${o.quick ? `<div style="position:absolute;left:12px;right:12px;bottom:12px;background:var(--ivory);padding:14px 16px"><div class="col ac g8"><span class="xs muted">Choose a length</span><div class="row g8">${p.lens.map((l, i) => `<span class="len" style="height:32px;min-width:52px;padding:0 10px;font-size:12px${i === 1 ? ';border-color:var(--cocoa)' : ''}">${l}</span>`).join('')}</div></div></div>` : ''}
@@ -65,9 +65,9 @@ const card = (k, o = {}) => { const p = P[k]; const img = o.img || p.img; const 
   </div>${o.out ? `<div style="margin-top:12px"><span class="lk">Notify me</span></div>` : ''}</div>`; };
 
 // card per shade (Vinty style)
-const shadeCard = (s, o = {}) => { const p = P[s.k]; return `<div class="card" style="width:${o.w || 272}px">
-  <div class="ph hovswap ${o.hov ? 'hov' : ''}" style="height:${o.h || 360}px;${o.out ? 'opacity:.6' : ''}"><img class="prod" src="${A(s.img)}"><img class="alt" src="${A(p.life)}"><div class="heart">${ic('heart', 20)}</div>${o.tag ? `<span class="tag">${o.tag}</span>` : ''}${o.out ? `<span class="tag lt">Sold out</span>` : ''}</div>
-  <div style="padding-top:14px"><div class="name" style="font-size:21px">${p.name} <em>in ${/^\d/.test(s.s) && !s.s.includes('B') ? 'Colour ' + s.s : s.s}</em></div>
+const shadeCard = (s, o = {}) => { const p = P[s.k]; return `<div class="card" style="background:#fff;border-radius:12px;padding:10px 10px 22px;box-shadow:0 1px 2px rgba(58,46,38,.05),0 12px 32px rgba(58,46,38,.07);width:${o.w || 272}px">
+  <div class="ph hovswap ${o.hov ? 'hov' : ''}" style="border-radius:8px;height:${o.h || 360}px;${o.out ? 'opacity:.6' : ''}"><img class="prod" src="${A(s.img)}"><div class="heart">${ic('heart', 20)}</div>${o.tag ? `<span class="tag">${o.tag}</span>` : ''}${o.out ? `<span class="tag lt">Sold out</span>` : ''}</div>
+  <div style="padding:16px 8px 0"><div class="name" style="font-size:21px">${p.name} <em>in ${/^\d/.test(s.s) && !s.s.includes('B') ? 'Colour ' + s.s : s.s}</em></div>
   <div class="row jb ac" style="margin-top:6px"><span class="sm">${p.price}</span><span class="row ac g8">${sw(s.s, '', 12)}<span class="xs muted">${p.len}</span></span></div>
   ${o.out ? `<div style="margin-top:10px"><span class="lk">Notify me</span></div>` : ''}</div></div>`; };
 
@@ -77,7 +77,7 @@ const footA = () => `<div class="foot"><div class="row jb" style="gap:64px">
   <div class="row" style="gap:96px">
   <div><div class="sm" style="margin-bottom:20px;opacity:.55">Shop</div><a>Shop all</a><a>Amara Curls</a><a>Noa Straight</a><a>Moriah Wave</a><a>Best sellers</a><a>Gift cards</a></div>
   <div><div class="sm" style="margin-bottom:20px;opacity:.55">Help</div><a>Customer care</a><a>FAQs</a><a>Shipping and delivery</a><a>Returns and exchanges</a><a>Instagram</a><a>WhatsApp</a></div>
-  <div><div class="sm" style="margin-bottom:20px;opacity:.55">TIARAE</div><a>About</a><a>Hair guide</a><a>Braid inspiration</a><a>My account</a></div></div></div>
+  <div><div class="sm" style="margin-bottom:20px;opacity:.55">TIARAE</div><a>About</a><a>Hair guide</a><a>Instagram</a><a>My account</a></div></div></div>
   <div class="row jb ac" style="margin-top:96px;padding-top:24px;border-top:1px solid rgba(244,241,236,.18);font-size:12px"><span style="opacity:.6">© 2026 TIARAE Hair</span><span class="row" style="gap:20px;opacity:.6">${PAY.map(x => `<span>${x}</span>`).join('')}</span><span class="row g24" style="opacity:.6"><span>Privacy</span><span>Terms</span><span>Cookies</span></span></div></div>`;
 
 const F = [];

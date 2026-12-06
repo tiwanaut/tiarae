@@ -11,7 +11,7 @@ const info = (o = {}) => { const p = P.amara; return `<div style="${o.w ? 'width
   ${o.out ? `<div style="background:var(--tint);padding:20px;margin:-12px 0 32px"><div class="sm" style="margin-bottom:4px">Colour 4 is sold out</div><div class="xs muted" style="margin-bottom:14px">Back in about two weeks. We'll email you the day it lands.</div><div class="row g8"><div class="input" style="flex:1;background:var(--ivory);height:44px">Email address</div><span class="btn sm" style="height:44px">Notify me</span></div></div>` : ''}
   <div class="sm" style="margin-bottom:14px">Length</div><div class="row g8" style="margin-bottom:32px"><span class="len">12″ · ₦7,500</span><span class="len on">24″ · ₦9,000</span></div>
   <div class="row jb sm" style="margin-bottom:14px"><span>Quantity</span><span class="xs muted">Most full looks use 5 bundles</span></div>
-  <div class="row g8"><div class="qty"><span>${ic('minus', 14)}</span><span>5</span><span>${ic('plus', 14)}</span></div><span class="btn ${o.out ? '' : ''}" style="flex:1">Add to bag · ₦45,000</span><span class="len" style="height:48px;min-width:48px;padding:0">${ic('heart', 20)}</span></div>
+  <div class="row g8"><div class="qty"><span>${ic('minus', 14)}</span><span>5</span><span>${ic('plus', 14)}</span></div><span class="btn ${o.out ? '' : ''}" style="flex:1">Add to cart · ₦45,000</span><span class="len" style="height:48px;min-width:48px;padding:0">${ic('heart', 20)}</span></div>
   <div class="row g24 xs muted" style="margin-top:20px;white-space:nowrap"><span class="row ac g8">${ic('truck', 16)} Lagos next day</span><span class="row ac g8">${ic('lock', 16)} Secure payment</span><span class="row ac g8">${ic('ig', 16)} Ask us on Instagram</span></div>
   ${o.acc ? `<div style="margin-top:40px">${['Description','Hair care instructions','Delivery and returns'].map(x => `<div class="acc">${x}${ic('plus', 16)}</div>`).join('')}<div class="rule"></div></div>` : ''}
 </div>`; };
@@ -22,13 +22,13 @@ frame('pdp-a', 'Product · A · Thumbnails, main image, details on the right (br
   <div class="ph" style="flex:1;height:760px"><img class="prod" src="${A('amara-b2.jpg')}" style="padding:10% 14%"><div class="heart" style="top:20px;right:20px">${ic('heart', 22)}</div><div class="xs" style="position:absolute;left:20px;bottom:20px;color:var(--mocha)">Natural light, unedited</div></div></div>
   ${info({acc:1})}</div>`);
 
-frame('pdp-b', 'Product · B · Scrolling image column, sticky details, shade tiles', `${hdrA('Shop', 0)}
+frame('pdp-b', 'Product · B · Bundle-only gallery, sticky details, shade tiles', `${hdrA('Shop', 0)}
 <div class="row" style="gap:64px;padding-right:64px">
   <div style="width:720px;display:grid;grid-template-columns:1fr 1fr;gap:4px">
-    <div class="ph" style="height:460px"><img class="prod" src="${A('amara-b2.jpg')}"></div><div class="ph" style="height:460px"><img src="${A('girl1-5.jpg')}" style="object-position:50% 30%"></div>
-    <div class="ph" style="height:460px;grid-column:span 2"><img src="${A('amara-cam.jpg')}" style="object-position:50% 50%"></div></div>
+    <div class="ph" style="height:720px;grid-column:span 2"><img class="prod" src="${A('amara-b2.jpg')}" style="padding:7% 16%"><div class="heart" style="top:20px;right:20px">${ic('heart', 22)}</div><div class="xs" style="position:absolute;left:24px;bottom:20px;color:var(--mocha)">Colour 30/33, natural light, unedited</div></div>
+    ${[['amara-b4.jpg','Also in Black'],['amara-b7.jpg','Also in Colour 33']].map(([im, t]) => `<div class="ph" style="height:400px"><img class="prod" src="${A(im)}" style="padding:10% 18%"><div class="xs" style="position:absolute;left:20px;bottom:16px;color:var(--mocha)">${t}</div></div>`).join('')}</div>
   <div style="padding-top:56px">${info({tiles:1, w:476})}</div></div>
-  ${note(1, 760, 960, 'Details stay pinned while images scroll. Tile thumbnails show the actual bundle in each shade.', 260)}`);
+  ${note(1, 760, 1060, 'Details stay pinned while images scroll. Only the bundle is shown: no model photos on product pages.', 260)}`);
 
 frame('pdp-c', 'Product · C · Wide gallery with captioned slides, swatch changes the whole set', `${hdrA('Shop', 0)}
 <div style="position:relative;height:640px;display:flex;gap:4px;overflow:hidden">
@@ -43,7 +43,7 @@ frame('pdp-c', 'Product · C · Wide gallery with captioned slides, swatch chang
   <div style="flex:1"><div class="row jb" style="margin-bottom:24px"><span class="h d3">₦9,000</span><span class="xs muted">or 5 bundles for ₦45,000</span></div>
     <div class="sm" style="margin-bottom:14px">Colour: <span class="muted">30/33</span></div>${swRow(P.amara.shades, 7, 30, 1, [6])}
     <div class="row g48" style="margin-top:28px"><div><div class="sm" style="margin-bottom:14px">Length</div><div class="row g8"><span class="len">12″</span><span class="len on">24″</span></div></div><div><div class="sm" style="margin-bottom:14px">Quantity</div><div class="qty"><span>${ic('minus', 14)}</span><span>5</span><span>${ic('plus', 14)}</span></div></div></div>
-    <div class="row g8" style="margin-top:32px"><span class="btn" style="flex:1">Add to bag · ₦45,000</span><span class="len" style="height:48px;min-width:48px;padding:0">${ic('heart', 20)}</span></div></div></div>`);
+    <div class="row g8" style="margin-top:32px"><span class="btn" style="flex:1">Add to cart · ₦45,000</span><span class="len" style="height:48px;min-width:48px;padding:0">${ic('heart', 20)}</span></div></div></div>`);
 
 frame('pdp-sold', 'Product · Sold-out shade · Crossed swatch with inline "Notify me"', `${hdrA('Shop', 0)}
 <div class="row" style="padding:48px 64px 72px;gap:64px"><div class="ph" style="width:680px;height:780px;opacity:.75"><img class="prod" src="${A('amara-b6.jpg')}" style="padding:10% 14%"><span class="tag lt" style="top:20px;left:20px">Sold out</span></div>${info({out:1})}</div>`);
@@ -59,16 +59,16 @@ frame('pdp-lower', 'Product · Below the fold · Details, the TIARAE note, revie
     <div style="flex:1">${[['Ada O.','Lekki','30/33 · 24″','My braider asked where I got it. No tangling, and the curls held for six weeks.', ''],['Funke B.','Surulere','Black · 12″','Soft and full. Five bundles was exactly enough for medium boho knotless.', null]].map(([n, l, v, t, im]) => `<div style="border-top:1px solid var(--sand);padding:28px 0" class="row g32"><div style="width:160px"><div class="sm">${n}</div><div class="xs muted">${l}</div><div class="xs muted" style="margin-top:8px">${ic('check', 12)} Verified purchase</div></div><div style="flex:1">${stars(12)}<p style="margin:10px 0" class="sm">${t}</p><div class="xs muted">Colour ${v}</div></div>${im ? `<div class="ph" style="width:96px;height:120px"><img src="${A(im)}"></div>` : ''}</div>`).join('')}</div></div>
   <div style="margin-top:120px"><div class="sech"><div class="h d2">You may <em>also</em> like</div></div><div class="row g24">${card('noa', {w:272, h:340})}${card('moriah', {w:272, h:340})}${shadeCard(SHADES[0], {w:272, h:340})}${shadeCard(SHADES[3], {w:272, h:340})}</div></div></div>`);
 
-frame('pdp-bag', 'Product · Added to bag · Slim panel slides in from the right (400 ms)', `${hdrA('Shop', 5)}
+frame('pdp-bag', 'Product · Added to cart · Slim panel slides in from the right (400 ms)', `${hdrA('Shop', 5)}
 <div class="row" style="padding:48px 64px;gap:64px;opacity:.5"><div class="ph" style="width:680px;height:760px"><img class="prod" src="${A('amara-b2.jpg')}"></div>${info()}</div>
 <div class="dim"></div>
 <div class="drawer" style="width:440px;display:flex;flex-direction:column">
-  <div class="row jb ac" style="padding:28px 32px;border-bottom:1px solid var(--sand)"><span class="h d4">Your bag <span class="sm muted">(5)</span></span>${ic('close', 20)}</div>
+  <div class="row jb ac" style="padding:28px 32px;border-bottom:1px solid var(--sand)"><span class="h d4">Your cart <span class="sm muted">(5)</span></span>${ic('close', 20)}</div>
   <div style="padding:20px 32px;background:var(--tint)"><div class="sm" style="margin-bottom:10px">You're ₦12,000 away from free Lagos delivery</div><div style="height:2px;background:var(--sand)"><div style="height:2px;width:60%;background:var(--cocoa)"></div></div></div>
   <div style="padding:28px 32px;flex:1"><div class="row g16"><div class="ph" style="width:96px;height:120px"><img class="prod" src="${A('amara-b2.jpg')}" style="padding:6px"></div>
     <div style="flex:1"><div class="row jb"><span class="h d5">Amara Curls</span><span class="sm">₦45,000</span></div><div class="xs muted" style="margin:4px 0 16px">Colour 30/33 · 24″</div><div class="row jb ac"><div class="qty" style="height:36px"><span>${ic('minus', 12)}</span><span class="xs">5</span><span>${ic('plus', 12)}</span></div><span class="xs muted" style="text-decoration:underline;text-underline-offset:3px">Remove</span></div></div></div>
     <div style="margin-top:40px"><div class="sm" style="margin-bottom:16px">Finish the look</div><div class="row g12 ac" style="border:1px solid var(--sand);padding:12px"><div style="width:56px;height:56px;background:var(--cocoa)" class="row ac jc">${mono(28, 'ivory')}</div><div style="flex:1"><div class="sm">Gift card</div><div class="xs muted">For your braider, from ₦25,000</div></div><span class="lk" style="font-size:12px">Add</span></div></div></div>
-  <div style="padding:24px 32px 32px;border-top:1px solid var(--sand)"><div class="row jb" style="margin-bottom:6px"><span class="sm">Subtotal</span><span class="sm">₦45,000</span></div><div class="xs muted" style="margin-bottom:20px">Delivery and discount codes at checkout</div><span class="btn w">Checkout</span><div class="c" style="margin-top:14px"><span class="lk">View bag</span></div></div></div>`);
+  <div style="padding:24px 32px 32px;border-top:1px solid var(--sand)"><div class="row jb" style="margin-bottom:6px"><span class="sm">Subtotal</span><span class="sm">₦45,000</span></div><div class="xs muted" style="margin-bottom:20px">Delivery and discount codes at checkout</div><span class="btn w">Checkout</span><div class="c" style="margin-top:14px"><span class="lk">View cart</span></div></div></div>`);
 
 // shade comparison (differentiator, lives on the product page)
 frame('pdp-compare', 'Product · Compare shades · Every shade side by side in natural light', `${hdrA('Shop', 0)}

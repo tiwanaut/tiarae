@@ -201,7 +201,7 @@ frame('pop-finder-b', 'Pop-up · Bundle finder, step 2 · Result with an email o
   <div class="row g32 ac"><div class="ph" style="width:140px;height:170px"><img class="prod" src="${A('amara-b2.jpg')}"></div>
     <div style="flex:1"><div class="sm muted">For waist-length boho knotless</div><div class="h" style="font-size:56px;margin:4px 0 8px">5 <em>bundles</em></div><div class="sm">Amara Curls at 24 inches for ₦45,000</div>
     <div class="row ac g8" style="margin-top:16px"><span class="xs muted" style="margin-right:4px">Shade</span>${swRow(P.amara.shades, 7, 18, 1)}</div></div></div>
-  <span class="btn w" style="margin-top:32px">Add all 5 to bag</span>
+  <span class="btn w" style="margin-top:32px">Add to cart</span>
   <div style="margin-top:32px;padding-top:28px;border-top:1px solid var(--sand)"><div class="sm" style="margin-bottom:14px">Email me this list with 10% off</div>
   <div class="row g8"><div class="input" style="flex:1;height:44px">Email address</div><span class="btn o sm" style="height:44px">Send</span></div></div></div>`);
 
