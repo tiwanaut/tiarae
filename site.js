@@ -44,76 +44,35 @@ const onScroll = y => { if (Math.abs(y - lastY) < 6) return; hdr.classList.toggl
 
 // smooth scroll
 let lenis = null;
-if (!reduce && window.Lenis) { lenis = new Lenis({duration:1.1, smoothWheel:true}); const raf = t => { lenis.raf(t); requestAnimationFrame(raf); }; requestAnimationFrame(raf); lenis.on('scroll', e => { onScroll(e.scroll); stack(); }); }
-else addEventListener('scroll', () => { onScroll(scrollY); stack(); }, {passive:true});
+if (!reduce && window.Lenis) { lenis = new Lenis({duration:1.1, smoothWheel:true}); const raf = t => { lenis.raf(t); requestAnimationFrame(raf); }; requestAnimationFrame(raf); lenis.on('scroll', e => { onScroll(e.scroll); drift(); }); }
+else addEventListener('scroll', () => { onScroll(scrollY); drift(); }, {passive:true});
 $$('a[href^="#"]').forEach(a => a.addEventListener('click', e => { const t = $(a.getAttribute('href')); if (!t) return; e.preventDefault(); lenis ? lenis.scrollTo(t, {offset:a.getAttribute('href') === '#top' ? -200 : -120}) : t.scrollIntoView({behavior:'smooth'}); }));
 
-// hero: text on the left, the three textures rotate on the right
-const HERO = ['amara','moriah','noa'];
-const DUR = 6500;
-$('#heroMedia').innerHTML = HERO.map((k, i) => `<a class="slide${i === 0 ? ' on' : ''}" href="#shop" aria-hidden="${i !== 0}" tabindex="${i === 0 ? 0 : -1}"><img src="${A(P[k].hero)}" alt="${P[k].name} braided and worn" style="object-position:${P[k].heroPos}"${i ? ' loading="lazy"' : ''}></a>`).join('');
-$('#heroTabs').innerHTML = HERO.map((k, i) => `<button role="tab" aria-selected="${i === 0}" data-i="${i}"><i><b></b></i><span class="serif">${P[k].name}</span><small>${P[k].price}</small></button>`).join('');
-let hi = 0, htimer = null, hstart = 0, hleft = DUR, hpaused = false;
-const slides = $$('#heroMedia .slide'), htabs = $$('#heroTabs button');
-const setHero = i => { if (i === hi) return; const prev = hi; hi = i;
-  slides.forEach((s, j) => { s.classList.toggle('on', j === i); s.classList.toggle('was', j === prev); s.setAttribute('aria-hidden', j !== i); s.tabIndex = j === i ? 0 : -1; });
-  htabs.forEach((t, j) => { t.setAttribute('aria-selected', j === i); t.classList.remove('run'); });
-  if (!reduce) { void htabs[i].offsetWidth; htabs[i].classList.add('run'); }
-  hleft = DUR; schedule(); };
-const schedule = () => { clearTimeout(htimer); if (reduce || hpaused) return; hstart = performance.now(); htimer = setTimeout(() => setHero((hi + 1) % HERO.length), hleft); };
-const pause = () => { if (hpaused) return; hpaused = true; clearTimeout(htimer); hleft -= performance.now() - hstart; $('.hero').classList.add('paused'); };
-const resume = () => { if (!hpaused) return; hpaused = false; $('.hero').classList.remove('paused'); schedule(); };
-htabs.forEach(t => t.addEventListener('click', () => setHero(+t.dataset.i)));
-$('#heroTabs').addEventListener('keydown', e => { if (!['ArrowLeft','ArrowRight'].includes(e.key)) return; const n = (hi + (e.key === 'ArrowRight' ? 1 : -1) + 3) % 3; setHero(n); htabs[n].focus(); });
-$('.hero').addEventListener('mouseenter', pause); $('.hero').addEventListener('mouseleave', resume);
-$('.hero').addEventListener('focusin', pause); $('.hero').addEventListener('focusout', resume);
-document.addEventListener('visibilitychange', () => document.hidden ? pause() : resume());
-const startHero = () => requestAnimationFrame(() => { document.body.classList.add('loaded'); if (!reduce) { htabs[0].classList.add('run'); setTimeout(schedule, 0); } });
-const first = $('#heroMedia img'); first.complete ? startHero() : (first.onload = startHero, setTimeout(startHero, 1200));
+// hero: the statement settles, then the photographs rise in
+const startHero = () => requestAnimationFrame(() => document.body.classList.add('loaded'));
+const first = $('.hero-ph img'); first && first.complete ? startHero() : (first.onload = startHero, setTimeout(startHero, 1200));
+const hps = $$('.hp');
+function drift() { if (reduce || innerWidth < 1000) return; const y = window.scrollY || (lenis ? lenis.scroll : 0); if (y > innerHeight * 1.4) return; hps.forEach((h, i) => h.style.translate = `0 ${-y * [0.05, 0.11, 0.05][i]}px`); }
 
-// collection: the bundle on white covers the photo on hover
-$('#collection').innerHTML = KEYS.map(k => { const p = P[k]; return `<article class="col-card rv">
-  <a class="ph" href="wireframes/#shop-c" aria-label="Shop ${p.name}"><img src="${A(p.life)}" alt="${p.name} installed" loading="lazy" style="object-position:50% 30%"><span class="over"><img src="${A(p.img)}" alt="" loading="lazy"></span></a>
-  <h3>${p.name}</h3><p>${p.blurb}</p><a class="lk" href="wireframes/#shop-c">Shop ${p.name}</a></article>`; }).join('');
+// collection: one card per texture; a shade swaps the photograph
+$('#collection').innerHTML = KEYS.map(k => { const p = P[k]; return `<article class="pc rv" data-k="${k}">
+  <div class="ph"><a href="wireframes/#pdp-a" tabindex="-1" aria-hidden="true"><img class="prod" src="${A(p.imgs[0])}" alt="" loading="lazy"></a>
+    <button class="heart" aria-pressed="false" aria-label="Save ${p.name} to wishlist" data-wish="${k}|${p.shades[0]}|${p.imgs[0]}">${heartSvg}</button>
+    <div class="quick"><span>Add to cart</span>${p.lens.map(l => `<button data-add="${k}|${p.shades[0]}|${p.imgs[0]}|${l}">${l}</button>`).join('')}</div></div>
+  <div class="pc-h"><h3 class="serif"><a href="wireframes/#pdp-a">${p.name}</a></h3><span>${p.price}</span></div>
+  <p class="pc-l">${p.line}, ${p.len}</p>
+  <div class="pc-sw"><div role="radiogroup" aria-label="${p.name} shade">${p.shades.map((s, i) => swBtn(s, i, i === 0)).join('')}</div><span class="pc-n" aria-live="polite">${shadeName(p.shades[0])}</span></div></article>`; }).join('');
+$('#collection').addEventListener('click', e => { const b = e.target.closest('.sw'); if (!b) return; const c = b.closest('.pc'), k = c.dataset.k, p = P[k], i = +b.dataset.i, s = p.shades[i];
+  $$('.sw', c).forEach(x => x.setAttribute('aria-checked', x === b)); $('.pc-n', c).textContent = shadeName(s);
+  const img = $('img.prod', c); img.style.opacity = 0; setTimeout(() => { img.onload = () => img.style.opacity = 1; img.src = A(p.imgs[i]); }, 180);
+  $('[data-wish]', c).dataset.wish = `${k}|${s}|${p.imgs[i]}`; $$('[data-add]', c).forEach(x => { const l = x.dataset.add.split('|')[3]; x.dataset.add = `${k}|${s}|${p.imgs[i]}|${l}`; }); });
 
-// compare band, with the details folded away
-$('#compare').innerHTML = KEYS.map(k => { const p = P[k]; return `<div class="rv"><div class="ph"><img class="prod" src="${A(p.img)}" alt="${p.name} bundle" loading="lazy"></div>
-  <h3>${p.name}</h3><div class="line">${p.line}</div><div class="cmp-price">${p.price}</div>
-  <button class="more" aria-expanded="false" aria-controls="more-${k}">Details<i aria-hidden="true"></i></button>
-  <div class="more-b" id="more-${k}"><div><dl><div><dt>Best for</dt><dd>${p.best}</dd></div><div><dt>Lengths</dt><dd>${p.len}</dd></div><div><dt>Shades</dt><dd>${p.shades.length} shades</dd></div></dl></div></div>
-  <a class="btn iv w" href="wireframes/#pdp-a">Shop ${p.name}</a></div>`; }).join('');
-$$('#compare .more').forEach(b => b.addEventListener('click', () => { const on = b.getAttribute('aria-expanded') !== 'true'; $$('#compare .more').forEach(x => x.setAttribute('aria-expanded', on)); $('#compare').classList.toggle('open', on); }));
-
-// best sellers
-$('#best').innerHTML = [1, 17, 7, 4, 13, 9, 3, 15].map(i => shadeCard(SH[i])).join('');
-$$('[data-scroll]').forEach(b => b.addEventListener('click', () => { const t = $('#' + b.dataset.scroll); t.scrollBy({left:(t.clientWidth / 4 + 6) * +b.dataset.dir, behavior:'smooth'}); }));
-
-// shop by shade: one texture at a time, every shade photographed
-let sk = 'amara', si = 0;
-$('#spotTabs').innerHTML = KEYS.map(k => `<button role="tab" aria-selected="${k === sk}" data-k="${k}">${P[k].name}</button>`).join('');
-const spotImg = $('#spotImg');
-const swapImg = (src, alt) => { spotImg.style.opacity = 0; setTimeout(() => { spotImg.onload = () => spotImg.style.opacity = 1; spotImg.src = src; spotImg.alt = alt; }, 220); };
-const renderSpot = (fade) => { const p = P[sk];
-  $('#spotP').textContent = p.desc;
-  $('#spotSw').innerHTML = p.shades.map((s, i) => swBtn(s, i, i === si)).join('');
-  $('#spotTh').innerHTML = p.shades.map((s, i) => `<button data-i="${i}" aria-current="${i === si}" aria-label="${shadeName(s)}"><span><img src="${A(p.imgs[i])}" alt="" loading="lazy"></span><em>${s}</em></button>`).join('');
-  $('#spotName').textContent = shadeName(p.shades[si]);
-  $('#spotBtn').textContent = `Shop ${p.name}`; $('#spotPrice').textContent = p.price;
-  const src = A(p.imgs[si]), alt = `${p.name} bundle in ${shadeName(p.shades[si])}`;
-  fade ? swapImg(src, alt) : (spotImg.src = src, spotImg.alt = alt); };
-const setShade = i => { if (i === si) return; si = i; const p = P[sk];
-  $$('#spotSw .sw').forEach(b => b.setAttribute('aria-checked', +b.dataset.i === i)); $$('#spotTh button').forEach(b => b.setAttribute('aria-current', +b.dataset.i === i));
-  $('#spotName').textContent = shadeName(p.shades[i]); swapImg(A(p.imgs[i]), `${p.name} bundle in ${shadeName(p.shades[i])}`); };
-$('#spotTabs').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b || b.dataset.k === sk) return; sk = b.dataset.k; si = 0; $$('#spotTabs button').forEach(x => x.setAttribute('aria-selected', x === b)); renderSpot(true); });
-$('.spot').addEventListener('click', e => { const b = e.target.closest('#spotSw .sw, #spotTh button'); if (b) setShade(+b.dataset.i); });
-renderSpot(false);
-
-// films
-const FILMS = [['amara','Amara Curls in Colour 30/33 at 24 inches','Boho knotless with five bundles, a week after install.'],['noa','Noa Straight in Colour 4 at 28 inches','Waist-length knotless with six bundles.'],['moriah','Moriah Wave in 1B at 26 inches','A cornrow updo with loose curls, using four bundles.']];
-$('#films').innerHTML = FILMS.map(([k, t, d]) => `<div class="film rv"><div class="ph" tabindex="0" role="button" aria-label="Play film: ${t}">
+// community: films and stills from different installs, captioned by style only
+const TILES = [['f','amara','Boho knotless','Five bundles, a week after install'],['s','g/amara-cam.jpg','Half-up with curly ends','Photographed in Lagos'],['f','moriah','Cornrow updo with curls','Four bundles'],['s','g/girl3-5.jpg','Floor-length knotless','Eight bundles'],['f','noa','Waist-length knotless','Six bundles, fresh from the chair']];
+$('#films').innerHTML = TILES.map(([t, k, n, d]) => t === 'f' ? `<div class="film rv"><div class="ph" tabindex="0" role="button" aria-label="Play film: ${n}">
   <video src="${A('film/' + k + '.mp4')}" poster="${A('film/' + k + '.jpg')}" muted loop playsinline preload="none"></video><span class="play" aria-hidden="true"></span>
   <div class="ctl"><button class="snd" aria-label="Turn sound on">Sound</button></div><div class="prog"><i></i></div></div>
-  <div class="film-cap"><div><b>${t}</b><small>${d}</small></div><a class="lk" href="wireframes/#pdp-a">Shop</a></div></div>`).join('');
+  <div class="film-cap"><b>${n}</b><small>${d}</small></div></div>` : `<div class="still rv"><div class="ph"><img src="${A(k)}" alt="${n}" loading="lazy"></div><div class="film-cap"><b>${n}</b><small>${d}</small></div></div>`).join('');
 const films = $('#films'); const fine = matchMedia('(hover: hover)').matches;
 const play = f => { $$('.film', films).forEach(o => { if (o !== f) { o.classList.remove('on'); $('video', o).pause(); } }); f.classList.add('on'); films.classList.add('playing'); $('video', f).play().catch(() => {}); };
 const stop = f => { f.classList.remove('on'); $('video', f).pause(); if (!$('.film.on', films)) films.classList.remove('playing'); };
@@ -124,42 +83,14 @@ $$('.film', films).forEach(f => { const v = $('video', f), ph = $('.ph', f);
   $('.snd', f).addEventListener('click', e => { e.stopPropagation(); v.muted = !v.muted; e.target.textContent = v.muted ? 'Sound' : 'Mute'; e.target.setAttribute('aria-label', v.muted ? 'Turn sound on' : 'Turn sound off'); });
   v.addEventListener('timeupdate', () => { $('.prog i', f).style.width = (v.currentTime / v.duration * 100 || 0) + '%'; }); });
 
-// inspiration
-const INS = [['g/girl2-3.jpg','Moriah Wave in 1B','Four bundles at 26 inches'],['g/girl1-5.jpg','Amara Curls in Colour 33','Five bundles at 24 inches'],['g/girl3-5.jpg','Noa Straight in Black','Six bundles at 28 inches'],['g/clean-Moriah-4.jpg','Moriah Wave in Colour 30','Four bundles at 26 inches']];
-$('#inspo').innerHTML = INS.map(([im, t, t2]) => `<div class="it"><div class="ph"><img src="${A(im)}" alt="${t}" loading="lazy" style="object-position:50% 30%"></div><div class="t">${t}</div><div class="t2">${t2}</div><a class="lk" href="wireframes/#pdp-a">Shop the look</a></div>`).join('');
+const fBar = $('#filmsBar'); const fSync = () => { const m = films.scrollWidth - films.clientWidth; const w = films.clientWidth / films.scrollWidth; fBar.style.width = w * 100 + '%'; fBar.style.marginLeft = (m ? films.scrollLeft / m : 0) * (1 - w) * 100 + '%'; };
+films.addEventListener('scroll', fSync, {passive:true}); addEventListener('resize', fSync); fSync();
+$$('.films-nav .arr').forEach(b => b.addEventListener('click', () => { const t = $('.film, .still', films).offsetWidth + 20; films.scrollBy({left:+b.dataset.dir * t, behavior:'smooth'}); }));
 
-// reviews ticker
-const REV = [['My braider asked where I got it. No tangling, and the curls held for six weeks.','Ada O., Lekki','Amara Curls in Colour 30/33'],['Exactly the shade in the photos. First time that has happened to me online.','Tolu A., Yaba','Noa Straight in Colour 4'],['Light on my head, and it still looked fresh at week five.','Chioma E., Ikeja','Moriah Wave in Colour 30'],['Arrived the next morning, just in time for my appointment.','Bisi K., Surulere','Amara Curls in Black'],['So easy to install that my braider finished an hour early.','Ngozi U., Ajah','Noa Straight in Black'],['I have reordered three times and the quality is the same every time.','Funmi B., Gbagada','Moriah Wave in 1B']];
-const rc = ([t, by, pr]) => `<figure class="rc"><span class="stars" aria-label="5 out of 5">★★★★★</span><p>${t}</p><figcaption class="by"><b>${by}</b><span>${pr}</span></figcaption></figure>`;
-$('#ticker').innerHTML = REV.map(rc).join('') + REV.map(rc).join('').replaceAll('<figure class="rc"', '<figure class="rc" aria-hidden="true"');
-
-// the TIARAE standard: three stacked cards, each shown with what it promises rather than a photo
-const ALL = ['Black','1B','4','27','30','33','613','30/33','27/613','27/30','30/350','Burgundy'];
-const STD = [
-  ['Worth the sit','The hair should be worth every hour in the chair.','s1',
-    `<figure class="quote"><blockquote class="serif">“Seven hours in the chair, and six weeks later it still looked like the first day.”</blockquote><figcaption>Adaeze N., Lekki, wearing Moriah Wave</figcaption></figure>`],
-  ['Nothing lost on the way','The shade you choose on screen is the shade that arrives.','s2',
-    `<div class="shades">${ALL.map(s => `<span>${dot(s)}<small>${s}</small></span>`).join('')}</div><p class="viz-note">Twelve shades, each photographed in daylight without filters.</p>`],
-  ['Priced to come back','Fair prices and the same hair with every order.','s3',
-    `<div class="price"><small>Bundles from</small><span class="serif">₦7,500</span><small>The same price and the same hair every time you reorder.</small></div>`]
-];
-$('#std').innerHTML = STD.map(([h, t, c, viz], i) => `<article class="scard ${c}" style="top:${170 + i * 22}px"><div class="viz">${viz}</div><div class="lab"><h3 class="serif">${h}</h3><p>${t}</p></div></article>`).join('');
-const cards = $$('.scard');
-function stack() { if (reduce || innerWidth < 1000) return; cards.forEach((c, i) => { const next = cards[i + 1]; if (!next) return; const r = c.getBoundingClientRect(), n = next.getBoundingClientRect();
-  const p = Math.min(1, Math.max(0, 1 - (n.top - r.top) / r.height)); c.style.transform = `scale(${1 - p * 0.05})`; c.style.filter = `brightness(${1 - p * 0.1})`; }); }
-stack();
-
-// next-day cut-off in Lagos time (2pm, West Africa Time)
-const cutoff = () => { const now = new Date(); const lag = new Date(now.getTime() + (now.getTimezoneOffset() + 60) * 60000);
-  const mins = 14 * 60 - (lag.getHours() * 60 + lag.getMinutes());
-  $('#cutoff').textContent = mins > 0 ? `Order in the next ${mins >= 60 ? `${Math.floor(mins / 60)} hr ` : ''}${mins % 60} min for delivery tomorrow.` : 'Order by 2pm tomorrow for delivery the day after.'; };
-cutoff(); setInterval(cutoff, 30000);
-
-// instagram: two looks either side of a brand tile
-const IG = [['g/girl2-1.jpg','Moriah Wave in 1B','50% 30%'],null,['g/install-Noa-4.jpg','Noa Straight in Colour 4','50% 30%']];
-const igIcon = $('.social svg').outerHTML;
-$('#igrid').innerHTML = IG.map(x => x ? `<a class="ig rv" href="https://www.instagram.com/tiaraehairco/" target="_blank" rel="noopener"><img src="${A(x[0])}" alt="${x[1]}" loading="lazy" style="object-position:${x[2]}"><span class="ig-o">${igIcon}<span>${x[1]}</span></span></a>`
-  : `<a class="ig ig-brand rv" href="https://www.instagram.com/tiaraehairco/" target="_blank" rel="noopener"><img src="assets/monogram-ivory.png" alt="" class="mono"><span class="serif">@tiaraehairco</span><span class="lk iv">Follow on Instagram</span></a>`).join('');
+// reviews: the words, a first name and a place (placeholders for TIARAE to replace)
+const REV = [['My braider asked where I got it. No tangling at all, and the curls held for six weeks.','Ada','Lekki'],['Exactly the shade in the photos, which is the first time that has happened to me online.','Tolu','Yaba'],['Light on my head, and it still looked fresh at week five.','Chioma','Ikeja'],['It arrived the next morning, just in time for my appointment.','Bisi','Surulere'],['So easy to work with that my braider finished an hour early.','Ngozi','Ajah'],['I have reordered three times and the quality is the same every time.','Funmi','Gbagada']];
+const rc = (r, hide) => `<figure class="rc"${hide ? ' aria-hidden="true"' : ''}><span class="stars" aria-label="5 out of 5">★★★★★</span><blockquote>${r[0]}</blockquote><figcaption><b class="serif">${r[1]}</b><span>${r[2]}</span></figcaption></figure>`;
+$('#ticker').innerHTML = REV.map(r => rc(r)).join('') + REV.map(r => rc(r, 1)).join('');
 
 // reveal on scroll
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), {rootMargin:'0px 0px -8% 0px'});
