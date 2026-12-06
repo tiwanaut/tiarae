@@ -26,19 +26,19 @@ const sw = (c, cls = '', s = 18) => { const p = c.split('/'); return `<span clas
 const swRow = (list, max = 5, s = 16, sel = -1, out = []) => `<div class="row ac" style="gap:${s > 20 ? 14 : 8}px">${list.slice(0, max).map((c, i) => sw(c, (i === sel ? 'sel ' : '') + (out.includes(i) ? 'out' : ''), s)).join('')}${list.length > max ? `<span class="xs muted">+${list.length - max}</span>` : ''}</div>`;
 
 const P = {
-  amara:{k:'amara',name:'Amara Curls',tex:'Curls',price:'From ₦7,500',p:'₦7,500',len:'12″ and 24″',lens:['12″','24″'],line:'Soft, bouncy curls',img:'amara-b2.jpg',life:'amara-cam.jpg',life2:'girl1-3.jpg',
+  amara:{k:'amara',name:'Amara Curls',tex:'Curls',price:'From ₦7,500',p:'₦7,500',len:'12″ and 24″',lens:['12″','24″'],line:'Soft, bouncy curls',img:'amara-b2.jpg',life:'girl4-5.jpg',life2:'girl1-3.jpg',
     shades:['Black','30/33','33','27/613','30','27/30','4'],imgs:['amara-b4.jpg','amara-b2.jpg','amara-b7.jpg','amara-b1.jpg','amara-b5.jpg','amara-b3.jpg','amara-b6.jpg'],rate:'4.9',rev:128,
     desc:'Full, defined curls with plenty of volume. Choose 12″ for a shorter, neater curl or 24″ for a longer, fuller look. Great for boho and French curl styles.'},
-  noa:{k:'noa',name:'Noa Straight',tex:'Straight',price:'₦14,500',p:'₦14,500',len:'28″',lens:['28″'],line:'Sleek and polished',img:'noa-b4.jpg',life:'noa-cam.jpg',life2:'install-Noa-2.jpg',
+  noa:{k:'noa',name:'Noa Straight',tex:'Straight',price:'₦14,500',p:'₦14,500',len:'28″',lens:['28″'],line:'Sleek and polished',img:'noa-b4.jpg',life:'install-Noa-1.jpg',life2:'install-Noa-2.jpg',
     shades:['Black','27','30','4','33','Burgundy'],imgs:['noa-b2.jpg','noa-b5.jpg','noa-b4.jpg','noa-b3.jpg','noa-b1.jpg','noa-b6.jpg'],rate:'4.8',rev:94,
     desc:'Smooth, straight hair for clean, neat braids. At 28″ it is our longest bundle, so there is plenty to work with. Great for knotless and straight-back styles.'},
-  moriah:{k:'moriah',name:'Moriah Wave',tex:'Wave',price:'₦16,500',p:'₦16,500',len:'26″',lens:['26″'],line:'Full, easy movement',img:'moriah-b3.jpg',life:'moriah-cam.jpg',life2:'install-Moriah.jpg',
+  moriah:{k:'moriah',name:'Moriah Wave',tex:'Wave',price:'₦16,500',p:'₦16,500',len:'26″',lens:['26″'],line:'Full, easy movement',img:'moriah-b3.jpg',life:'clean-Moriah-2.jpg',life2:'install-Moriah.jpg',
     shades:['1B','33','613','30','30/350'],imgs:['moriah-b2.jpg','moriah-b1.jpg','moriah-b5.jpg','moriah-b3.jpg','moriah-b6.jpg'],rate:'5.0',rev:61,
     desc:'A soft body wave with a full look and a loose, flowing finish. At 26″ it gives braids movement without looking messy.'}
 };
 const SHADES = [];
 for (const k of ['amara','noa','moriah']) P[k].shades.forEach((s, i) => SHADES.push({k, s, img:P[k].imgs[i]}));
-const INSPO = ['girl2-1.jpg','amara-cam.jpg','girl1-5.jpg','install-Noa-2.jpg','moriah-cam.jpg','girl4-5.jpg','girl2-5.jpg','install-Noa.jpg','girl1-3.jpg','install-Moriah-4.jpg'];
+const INSPO = ['girl2-3.jpg','girl1-5.jpg','girl3-5.jpg','clean-Moriah-4.jpg'];
 
 const barTxt = ['Free delivery in Lagos on orders over ₦30,000','Nationwide delivery in 2–5 working days'];
 const bar = (t = barTxt) => `<div class="bar" style="gap:64px">${t.map(x => `<span>${x}</span>`).join('')}</div>`;

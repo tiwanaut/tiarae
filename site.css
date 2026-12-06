@@ -82,7 +82,7 @@ em{font-style:italic}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
 .ph{position:relative;overflow:hidden;background:var(--tint)}
 .ph img{transition:transform 1.2s var(--ease),opacity .6s var(--ease)}
-.ph .alt{position:absolute;inset:0;opacity:0}
+.ph .alt{position:absolute;inset:0;opacity:0;transition:opacity .6s var(--ease)}
 .ph:hover .alt{opacity:1}.ph:hover img{transform:scale(1.03)}
 .ph img.prod{object-fit:contain;mix-blend-mode:multiply;padding:8% 10%}
 .col-card .ph{aspect-ratio:3/4}

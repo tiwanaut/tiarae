@@ -19,7 +19,7 @@ const P = {
   noa:{name:'Noa Straight',price:'₦14,500',len:'28″',lens:['28″'],line:'Sleek and polished',best:'Knotless and straight-backs',img:'noa-b5.jpg',life:'install-Noa-1.jpg',
     shades:['Black','27','30','4','33','Burgundy'],imgs:['noa-b2.jpg','noa-b5.jpg','noa-b4.jpg','noa-b3.jpg','noa-b1.jpg','noa-b6.jpg'],
     blurb:'Sleek straight hair in our longest length of 28 inches for ₦14,500.'},
-  moriah:{name:'Moriah Wave',price:'₦16,500',len:'26″',lens:['26″'],line:'Full, easy movement',best:'Goddess and boho waves',img:'moriah-b1.jpg',life:'install-Moriah-2.jpg',
+  moriah:{name:'Moriah Wave',price:'₦16,500',len:'26″',lens:['26″'],line:'Full, easy movement',best:'Goddess and boho waves',img:'moriah-b1.jpg',life:'clean-Moriah-2.jpg',
     shades:['1B','33','613','30','30/350'],imgs:['moriah-b2.jpg','moriah-b1.jpg','moriah-b5.jpg','moriah-b3.jpg','moriah-b6.jpg'],
     blurb:'A soft body wave at 26 inches with a loose and flowing finish for ₦16,500.'}
 };
@@ -48,7 +48,7 @@ const first = $('.panel img'); first.complete ? startHero() : (first.onload = st
 
 // collection
 $('#collection').innerHTML = ['amara','noa','moriah'].map(k => { const p = P[k]; return `<article class="col-card rv">
-  <a class="ph" href="wireframes/#shop-c"><img src="${A(p.life)}" alt="${p.name} installed" loading="lazy" style="object-position:50% 30%"><img class="alt" src="${A(p.img)}" alt="" loading="lazy" style="object-fit:contain;mix-blend-mode:multiply;padding:10%;background:var(--tint)"></a>
+  <a class="ph" href="wireframes/#shop-c"><img src="${A(p.life)}" alt="${p.name} installed" loading="lazy" style="object-position:50% 30%"><span class="alt" style="display:block;background:var(--tint)"><img src="${A(p.img)}" alt="" loading="lazy" style="object-fit:contain;mix-blend-mode:multiply;padding:12%"></span></a>
   <h3>${p.name}</h3><p>${p.blurb}</p><a class="lk" href="wireframes/#shop-c">Shop ${p.name}</a></article>`; }).join('');
 
 // compare band
@@ -88,7 +88,7 @@ $$('.film', films).forEach(f => { const v = $('video', f), ph = $('.ph', f);
   v.addEventListener('timeupdate', () => { $('.prog i', f).style.width = (v.currentTime / v.duration * 100 || 0) + '%'; }); });
 
 // inspiration
-const INS = [['girl2-3.jpg','Moriah Wave in 1B','Four bundles at 26 inches'],['girl1-5.jpg','Amara Curls in Colour 33','Five bundles at 24 inches'],['girl3-5.jpg','Noa Straight in Black','Six bundles at 28 inches'],['install-Moriah-4.jpg','Moriah Wave in Colour 30','Four bundles at 26 inches']];
+const INS = [['girl2-3.jpg','Moriah Wave in 1B','Four bundles at 26 inches'],['girl1-5.jpg','Amara Curls in Colour 33','Five bundles at 24 inches'],['girl3-5.jpg','Noa Straight in Black','Six bundles at 28 inches'],['clean-Moriah-4.jpg','Moriah Wave in Colour 30','Four bundles at 26 inches']];
 $('#inspo').innerHTML = INS.map(([im, t, t2]) => `<div class="it"><div class="ph"><img src="${A(im)}" alt="${t}" loading="lazy" style="object-position:50% 30%"></div><div class="t">${t}</div><div class="t2">${t2}</div><a class="lk" href="wireframes/#pdp-a">Shop the look</a></div>`).join('');
 
 // reviews ticker
@@ -107,7 +107,7 @@ function stack() { if (reduce || innerWidth < 1000) return; cards.forEach((c, i)
 stack();
 
 // instagram
-$('#igrid').innerHTML = ['girl2-1.jpg','girl1-1.jpg','girl4-3.jpg','moriah-b4.jpg'].map(im => `<a class="ph" href="https://www.instagram.com/tiaraehairco/" target="_blank" rel="noopener" aria-label="Open @tiaraehairco on Instagram"><img src="${A(im)}" alt="" loading="lazy" style="object-position:50% 30%"></a>`).join('');
+$('#igrid').innerHTML = ['girl2-1.jpg','clean-girl3-1.jpg','girl1-1.jpg','amara-cat.jpg'].map(im => `<a class="ph" href="https://www.instagram.com/tiaraehairco/" target="_blank" rel="noopener" aria-label="Open @tiaraehairco on Instagram"><img src="${A(im)}" alt="" loading="lazy" style="object-position:50% 30%"></a>`).join('');
 
 // reveal on scroll
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), {rootMargin:'0px 0px -8% 0px'});
