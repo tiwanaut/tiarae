@@ -4,144 +4,140 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+// ---------- data (prices and counts are placeholders for TIARAE to confirm) ----------
 const SWC = {Black:'#17120f','1B':'#1d1714','4':'#3b2519','27':'#b47b45','30':'#8b5029','33':'#5b2a1c','613':'#e5d1a0','350':'#a6432a',Burgundy:'#56152a'};
 const swBg = c => { const [a, b] = c.split('/'); return {a:SWC[a], b:b ? SWC[b] : null}; };
+const shadeName = s => /^\d/.test(s) && s !== '1B' ? `Colour ${s}` : s;
 const dot = c => { const {a, b} = swBg(c); return `<span class="dot" style="background:${a}">${b ? `<b style="background:${b}"></b>` : ''}</span>`; };
 const swBtn = (s, i, on) => { const {a, b} = swBg(s); return `<button class="sw" role="radio" aria-checked="${on}" aria-label="${shadeName(s)}" data-i="${i}" style="background:${a}">${b ? `<b style="background:${b}"></b>` : ''}</button>`; };
-const shadeName = s => /^\d/.test(s) && s !== '1B' ? `Colour ${s}` : s;
-
-// Colour words for search (placeholders for TIARAE to confirm)
 const WORDS = {Black:'black jet','1B':'black off-black natural','4':'brown dark brown chocolate','27':'blonde honey light brown caramel','30':'brown auburn copper','33':'auburn red dark brown','613':'blonde light platinum','30/33':'brown auburn red','27/613':'blonde honey','27/30':'brown blonde caramel','30/350':'red copper ginger','Burgundy':'burgundy red wine'};
+const TONE = {Black:'dark','1B':'dark','4':'dark','33':'dark','27':'light','613':'light','27/613':'light','30':'warm','30/33':'warm','27/30':'warm','30/350':'warm',Burgundy:'warm'};
 
 const P = {
-  amara:{name:'Amara Curls',first:'Amara',last:'Curls',price:'From ₦7,500',len:'12″ and 24″',lens:['12″','24″'],line:'Soft, bouncy curls',best:'Boho and French curls',img:'amara-b4.jpg',life:'g/amara-cam.jpg',hero:'g/girl1-3.jpg',heroPos:'50% 35%',
-    shades:['Black','30/33','33','27/613','30','27/30','4'],imgs:['amara-b4.jpg','amara-b2.jpg','amara-b7.jpg','amara-b1.jpg','amara-b5.jpg','amara-b3.jpg','amara-b6.jpg'],
-    blurb:'Defined curls with plenty of volume, in 12 and 24 inch lengths from ₦7,500.',
+  amara:{name:'Amara Curls',first:'Amara',last:'Curls',price:'From ₦7,500',from:7500,len:'12″ and 24″',lens:['12″','24″'],line:'Soft, bouncy curls',best:'Boho and French curls',img:'amara-b4.jpg',
+    shades:['Black','30/33','33','27/613','30','27/30','4'],imgs:['amara-b4.jpg','amara-b2.jpg','amara-b7.jpg','amara-b1.jpg','amara-b5.jpg','amara-b3.jpg','amara-b6.jpg'],rate:'4.9',rev:128,
     desc:'Full, defined curls with plenty of volume. Choose 12 inches for a neater curl or 24 inches for a longer, fuller look.'},
-  noa:{name:'Noa Straight',first:'Noa',last:'Straight',price:'₦14,500',len:'28″',lens:['28″'],line:'Sleek and polished',best:'Knotless and straight-backs',img:'noa-b5.jpg',life:'g/install-Noa-1.jpg',hero:'g/noa-cam.jpg',heroPos:'50% 40%',
-    shades:['Black','27','30','4','33','Burgundy'],imgs:['noa-b2.jpg','noa-b5.jpg','noa-b4.jpg','noa-b3.jpg','noa-b1.jpg','noa-b6.jpg'],
-    blurb:'Sleek straight hair in our longest length of 28 inches for ₦14,500.',
-    desc:'Smooth, straight hair for clean and neat braids. At 28 inches it is our longest bundle, so there is plenty to work with.'},
-  moriah:{name:'Moriah Wave',first:'Moriah',last:'Wave',price:'₦16,500',len:'26″',lens:['26″'],line:'Full, easy movement',best:'Goddess and boho waves',img:'moriah-b1.jpg',life:'g/clean-Moriah-2.jpg',hero:'g/moriah-cam.jpg',heroPos:'50% 22%',
-    shades:['1B','33','613','30','30/350'],imgs:['moriah-b2.jpg','moriah-b1.jpg','moriah-b5.jpg','moriah-b3.jpg','moriah-b6.jpg'],
-    blurb:'A soft body wave at 26 inches with a loose and flowing finish for ₦16,500.',
+  noa:{name:'Noa Straight',first:'Noa',last:'Straight',price:'₦14,500',from:14500,len:'28″',lens:['28″'],line:'Sleek and polished',best:'Knotless and straight-backs',img:'noa-b5.jpg',
+    shades:['Black','27','30','4','33','Burgundy'],imgs:['noa-b2.jpg','noa-b5.jpg','noa-b4.jpg','noa-b3.jpg','noa-b1.jpg','noa-b6.jpg'],rate:'4.8',rev:94,
+    desc:'Smooth, straight hair for clean and neat braids. At 28 inches it is the longest bundle, so there is plenty to work with.'},
+  moriah:{name:'Moriah Wave',first:'Moriah',last:'Wave',price:'₦16,500',from:16500,len:'26″',lens:['26″'],line:'Full, easy movement',best:'Goddess and boho waves',img:'moriah-b1.jpg',
+    shades:['1B','33','613','30','30/350'],imgs:['moriah-b2.jpg','moriah-b1.jpg','moriah-b5.jpg','moriah-b3.jpg','moriah-b6.jpg'],rate:'5.0',rev:61,
     desc:'A soft body wave with a full look and a loose finish. At 26 inches it gives braids movement without looking messy.'}
 };
 const KEYS = ['amara','noa','moriah'];
-const SH = []; for (const k in P) P[k].shades.forEach((s, i) => SH.push({k, s, img:P[k].imgs[i]}));
+const SH = []; for (const k of KEYS) P[k].shades.forEach((s, i) => SH.push({k, s, i, img:P[k].imgs[i]}));
+const PRICE = (k, l) => k === 'amara' ? (l === '12″' ? 7500 : 9000) : k === 'noa' ? 14500 : 16500;
+const naira = n => '₦' + Math.round(n).toLocaleString('en-GB');
+const url = (k, i = 0) => `product.html?k=${k}${i ? '&s=' + i : ''}`;
+const imgOf = (k, s) => P[k].imgs[Math.max(0, P[k].shades.indexOf(s))];
 const heartSvg = '<svg viewBox="0 0 24 24"><path d="M12 19.5s-7-4.4-7-9.6A4 4 0 0 1 12 7.7a4 4 0 0 1 7 2.2c0 5.2-7 9.6-7 9.6z"/></svg>';
+const STAR = '<svg viewBox="0 0 12 12"><path d="M6 .8l1.55 3.3 3.6.45-2.65 2.5.68 3.57L6 8.85 2.82 10.62l.68-3.57L.85 4.55l3.6-.45z"/></svg>';
+const stars = (label = '5 out of 5') => `<span class="stars" role="img" aria-label="${label}">${STAR.repeat(5)}</span>`;
 
-const shadeCard = (x) => { const p = P[x.k]; return `<article class="card">
-  <div class="ph"><img class="prod" src="${A(x.img)}" alt="${p.name} bundle in ${shadeName(x.s)}" loading="lazy">
-    <button class="heart" aria-pressed="false" aria-label="Save ${p.name} in ${shadeName(x.s)} to wishlist" data-wish="${x.k}|${x.s}|${x.img}">${heartSvg}</button>
-    <div class="quick"><span>Choose a length</span>${p.lens.map(l => `<button data-add="${x.k}|${x.s}|${x.img}|${l}">${l}</button>`).join('')}</div></div>
-  <div class="nm">${p.name} <em>in ${shadeName(x.s)}</em></div>
-  <div class="meta"><span>${p.price}</span><small>${dot(x.s)}${p.len}</small></div></article>`; };
+// one card per shade, used by the shop, search and the product page
+const shadeCard = (x, cls = '') => { const p = P[x.k]; return `<article class="sc ${cls}">
+  <div class="ph"><a href="${url(x.k, x.i)}" tabindex="-1" aria-hidden="true"><img class="prod" src="${A(x.img)}" alt="" loading="lazy"></a>
+    <button class="heart" aria-pressed="${isWished(x.k, x.s)}" aria-label="Save ${p.name} in ${shadeName(x.s)} to wishlist" data-wish="${x.k}|${x.s}">${heartSvg}</button>
+    <div class="quick"><span>Add to cart</span>${p.lens.map(l => `<button data-add="${x.k}|${x.s}|${l}">${l}</button>`).join('')}</div></div>
+  <a class="sc-n" href="${url(x.k, x.i)}"><span class="serif">${p.name}</span> <em class="serif">in ${shadeName(x.s)}</em></a>
+  <div class="sc-m"><span>${p.price}</span><small>${dot(x.s)}${p.len}</small></div></article>`; };
 
-// header hide on scroll
+// ---------- cart and wishlist, kept in this browser ----------
+const store = {get(k) { try { return JSON.parse(localStorage.getItem(k)) || []; } catch (e) { return []; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }};
+let cart = store.get('tiCart'), wish = store.get('tiWish');
+const isWished = (k, s) => wish.some(w => w.k === k && w.s === s);
+const cartCount = () => cart.reduce((n, x) => n + x.q, 0);
+const subtotal = () => cart.reduce((n, x) => n + PRICE(x.k, x.l) * x.q, 0);
+const FREE = 30000;
+
+// ---------- header ----------
 let lastY = 0; const hdr = $('#hdr');
-const onScroll = y => { if (Math.abs(y - lastY) < 6) return; hdr.classList.toggle('up', y > lastY && y > 400 && !document.body.classList.contains('lock')); lastY = y; };
-
-// smooth scroll
+const onScroll = y => { if (Math.abs(y - lastY) < 6) return; hdr.classList.toggle('up', y > lastY && y > 400 && !document.body.classList.contains('lock')); hdr.classList.toggle('sc', y > 8); lastY = y; };
+const scrollHooks = [];
 let lenis = null;
-if (!reduce && window.Lenis) { lenis = new Lenis({duration:1.1, smoothWheel:true}); const raf = t => { lenis.raf(t); requestAnimationFrame(raf); }; requestAnimationFrame(raf); lenis.on('scroll', e => { onScroll(e.scroll); drift(); }); }
-else addEventListener('scroll', () => { onScroll(scrollY); drift(); }, {passive:true});
-$$('a[href^="#"]').forEach(a => a.addEventListener('click', e => { const t = $(a.getAttribute('href')); if (!t) return; e.preventDefault(); lenis ? lenis.scrollTo(t, {offset:a.getAttribute('href') === '#top' ? -200 : -120}) : t.scrollIntoView({behavior:'smooth'}); }));
+if (!reduce && window.Lenis) { lenis = new Lenis({duration:1.1, smoothWheel:true}); const raf = t => { lenis.raf(t); requestAnimationFrame(raf); }; requestAnimationFrame(raf); lenis.on('scroll', e => { onScroll(e.scroll); scrollHooks.forEach(f => f(e.scroll)); }); }
+else addEventListener('scroll', () => { onScroll(scrollY); scrollHooks.forEach(f => f(scrollY)); }, {passive:true});
+const goTo = t => lenis ? lenis.scrollTo(t, {offset:-140}) : t.scrollIntoView({behavior:'smooth'});
+document.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (!a) return; const t = a.getAttribute('href').length > 1 && $(a.getAttribute('href')); if (!t) return; e.preventDefault(); goTo(t); });
+if (location.hash) setTimeout(() => { const t = $(location.hash); t && goTo(t); }, 400);
 
-// hero: the statement settles, then the photographs rise in
-const startHero = () => requestAnimationFrame(() => document.body.classList.add('loaded'));
-const first = $('.hero-ph img'); first && first.complete ? startHero() : (first.onload = startHero, setTimeout(startHero, 1200));
-const hps = $$('.hp');
-function drift() { if (reduce || innerWidth < 1000) return; const y = window.scrollY || (lenis ? lenis.scroll : 0); if (y > innerHeight * 1.4) return; hps.forEach((h, i) => { const im = h.firstElementChild; im.style.translate = `0 ${Math.min(y * [0.07, 0.04, 0.07][i], 60)}px`; }); }
+// ---------- headings: each word rises from a mask ----------
+const split = hd => { let i = 0; const wrap = n => { const s = document.createElement('span'); s.className = 'w'; const t = document.createElement('span'); t.style.transitionDelay = (i++ * 70) + 'ms'; t.appendChild(n); s.appendChild(t); return s; };
+  [...hd.childNodes].forEach(n => { if (n.nodeType === 3) { const frag = document.createDocumentFragment(); n.nodeValue.split(/(\s+)/).forEach(p => { if (p) frag.appendChild(/\s/.test(p) ? document.createTextNode(p) : wrap(document.createTextNode(p))); }); hd.replaceChild(frag, n); } else if (n.nodeType === 1 && n.tagName !== 'BR') hd.replaceChild(wrap(n.cloneNode(true)), n); });
+  hd.classList.add('split'); };
 
-// collection: one card per texture; a shade swaps the photograph
-$('#collection').innerHTML = KEYS.map(k => { const p = P[k]; return `<article class="pc rv" data-k="${k}">
-  <div class="ph"><a href="wireframes/#pdp-b" tabindex="-1" aria-hidden="true"><img class="prod" src="${A(p.imgs[0])}" alt="" loading="lazy"></a>
-    <button class="heart" aria-pressed="false" aria-label="Save ${p.name} to wishlist" data-wish="${k}|${p.shades[0]}|${p.imgs[0]}">${heartSvg}</button>
-    <div class="quick"><span>Add to cart</span>${p.lens.map(l => `<button data-add="${k}|${p.shades[0]}|${p.imgs[0]}|${l}">${l}</button>`).join('')}</div></div>
-  <div class="pc-h"><h3 class="serif"><a href="wireframes/#pdp-b">${p.name}</a></h3><span>${p.price}</span></div>
-  <p class="pc-l">${p.line}, ${p.len}</p>
-  <div class="pc-sw"><div role="radiogroup" aria-label="${p.name} shade">${p.shades.map((s, i) => swBtn(s, i, i === 0)).join('')}</div><span class="pc-n" aria-live="polite">${shadeName(p.shades[0])}</span></div></article>`; }).join('');
-$('#collection').addEventListener('click', e => { const b = e.target.closest('.sw'); if (!b) return; const c = b.closest('.pc'), k = c.dataset.k, p = P[k], i = +b.dataset.i, s = p.shades[i];
-  $$('.sw', c).forEach(x => x.setAttribute('aria-checked', x === b)); $('.pc-n', c).textContent = shadeName(s);
-  const img = $('img.prod', c); img.style.opacity = 0; setTimeout(() => { img.onload = () => img.style.opacity = 1; img.src = A(p.imgs[i]); }, 180);
-  $('[data-wish]', c).dataset.wish = `${k}|${s}|${p.imgs[i]}`; $$('[data-add]', c).forEach(x => { const l = x.dataset.add.split('|')[3]; x.dataset.add = `${k}|${s}|${p.imgs[i]}|${l}`; }); });
+// ---------- reveal: each kind of element has its own entrance ----------
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), {rootMargin:'0px 0px -10% 0px'});
+const reveal = (root = document) => { $$('h1.serif:not(.split), h2.d2:not(.split)', root).forEach(h => { split(h); if (!h.closest('.rv, .hero, .page-h, .pdp-i, .co-f, .done-h')) h.classList.add('rv'); });
+  $$('.rv:not(.io)', root).forEach(el => { el.classList.add('io'); const sib = [...el.parentElement.children].filter(x => x.classList.contains('rv')); const step = +(el.dataset.step || 110); el.style.setProperty('--d', (sib.length > 1 ? sib.indexOf(el) % 6 * step : 0) + 'ms'); io.observe(el); }); };
 
-// community: films and stills from different installs, captioned by style only
-const TILES = [['f','amara','Boho knotless','amara',1,'24″'],['s','g/amara-cam.jpg','Half-up with curly ends','amara',0,'24″'],['f','moriah','Cornrow updo with curls','moriah',0,'26″'],['s','g/girl3-5.jpg','Floor-length knotless','noa',3,'28″'],['f','noa','Waist-length knotless','noa',3,'28″']];
-const capOf = (n, k, i, l) => `<div class="film-cap"><b>${n}</b><button class="add" data-add="${k}|${P[k].shades[i]}|${P[k].imgs[i]}|${l}">Add to cart<svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button></div>`;
-$('#films').innerHTML = TILES.map(([t, src, n, k, i, l]) => t === 'f' ? `<div class="film rv"><div class="ph" tabindex="0" role="button" aria-label="Play film: ${n}">
-  <video src="${A('film/' + src + '.mp4')}" poster="${A('film/' + src + '.jpg')}" muted loop playsinline preload="none"></video><span class="play" aria-hidden="true"></span><div class="prog"><i></i></div></div>
-  ${capOf(n, k, i, l)}</div>` : `<div class="still rv"><div class="ph"><img src="${A(src)}" alt="${n}" loading="lazy"></div>${capOf(n, k, i, l)}</div>`).join('');
-const films = $('#films'); const fine = matchMedia('(hover: hover)').matches;
-const play = f => { $$('.film', films).forEach(o => { if (o !== f) { o.classList.remove('on'); $('video', o).pause(); } }); f.classList.add('on'); films.classList.add('playing'); $('video', f).play().catch(() => {}); };
-const stop = f => { f.classList.remove('on'); $('video', f).pause(); if (!$('.film.on', films)) films.classList.remove('playing'); };
-$$('.film', films).forEach(f => { const v = $('video', f), ph = $('.ph', f);
-  if (fine) { ph.addEventListener('mouseenter', () => play(f)); ph.addEventListener('mouseleave', () => stop(f)); }
-  ph.addEventListener('click', () => { f.classList.contains('on') ? stop(f) : play(f); });
-  ph.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f.classList.contains('on') ? stop(f) : play(f); } });
-  v.addEventListener('timeupdate', () => { $('.prog i', f).style.width = (v.currentTime / v.duration * 100 || 0) + '%'; }); });
-
-const fBar = $('#filmsBar'); const fSync = () => { const m = films.scrollWidth - films.clientWidth; const w = films.clientWidth / films.scrollWidth; fBar.style.width = w * 100 + '%'; fBar.style.marginLeft = (m ? films.scrollLeft / m : 0) * (1 - w) * 100 + '%'; };
-films.addEventListener('scroll', fSync, {passive:true}); addEventListener('resize', fSync); fSync();
-$$('.films-nav .arr').forEach(b => b.addEventListener('click', () => { const t = $('.film, .still', films).offsetWidth + 20; films.scrollBy({left:+b.dataset.dir * t, behavior:'smooth'}); }));
-
-// reviews: the words, a first name and a place (placeholders for TIARAE to replace)
-const REV = [['My braider asked where I got it. No tangling at all, and the curls held for six weeks.','Ada','Lekki'],['Exactly the shade in the photos, which is the first time that has happened to me online.','Tolu','Yaba'],['Light on my head, and it still looked fresh at week five.','Chioma','Ikeja'],['It arrived the next morning, just in time for my appointment.','Bisi','Surulere'],['So easy to work with that my braider finished an hour early.','Ngozi','Ajah'],['I have reordered three times and the quality is the same every time.','Funmi','Gbagada']];
-const rc = (r, hide) => `<figure class="rc"${hide ? ' aria-hidden="true"' : ''}><span class="stars" role="img" aria-label="5 out of 5"><svg viewBox="0 0 12 12"><path d="M6 .8l1.55 3.3 3.6.45-2.65 2.5.68 3.57L6 8.85 2.82 10.62l.68-3.57L.85 4.55l3.6-.45z"/></svg><svg viewBox="0 0 12 12"><path d="M6 .8l1.55 3.3 3.6.45-2.65 2.5.68 3.57L6 8.85 2.82 10.62l.68-3.57L.85 4.55l3.6-.45z"/></svg><svg viewBox="0 0 12 12"><path d="M6 .8l1.55 3.3 3.6.45-2.65 2.5.68 3.57L6 8.85 2.82 10.62l.68-3.57L.85 4.55l3.6-.45z"/></svg><svg viewBox="0 0 12 12"><path d="M6 .8l1.55 3.3 3.6.45-2.65 2.5.68 3.57L6 8.85 2.82 10.62l.68-3.57L.85 4.55l3.6-.45z"/></svg><svg viewBox="0 0 12 12"><path d="M6 .8l1.55 3.3 3.6.45-2.65 2.5.68 3.57L6 8.85 2.82 10.62l.68-3.57L.85 4.55l3.6-.45z"/></svg></span><blockquote>${r[0]}</blockquote><figcaption><b class="serif">${r[1]}</b><span>${r[2]}</span></figcaption></figure>`;
-$('#ticker').innerHTML = REV.map(r => rc(r)).join('') + REV.map(r => rc(r, 1)).join('');
-
-// cards: a soft light follows the pointer
-$$('.std-g article, .pc, .rc').forEach(el => el.addEventListener('pointermove', e => { const r = el.getBoundingClientRect(); el.style.setProperty('--mx', (e.clientX - r.left) + 'px'); el.style.setProperty('--my', (e.clientY - r.top) + 'px'); }));
-
-
-// headings: each word rises from a mask
-$$('.hero h1, h2.d2').forEach(hd => { let i = 0; const wrap = n => { const s = document.createElement('span'); s.className = 'w'; const t = document.createElement('span'); t.style.transitionDelay = (i++ * 70) + 'ms'; t.appendChild(n); s.appendChild(t); return s; };
-  [...hd.childNodes].forEach(n => { if (n.nodeType === 3) { const parts = n.nodeValue.split(/(\s+)/); const frag = document.createDocumentFragment(); parts.forEach(p => { if (!p) return; frag.appendChild(/\s/.test(p) ? document.createTextNode(p) : wrap(document.createTextNode(p))); }); hd.replaceChild(frag, n); } else if (n.nodeType === 1 && n.tagName !== 'BR') { hd.replaceChild(wrap(n.cloneNode(true)), n); } });
-  hd.classList.add('split'); });
-
-// reveal on scroll
-const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), {rootMargin:'0px 0px -8% 0px'});
-$$('.rv').forEach(el => { el.style.transitionDelay = (el.parentElement.children.length > 1 ? [...el.parentElement.children].indexOf(el) % 4 * 90 : 0) + 'ms'; io.observe(el); });
-
-// wishlist, cart and toast
-let wish = 0, cart = 0, tt;
-const toast = (img, t, s, link, href) => { const el = $('#toast'); $('#toastImg').src = A(img); $('#toastT').textContent = t; $('#toastS').textContent = s; $('#toastL').textContent = link; $('#toastL').href = href;
+// ---------- toast (wishlist) ----------
+let tt;
+const toast = (img, t, s) => { const el = $('#toast'); $('#toastImg').src = A(img); $('#toastT').textContent = t; $('#toastS').textContent = s; $('#toastL').textContent = `View wishlist (${wish.length})`;
   hdr.classList.remove('up'); el.hidden = false; requestAnimationFrame(() => el.classList.add('in')); clearTimeout(tt); tt = setTimeout(() => { el.classList.remove('in'); setTimeout(() => el.hidden = true, 400); }, 3200); };
-const setCount = (id, n) => { const c = $(id); c.textContent = n; c.hidden = !n; };
-document.addEventListener('click', e => {
-  const h = e.target.closest('[data-wish]'); if (h) { e.preventDefault(); const on = h.getAttribute('aria-pressed') !== 'true'; h.setAttribute('aria-pressed', on); wish += on ? 1 : -1; setCount('#wishCount', wish);
-    if (on) { const [k, s, img] = h.dataset.wish.split('|'); toast(img, 'Saved to your wishlist', `${P[k].name} in ${shadeName(s)}`, `View wishlist (${wish})`, 'wireframes/#acct-wish'); } return; }
-  const a = e.target.closest('[data-add]'); if (a) { e.preventDefault(); const [k, s, img, l] = a.dataset.add.split('|'); cart += 1; setCount('#cartCount', cart); toast(img, 'Added to your cart', `${P[k].name} in ${shadeName(s)} at ${l.replace('″', ' inches')}`, 'View cart', 'wireframes/#pdp-bag'); }
-});
 
-// modals
+// ---------- modals and the drawer ----------
 let open = null, opener = null;
-const show = id => { if (open) hide(true); opener = document.activeElement; const m = $('#m-' + id); open = m; document.body.classList.add('lock'); lenis && lenis.stop();
+const show = (id, tab) => { if (open) hide(true); opener = document.activeElement; const m = $('#m-' + id); if (!m) return; open = m; document.body.classList.add('lock'); lenis && lenis.stop();
+  if (id === 'cart') setTab(tab || 'cart');
   if (id !== 'search') { const s = $('#scrim'); s.hidden = false; requestAnimationFrame(() => s.classList.add('in')); }
-  m.hidden = false; requestAnimationFrame(() => m.classList.add('in')); setTimeout(() => { const f = $('input:not([tabindex="-1"]), button:not(.x)', m); f && f.focus({preventScroll:true}); }, 60); };
+  m.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => m.classList.add('in'))); setTimeout(() => { const f = $('input:not([type=checkbox]):not([tabindex="-1"]), button:not(.x)', m); f && f.focus({preventScroll:true}); }, 80); };
 const hide = quick => { if (!open) return; const m = open; open = null; m.classList.remove('in'); $('#scrim').classList.remove('in'); document.body.classList.remove('lock'); lenis && lenis.start();
-  setTimeout(() => { m.hidden = true; if (!open) $('#scrim').hidden = true; }, quick ? 0 : 400); opener && opener.focus && opener.focus({preventScroll:true}); };
-$$('[data-open]').forEach(b => b.addEventListener('click', () => show(b.dataset.open)));
-$$('[data-close]').forEach(b => b.addEventListener('click', () => hide()));
+  setTimeout(() => { m.hidden = true; if (!open) $('#scrim').hidden = true; }, quick ? 0 : 450); opener && opener.focus && opener.focus({preventScroll:true}); };
+document.addEventListener('click', e => { const o = e.target.closest('[data-open]'); if (o) { e.preventDefault(); show(o.dataset.open, o.dataset.tab); return; } if (e.target.closest('[data-close]')) hide(); });
 $('#scrim').addEventListener('click', () => hide());
-addEventListener('keydown', e => { if (e.key === 'Escape') hide(); if (e.key === 'Tab' && open) { const f = $$('button, input:not([tabindex="-1"]), a[href]', open).filter(x => !x.closest('[hidden]')); if (!f.length) return; const [a, z] = [f[0], f[f.length - 1]]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } } });
+addEventListener('keydown', e => { if (e.key === 'Escape') hide(); if (e.key === 'Tab' && open) { const f = $$('button, input:not([tabindex="-1"]), select, a[href]', open).filter(x => !x.closest('[hidden]')); if (!f.length) return; const [a, z] = [f[0], f[f.length - 1]]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } } });
 
-// newsletter pop-up: 6 s into the first visit, or on exit intent; once per session here (30 days on the live site)
-const seen = () => sessionStorage.getItem('tiaraeNews');
-const popNews = () => { if (seen() || open) return; sessionStorage.setItem('tiaraeNews', 1); show('news'); };
-setTimeout(popNews, 6000);
-document.addEventListener('mouseout', e => { if (!e.relatedTarget && e.clientY < 8) popNews(); });
+// cart drawer
+const setTab = t => { $$('.dr-tabs [data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t)); $('#drCart').hidden = t !== 'cart'; $('#drWish').hidden = t !== 'wish'; $('#drFoot').hidden = t !== 'cart' || !cart.length; };
+$$('.dr-tabs [data-tab]').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+const line = (x, i) => { const p = P[x.k]; return `<div class="cl" data-i="${i}"><a class="cl-img" href="${url(x.k, P[x.k].shades.indexOf(x.s))}"><img src="${A(imgOf(x.k, x.s))}" alt=""></a>
+  <div class="cl-b"><div class="row jb"><a class="serif cl-n" href="${url(x.k, P[x.k].shades.indexOf(x.s))}">${p.name}</a><span>${naira(PRICE(x.k, x.l) * x.q)}</span></div><div class="cl-m">${dot(x.s)}${shadeName(x.s)}, ${x.l.replace('″', ' inches')}</div>
+  <div class="row jb ac"><div class="qty" role="group" aria-label="Quantity"><button data-q="-1" aria-label="One fewer">–</button><span>${x.q}</span><button data-q="1" aria-label="One more">+</button></div><button class="lk muted sm" data-rm>Remove</button></div></div></div>`; };
+const renderCart = () => { const n = cartCount(), sub = subtotal();
+  $$('#cartCount').forEach(c => { c.textContent = n; c.hidden = !n; }); $('#wishCount').textContent = wish.length; $('#wishCount').hidden = !wish.length;
+  $('#dcN').textContent = n; $('#dwN').textContent = wish.length;
+  $('#drCart').innerHTML = cart.length ? cart.map(line).join('') : `<div class="dr-empty"><p class="serif d3">Your cart is <em>empty</em></p><p class="muted">Most full looks use four to six bundles.</p><a class="btn" href="shop.html">Shop the collection</a></div>`;
+  $('#drWish').innerHTML = wish.length ? wish.map((w, i) => `<div class="cl"><a class="cl-img" href="${url(w.k, P[w.k].shades.indexOf(w.s))}"><img src="${A(imgOf(w.k, w.s))}" alt=""></a><div class="cl-b"><div class="row jb"><a class="serif cl-n" href="${url(w.k, P[w.k].shades.indexOf(w.s))}">${P[w.k].name}</a><span>${P[w.k].price}</span></div><div class="cl-m">${dot(w.s)}${shadeName(w.s)}</div><div class="row jb ac"><button class="add" data-add="${w.k}|${w.s}|${P[w.k].lens[P[w.k].lens.length - 1]}">Add to cart<svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button><button class="lk muted sm" data-unwish="${i}">Remove</button></div></div></div>`).join('') : `<div class="dr-empty"><p class="serif d3">Nothing saved <em>yet</em></p><p class="muted">Tap the heart on any shade to keep it here.</p><a class="btn o" href="shop.html">Browse shades</a></div>`;
+  const left = Math.max(0, FREE - sub);
+  $('#drFoot').innerHTML = `<div class="free"><span>${left ? `${naira(left)} away from free delivery in Lagos` : 'You have free delivery in Lagos'}</span><i><b style="width:${Math.min(100, sub / FREE * 100)}%"></b></i></div>
+    <div class="row jb tot"><span>Subtotal</span><span>${naira(sub)}</span></div><p class="fine">Delivery is worked out at checkout.</p><a class="btn w" href="checkout.html">Checkout</a>`;
+  if (open && open.id === 'm-cart') $('#drFoot').hidden = $('#drCart').hidden || !cart.length;
+  $$('[data-wish]').forEach(h => { const [k, s] = h.dataset.wish.split('|'); h.setAttribute('aria-pressed', isWished(k, s)); });
+  document.dispatchEvent(new CustomEvent('ti:cart')); };
+$('#drCart').addEventListener('click', e => { const r = e.target.closest('.cl'); if (!r) return; const i = +r.dataset.i;
+  if (e.target.closest('[data-q]')) { cart[i].q = Math.max(0, cart[i].q + +e.target.closest('[data-q]').dataset.q); if (!cart[i].q) cart.splice(i, 1); }
+  else if (e.target.closest('[data-rm]')) cart.splice(i, 1); else return;
+  store.set('tiCart', cart); renderCart(); });
+$('#drWish').addEventListener('click', e => { const b = e.target.closest('[data-unwish]'); if (!b) return; wish.splice(+b.dataset.unwish, 1); store.set('tiWish', wish); renderCart(); });
+const addToCart = (k, s, l, q = 1) => { const x = cart.find(c => c.k === k && c.s === s && c.l === l); x ? x.q += q : cart.push({k, s, l, q}); store.set('tiCart', cart); renderCart(); show('cart', 'cart');
+  const row = $(`#drCart .cl[data-i="${cart.findIndex(c => c.k === k && c.s === s && c.l === l)}"]`); row && row.classList.add('new'); };
+document.addEventListener('click', e => {
+  const h = e.target.closest('[data-wish]'); if (h) { e.preventDefault(); const [k, s] = h.dataset.wish.split('|'); const i = wish.findIndex(w => w.k === k && w.s === s);
+    if (i > -1) wish.splice(i, 1); else { wish.push({k, s}); h.classList.add('pop'); setTimeout(() => h.classList.remove('pop'), 600); }
+    store.set('tiWish', wish); renderCart(); if (i === -1) toast(imgOf(k, s), 'Saved to your wishlist', `${P[k].name} in ${shadeName(s)}`); return; }
+  const a = e.target.closest('[data-add]'); if (a) { e.preventDefault(); const [k, s, l, q] = a.dataset.add.split('|'); addToCart(k, s, l, +(q || 1)); } });
+
+// account: sign in and register
+$$('[data-acct]').forEach(b => b.addEventListener('click', () => { const up = b.dataset.acct === 'up'; $$('[data-acct]').forEach(x => x.setAttribute('aria-selected', x === b));
+  $('[data-form=signin]').hidden = up; $('[data-form=register]').hidden = !up; $('#acctT').innerHTML = $('#acctT').dataset[up ? 'tUp' : 'tIn']; $('#acctS').textContent = up ? 'Save your wishlist and check out faster.' : 'Sign in to see your orders and wishlist.'; $('#m-account [data-msg]').textContent = ''; }));
+$$('.eye').forEach(b => b.addEventListener('click', () => { const i = b.previousElementSibling; i.type = i.type === 'password' ? 'text' : 'password'; b.setAttribute('aria-label', i.type === 'password' ? 'Show password' : 'Hide password'); }));
+
+// newsletter pop-up: 8 s into the first visit, or on exit intent; once per session here (30 days on the live site)
+if ($('#m-news') && !['checkout'].includes(document.body.dataset.page)) {
+  const popNews = () => { if (sessionStorage.getItem('tiaraeNews') || open) return; sessionStorage.setItem('tiaraeNews', 1); show('news'); };
+  setTimeout(popNews, 8000); document.addEventListener('mouseout', e => { if (!e.relatedTarget && e.clientY < 8) popNews(); }); }
 
 // forms: inline validation and a confirmation in place (sending is wired up by the TIARAE team)
-const DONE = {news:'Thank you. You are on the list.', pop:'Thank you. Your 10% code is on its way to your inbox.', list:'Sent. Your bundle list and code are on their way.'};
-$$('form[data-form]').forEach(f => { const em = $('input[type=email]', f), msg = f.parentElement.querySelector('[data-msg]'), base = msg ? msg.textContent : '';
-  em.addEventListener('input', () => { f.classList.remove('err'); em.removeAttribute('aria-invalid'); if (msg) msg.textContent = base; });
+const DONE = {news:'Thank you. You are on the list.', pop:'Thank you. Your 10% code is on its way to your inbox.', list:'Sent. Your bundle list and code are on their way.', signin:'Welcome back. You are signed in.', register:'Welcome to TIARAE. Your account is ready.', contact:'Thank you. We will reply within a working day.'};
+const bindForm = f => { const em = $('input[type=email]', f), msg = f.parentElement.querySelector('[data-msg]'), base = msg ? msg.textContent : '';
+  $$('input', f).forEach(i => i.addEventListener('input', () => { f.classList.remove('err'); i.removeAttribute('aria-invalid'); if (msg) { msg.textContent = base; msg.classList.remove('bad'); } }));
   f.addEventListener('submit', e => { e.preventDefault();
-    if (!em.value.trim() || !em.checkValidity()) { f.classList.add('err'); em.setAttribute('aria-invalid', 'true'); if (msg) { msg.textContent = 'Please enter a valid email address.'; msg.classList.add('bad'); } em.focus(); return; }
-    if (msg) msg.classList.remove('bad');
-    const btn = $('button[type=submit]', f); btn.disabled = true; btn.classList.add('busy');
-    setTimeout(() => { f.classList.add('sent'); f.hidden = true; if (msg) { msg.textContent = DONE[f.dataset.form]; msg.classList.add('good'); } }, 500); }); });
+    const bad = $$('input[required], textarea[required]', f).find(i => !i.value.trim() || !i.checkValidity());
+    if (bad) { f.classList.add('err'); bad.setAttribute('aria-invalid', 'true'); if (msg) { msg.textContent = bad.type === 'email' ? 'Please enter a valid email address.' : 'Please fill in this field.'; msg.classList.add('bad'); } bad.focus(); return; }
+    const btn = $('button[type=submit]', f); btn.classList.add('busy');
+    setTimeout(() => { btn.classList.remove('busy'); f.hidden = true; if (msg) { msg.textContent = DONE[f.dataset.form]; msg.classList.add('good'); } if (f.closest('#m-account')) setTimeout(hide, 1400); }, 600); }); };
+$$('form[data-form]').forEach(bindForm);
 
 // bundle finder (counts are placeholders for TIARAE to confirm)
 const STY = ['Boho knotless','French curls','Knotless','Straight-back','Goddess braids'], LEN = ['Shoulder','Mid-back','Waist','Bum'];
@@ -151,22 +147,19 @@ $('[data-g=style]').innerHTML = STY.map(x => `<button class="chip" aria-pressed=
 $('[data-g=len]').innerHTML = LEN.map(x => `<button class="chip" aria-pressed="${x === F.len}" data-v="${x}">${x}</button>`).join('');
 $('[data-g=tex]').innerHTML = KEYS.map(k => `<button class="tex" aria-pressed="${k === F.tex}" data-v="${k}"><span><img src="${A(P[k].img)}" alt=""></span>${P[k].name}</button>`).join('');
 $$('[data-g]').forEach(g => g.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $$('button', g).forEach(x => x.setAttribute('aria-pressed', x === b)); F[g.dataset.g] = b.dataset.v; }));
-let fsh = 1;
+let fsh = 1, fres = null;
 const result = () => { const p = P[F.tex]; const n = Math.max(3, BASE[F.len] + ADJ[F.style]);
-  const short = F.tex === 'amara' && (F.len === 'Shoulder' || F.len === 'Mid-back');
-  const inches = F.tex === 'amara' ? (short ? 12 : 24) : F.tex === 'noa' ? 28 : 26;
-  const each = F.tex === 'amara' ? (short ? 7500 : 9000) : F.tex === 'noa' ? 14500 : 16500;
-  fsh = Math.min(fsh, p.shades.length - 1);
+  const l = F.tex === 'amara' ? (F.len === 'Shoulder' || F.len === 'Mid-back' ? '12″' : '24″') : p.lens[0];
+  fsh = Math.min(fsh, p.shades.length - 1); fres = {k:F.tex, s:p.shades[fsh], l, n};
   $('#rImg').src = A(p.imgs[fsh]); $('#rImg').alt = `${p.name} bundle`;
   $('#rFor').textContent = `For ${F.len.toLowerCase()}-length ${F.style.toLowerCase()}`;
   $('#rN').innerHTML = `${n} <em>bundles</em>`;
-  $('#rLine').textContent = `${p.name} in ${shadeName(p.shades[fsh])} at ${inches} inches, ₦${(n * each).toLocaleString('en-GB')} in total`;
-  $('#rSw').innerHTML = p.shades.map((s, i) => swBtn(s, i, i === fsh)).join('');
-  $('#rAdd').dataset.n = n; };
+  $('#rLine').textContent = `${p.name} in ${shadeName(p.shades[fsh])} at ${parseInt(l)} inches, ${naira(n * PRICE(F.tex, l))} in total`;
+  $('#rSw').innerHTML = p.shades.map((s, i) => swBtn(s, i, i === fsh)).join(''); };
 $('#rSw').addEventListener('click', e => { const b = e.target.closest('.sw'); if (!b) return; fsh = +b.dataset.i; result(); });
 $('#fGo').addEventListener('click', () => { result(); $('#fs1').hidden = true; $('#fs2').hidden = false; $('#fBack').focus(); });
 $('#fBack').addEventListener('click', () => { $('#fs2').hidden = true; $('#fs1').hidden = false; });
-$('#rAdd').addEventListener('click', () => { const p = P[F.tex], n = +$('#rAdd').dataset.n; cart += n; setCount('#cartCount', cart); hide(); setTimeout(() => toast(p.imgs[fsh], 'Added to your cart', `${n} bundles of ${p.name} in ${shadeName(p.shades[fsh])}`, 'View cart', 'wireframes/#pdp-bag'), 300); setTimeout(() => { $('#fs2').hidden = true; $('#fs1').hidden = false; }, 500); });
+$('#rAdd').addEventListener('click', () => { const r = fres; hide(true); addToCart(r.k, r.s, r.l, r.n); setTimeout(() => { $('#fs2').hidden = true; $('#fs1').hidden = false; }, 500); });
 
 // search: names and plain colour words
 const q = $('#q');
@@ -177,8 +170,21 @@ const renderSearch = () => { const v = q.value.trim().toLowerCase();
   const shades = [...new Set(hits.map(x => x.s))];
   $('#sHead').textContent = shades.length ? 'Shades' : 'No matches';
   $('#sList').innerHTML = shades.slice(0, 6).map(s => `<button data-q="${s.toLowerCase()}">${dot(s)}${shadeName(s)}</button>`).join('');
-  $('#sRes').innerHTML = hits.length ? hits.slice(0, 3).map(shadeCard).join('') : `<p class="s-empty">Try a texture such as Amara, or a colour such as brown, blonde or red.</p>`; };
+  $('#sRes').innerHTML = hits.length ? hits.slice(0, 3).map(x => shadeCard(x)).join('') : `<p class="s-empty">Try a texture such as Amara, or a colour such as brown, blonde or red.</p>`; };
 q.addEventListener('input', renderSearch);
 $('#sList').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (!b) return; q.value = b.dataset.q; renderSearch(); q.focus(); });
 renderSearch();
+
+// accordions
+document.addEventListener('click', e => { const b = e.target.closest('.acc-b'); if (!b) return; const on = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', on); b.parentElement.classList.toggle('open', on); });
+
+// a soft light follows the pointer over cards
+document.addEventListener('pointermove', e => { const el = e.target.closest && e.target.closest('.glow'); if (!el) return; const r = el.getBoundingClientRect(); el.style.setProperty('--mx', (e.clientX - r.left) + 'px'); el.style.setProperty('--my', (e.clientY - r.top) + 'px'); }, {passive:true});
+
+window.TI = {A, $, $$, P, KEYS, SH, TONE, PRICE, naira, url, imgOf, shadeName, dot, swBtn, stars, STAR, heartSvg, shadeCard, isWished, addToCart, reveal, scrollHooks, show, hide, reduce, store, bindForm,
+  get cart() { return cart; }, clearCart() { cart = []; store.set('tiCart', cart); renderCart(); }, get lenis() { return lenis; }};
+renderCart();
+document.addEventListener('DOMContentLoaded', () => reveal());
+if (document.readyState !== 'loading') setTimeout(() => reveal(), 0);
+requestAnimationFrame(() => document.body.classList.add('ready'));
 })();

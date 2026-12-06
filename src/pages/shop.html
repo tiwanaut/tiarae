@@ -1,0 +1,21 @@
+<section class="page-h c">
+  <h1 class="serif d1">Shop <em>all</em></h1>
+  <p class="sub">Three textures in eighteen shades. Most full looks need four to six bundles.</p>
+  <button class="lk" data-open="finder">How many bundles do I need?</button>
+</section>
+
+<section class="wrap shop">
+  <div class="shop-bar">
+    <div class="seg seg-l" role="tablist" aria-label="Texture" id="shopTex">
+      <button role="tab" aria-selected="true" data-v="all">All</button><button role="tab" aria-selected="false" data-v="amara">Amara Curls</button><button role="tab" aria-selected="false" data-v="noa">Noa Straight</button><button role="tab" aria-selected="false" data-v="moriah">Moriah Wave</button>
+    </div>
+    <div class="shop-r">
+      <div class="tones" id="shopTone" aria-label="Colour">
+        <button aria-pressed="true" data-v="all">All colours</button><button aria-pressed="false" data-v="dark"><span class="dot" style="background:#1d1714"></span>Black and brown</button><button aria-pressed="false" data-v="warm"><span class="dot" style="background:#8b5029"></span>Copper and red</button><button aria-pressed="false" data-v="light"><span class="dot" style="background:#e5d1a0"></span>Blonde</button>
+      </div>
+      <label class="sort"><span class="vh">Sort by</span><select id="shopSort"><option value="feat">Featured</option><option value="low">Price, low to high</option><option value="high">Price, high to low</option></select></label>
+    </div>
+  </div>
+  <p class="shop-n muted" id="shopN" aria-live="polite"></p>
+  <div class="sgrid" id="shopGrid"></div>
+</section>
