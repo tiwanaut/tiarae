@@ -7,10 +7,6 @@ const first = $('.hero-ph img'); first.complete ? startHero() : (first.onload = 
 const hps = $$('.hp');
 scrollHooks.push(y => { if (reduce || innerWidth < 1000 || y > innerHeight * 1.4) return; hps.forEach((h, i) => { h.firstElementChild.style.translate = `0 ${Math.min(y * [0.07, 0.04, 0.07][i], 60)}px`; }); });
 
-// shade band: every shade once, duplicated so the loop is seamless
-const bandItems = TI.SH.map(x => `<a href="${url(x.k, x.i)}">${TI.dot(x.s)}<b class="serif">${shadeName(x.s)}</b><i>${P[x.k].name}</i></a>`).join('');
-$('#band').innerHTML = `<div class="band-row">${bandItems}</div><div class="band-row" aria-hidden="true">${bandItems.replace(/<a /g, '<a tabindex="-1" ')}</div>`;
-
 // collection: one card per texture; a shade swaps the photograph
 $('#collection').innerHTML = KEYS.map(k => { const p = P[k]; return `<article class="pc glow" data-k="${k}">
   <div class="ph"><a href="${url(k)}" tabindex="-1" aria-hidden="true"><img class="prod" src="${A(p.imgs[0])}" alt="" loading="lazy"></a>

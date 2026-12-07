@@ -191,10 +191,6 @@ document.addEventListener('click', e => { const b = e.target.closest('.acc-b'); 
 // a soft light follows the pointer over cards
 document.addEventListener('pointermove', e => { const el = e.target.closest && e.target.closest('.glow'); if (!el) return; const r = el.getBoundingClientRect(); el.style.setProperty('--mx', (e.clientX - r.left) + 'px'); el.style.setProperty('--my', (e.clientY - r.top) + 'px'); }, {passive:true});
 
-// figures count up from zero the first time they are seen
-const cio = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; cio.unobserve(e.target); const el = e.target, n = +el.dataset.count; if (reduce) return; const t0 = performance.now();
-  const tick = t => { const k = Math.min(1, (t - t0) / 1600); el.textContent = Math.round(n * (1 - Math.pow(1 - k, 4))); if (k < 1) requestAnimationFrame(tick); }; el.textContent = 0; requestAnimationFrame(tick); }), {threshold: .6});
-$$('[data-count]').forEach(el => cio.observe(el));
 window.TI = {A, $, $$, P, KEYS, SH, TONE, PRICE, naira, url, imgOf, shadeName, dot, swBtn, stars, STAR, heartSvg, shadeCard, isWished, addToCart, reveal, scrollHooks, show, hide, reduce, store, bindForm,
   get cart() { return cart; }, clearCart() { cart = []; store.set('tiCart', cart); renderCart(); }, get lenis() { return lenis; }};
 renderCart();
