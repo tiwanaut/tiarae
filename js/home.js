@@ -7,8 +7,12 @@ const first = $('.hero-ph img'); first.complete ? startHero() : (first.onload = 
 const hps = $$('.hp');
 scrollHooks.push(y => { if (reduce || innerWidth < 1000 || y > innerHeight * 1.4) return; hps.forEach((h, i) => { h.firstElementChild.style.translate = `0 ${Math.min(y * [0.07, 0.04, 0.07][i], 60)}px`; }); });
 
+// shade band: every shade once, duplicated so the loop is seamless
+const bandItems = TI.SH.map(x => `<a href="${url(x.k, x.i)}">${TI.dot(x.s)}<b class="serif">${shadeName(x.s)}</b><i>${P[x.k].name}</i></a>`).join('');
+$('#band').innerHTML = `<div class="band-row">${bandItems}</div><div class="band-row" aria-hidden="true">${bandItems.replace(/<a /g, '<a tabindex="-1" ')}</div>`;
+
 // collection: one card per texture; a shade swaps the photograph
-$('#collection').innerHTML = KEYS.map(k => { const p = P[k]; return `<article class="pc glow rv a-rise" data-k="${k}">
+$('#collection').innerHTML = KEYS.map(k => { const p = P[k]; return `<article class="pc glow" data-k="${k}">
   <div class="ph"><a href="${url(k)}" tabindex="-1" aria-hidden="true"><img class="prod" src="${A(p.imgs[0])}" alt="" loading="lazy"></a>
     <button class="heart" aria-pressed="${TI.isWished(k, p.shades[0])}" aria-label="Save ${p.name} to wishlist" data-wish="${k}|${p.shades[0]}">${heartSvg}</button>
     <div class="quick"><span>Add to cart</span>${p.lens.map(l => `<button data-add="${k}|${p.shades[0]}|${l}">${l}</button>`).join('')}</div></div>
@@ -25,9 +29,9 @@ $('#collection').addEventListener('click', e => { const b = e.target.closest('.s
 const TILES = [['f','amara','Boho knotless','amara',1,'24″'],['s','g/amara-cam.jpg','Half-up with curly ends','amara',0,'24″'],['f','moriah','Cornrow updo with curls','moriah',0,'26″'],['s','g/girl3-5.jpg','Floor-length knotless','noa',3,'28″'],['f','noa','Waist-length knotless','noa',3,'28″']];
 const cap = (n, k, i, l) => `<div class="film-cap"><b>${n}</b><button class="add" data-add="${k}|${P[k].shades[i]}|${l}">Add to cart<svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button></div>`;
 const films = $('#films');
-films.innerHTML = TILES.map(([t, src, n, k, i, l]) => t === 'f' ? `<div class="film rv a-slide"><div class="ph" tabindex="0" role="button" aria-label="Play film: ${n}">
+films.innerHTML = TILES.map(([t, src, n, k, i, l]) => t === 'f' ? `<div class="film"><div class="ph" tabindex="0" role="button" aria-label="Play film: ${n}">
   <video src="${A('film/' + src + '.mp4')}" poster="${A('film/' + src + '.jpg')}" muted loop playsinline preload="none"></video><span class="play" aria-hidden="true"></span><div class="prog"><i></i></div></div>${cap(n, k, i, l)}</div>`
-  : `<div class="still rv a-slide"><div class="ph"><img src="${A(src)}" alt="${n}" loading="lazy"></div>${cap(n, k, i, l)}</div>`).join('');
+  : `<div class="still"><div class="ph"><img src="${A(src)}" alt="${n}" loading="lazy"></div>${cap(n, k, i, l)}</div>`).join('');
 const fine = matchMedia('(hover: hover)').matches;
 const play = f => { $$('.film', films).forEach(o => { if (o !== f) { o.classList.remove('on'); $('video', o).pause(); } }); f.classList.add('on'); $('video', f).play().catch(() => {}); };
 const stop = f => { f.classList.remove('on'); $('video', f).pause(); };

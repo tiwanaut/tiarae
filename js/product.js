@@ -47,5 +47,5 @@ const R = {amara:[['The curls held for six weeks with no tangling at all.','Ada'
   noa:[['Silky, straight and long enough for waist-length knotless.','Bisi','Surulere'],['It still looked neat at week five, no frizz at all.','Chioma','Ikeja'],['The colour matched my last order exactly.','Funmi','Gbagada']],
   moriah:[['The wave stayed soft and full for the whole install.','Kemi','Victoria Island'],['My goddess braids have never looked this good.','Amaka','Magodo'],['Arrived the next morning, right before my appointment.','Zainab','Ikoyi']]};
 $('#prRate').innerHTML = `${stars(p.rate + ' out of 5')}<span>${p.rate} out of 5 from ${p.rev} reviews</span>`;
-$('#prList').innerHTML = R[k].map(r => `<figure class="rc glow rv a-rise">${stars()}<blockquote>${r[0]}</blockquote><figcaption><b class="serif">${r[1]}</b><span>${r[2]}</span></figcaption></figure>`).join('');
+$('#prList').innerHTML = R[k].map(r => `<figure class="rc glow">${stars()}<blockquote>${r[0]}</blockquote><figcaption><b class="serif">${r[1]}</b><span>${r[2]}</span></figcaption></figure>`).join('');
 })();

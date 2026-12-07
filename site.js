@@ -110,8 +110,18 @@ $('#drCart').addEventListener('click', e => { const r = e.target.closest('.cl');
   else if (e.target.closest('[data-rm]')) cart.splice(i, 1); else return;
   store.set('tiCart', cart); renderCart(); });
 $('#drWish').addEventListener('click', e => { const b = e.target.closest('[data-unwish]'); if (!b) return; wish.splice(+b.dataset.unwish, 1); store.set('tiWish', wish); renderCart(); });
-const addToCart = (k, s, l, q = 1) => { const x = cart.find(c => c.k === k && c.s === s && c.l === l); x ? x.q += q : cart.push({k, s, l, q}); store.set('tiCart', cart); renderCart(); show('cart', 'cart');
-  const row = $(`#drCart .cl[data-i="${cart.findIndex(c => c.k === k && c.s === s && c.l === l)}"]`); row && row.classList.add('new'); };
+// the product photograph flies into the cart icon, the icon bumps, then the cart opens
+let lastTap = null; document.addEventListener('pointerdown', e => { lastTap = e.target; }, true);
+const fly = () => { const host = lastTap && lastTap.closest('.pc, .sc, .pdp, .film, .still'); const cartBtn = $('.hdr [data-open="cart"][data-tab="cart"], [data-open="cart"][data-tab="cart"]');
+  const m = host && $('.g-main img, img.prod, img, video', host); if (reduce || !m || !cartBtn) return 0;
+  const a = m.getBoundingClientRect(), b = cartBtn.getBoundingClientRect(); if (!a.width) return 0;
+  const g = document.createElement('img'); g.className = 'fly'; g.src = m.poster || m.currentSrc || m.src; g.alt = '';
+  const w = Math.min(a.width, 220), h = w * a.height / a.width; Object.assign(g.style, {left: a.left + (a.width - w) / 2 + 'px', top: a.top + (a.height - h) / 2 + 'px', width: w + 'px', height: h + 'px'}); document.body.appendChild(g);
+  const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
+  g.animate([{transform: 'translate(0,0) scale(1) rotate(0)', opacity: 1, borderRadius: '12px'}, {transform: `translate(${dx * .55}px,${dy * .55 - 90}px) scale(.45) rotate(-8deg)`, opacity: 1, offset: .55}, {transform: `translate(${dx}px,${dy}px) scale(.08) rotate(-14deg)`, opacity: .2, borderRadius: '50%'}], {duration: 760, easing: 'cubic-bezier(.45,0,.2,1)'}).onfinish = () => { g.remove(); cartBtn.classList.remove('bump'); void cartBtn.offsetWidth; cartBtn.classList.add('bump'); };
+  return 900; };
+const addToCart = (k, s, l, q = 1) => { const x = cart.find(c => c.k === k && c.s === s && c.l === l); x ? x.q += q : cart.push({k, s, l, q}); store.set('tiCart', cart); renderCart(); const wait = fly(); setTimeout(() => { show('cart', 'cart');
+  const row = $(`#drCart .cl[data-i="${cart.findIndex(c => c.k === k && c.s === s && c.l === l)}"]`); row && row.classList.add('new'); }, wait); };
 document.addEventListener('click', e => {
   const h = e.target.closest('[data-wish]'); if (h) { e.preventDefault(); const [k, s] = h.dataset.wish.split('|'); const i = wish.findIndex(w => w.k === k && w.s === s);
     if (i > -1) wish.splice(i, 1); else { wish.push({k, s}); h.classList.add('pop'); setTimeout(() => h.classList.remove('pop'), 600); }
@@ -181,6 +191,10 @@ document.addEventListener('click', e => { const b = e.target.closest('.acc-b'); 
 // a soft light follows the pointer over cards
 document.addEventListener('pointermove', e => { const el = e.target.closest && e.target.closest('.glow'); if (!el) return; const r = el.getBoundingClientRect(); el.style.setProperty('--mx', (e.clientX - r.left) + 'px'); el.style.setProperty('--my', (e.clientY - r.top) + 'px'); }, {passive:true});
 
+// figures count up from zero the first time they are seen
+const cio = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; cio.unobserve(e.target); const el = e.target, n = +el.dataset.count; if (reduce) return; const t0 = performance.now();
+  const tick = t => { const k = Math.min(1, (t - t0) / 1600); el.textContent = Math.round(n * (1 - Math.pow(1 - k, 4))); if (k < 1) requestAnimationFrame(tick); }; el.textContent = 0; requestAnimationFrame(tick); }), {threshold: .6});
+$$('[data-count]').forEach(el => cio.observe(el));
 window.TI = {A, $, $$, P, KEYS, SH, TONE, PRICE, naira, url, imgOf, shadeName, dot, swBtn, stars, STAR, heartSvg, shadeCard, isWished, addToCart, reveal, scrollHooks, show, hide, reduce, store, bindForm,
   get cart() { return cart; }, clearCart() { cart = []; store.set('tiCart', cart); renderCart(); }, get lenis() { return lenis; }};
 renderCart();
