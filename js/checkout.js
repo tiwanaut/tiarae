@@ -9,7 +9,7 @@ const ships = () => { const lagos = $('#coState').value === 'Lagos'; if (!lagos)
   $('#coShip').innerHTML = (lagos ? [['lagos', 'Lagos next day', 'Order before 2pm', sub() >= 30000 ? 'Free' : naira(2500)]] : [['nation', 'Nationwide', 'Two to five working days', naira(4500)]])
     .map(([v, t, s, pr]) => `<label class="opt on"><span class="rd"></span><div><b>${t}</b><small>${s}</small></div><span>${pr}</span></label>`).join(''); };
 const summary = () => { const c = TI.cart;
-  if (!c.length) { $('#co').classList.add('empty-co'); $('#coSum').innerHTML = ''; $('.co-f').innerHTML = `<div class="dr-empty"><h1 class="serif d2">Your cart is <em>empty</em></h1><p class="muted">Add a few bundles and come back here to check out.</p><a class="btn" href="shop.html">Shop the collection</a></div>`; return; }
+  if (!c.length) { $('#co').classList.add('empty-co'); $('#coSum').innerHTML = ''; $('.co-f').innerHTML = `<div class="dr-empty"><h1 class="serif d2">Your cart is empty</h1><p class="muted">Add a few bundles and come back here to check out.</p><a class="btn" href="shop.html">Shop the collection</a></div>`; return; }
   $('#coSum').innerHTML = `<h2 class="lab">Order summary</h2>${c.map(x => `<div class="sl"><span class="sl-img"><img src="${A(imgOf(x.k, x.s))}" alt=""><i>${x.q}</i></span><div><b>${P[x.k].name}</b><small>${dot(x.s)}${shadeName(x.s)}, ${x.l.replace('″', ' inches')}</small></div><span>${naira(PRICE(x.k, x.l) * x.q)}</span></div>`).join('')}
     <div class="code"><input class="input" placeholder="Discount code" aria-label="Discount code"><button class="btn o" type="button">Apply</button></div>
     <div class="row jb"><span>Subtotal</span><span>${naira(sub())}</span></div><div class="row jb"><span>Delivery</span><span>${fee() ? naira(fee()) : 'Free'}</span></div><div class="row jb tot"><span>Total</span><span>${naira(sub() + fee())}</span></div>`;
@@ -29,7 +29,7 @@ f && f.addEventListener('submit', e => { e.preventDefault(); if (!TI.cart.length
     const v = n => f.elements[n].value.trim(), first = v('name').split(' ')[0], now = new Date(), lagos = st.ship === 'lagos';
     const day = d => d.toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long'}); const tmr = new Date(now); tmr.setDate(now.getDate() + (lagos ? 1 : 3));
     $('#dNo').textContent = `Order TH-${10480 + Math.floor(Math.random() * 900)}`;
-    $('#dT').innerHTML = `Thank you, <em>${st.to === 'me' ? first : 'for your order'}</em>`;
+    $('#dT').innerHTML = `Thank you, ${st.to === 'me' ? first : 'for your order'}`;
     $('#dS').textContent = `Your order is confirmed. A receipt and tracking link are on their way to ${v('email')}.`;
     $('#dEta').textContent = lagos ? 'Arrives tomorrow' : `Arrives by ${day(tmr)}`;
     $('#dAt').textContent = `Today, ${now.toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'})}`; $('#dOut').textContent = lagos ? 'Tomorrow morning' : 'In one to two days'; $('#dDel').textContent = lagos ? 'Tomorrow' : day(tmr);

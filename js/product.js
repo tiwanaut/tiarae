@@ -14,7 +14,7 @@ const gallery = () => { $('#pdpG').innerHTML = `<div class="g-main"><img class="
 
 const info = () => { const price = PRICE(k, p.lens[li]); $('#pdpI').innerHTML = `
   <nav class="crumb" aria-label="Breadcrumb"><a href="shop.html">Shop</a><span>/</span><a href="shop.html?t=${k}">${p.name}</a></nav>
-  <h1 class="serif d1">${p.first} <em>${p.last}</em></h1>
+  <h1 class="serif d1">${p.first} ${p.last}</h1>
   <a class="row ac g12 rate" href="#prT">${stars(p.rate + ' out of 5')}<span>${p.rate} from ${p.rev} reviews</span></a>
   <div class="pdp-price serif">${naira(price)}</div>
   <p class="pdp-d">${p.desc}</p>

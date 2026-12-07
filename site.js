@@ -39,7 +39,7 @@ const shadeCard = (x, cls = '') => { const p = P[x.k]; return `<article class="s
   <div class="ph"><a href="${url(x.k, x.i)}" tabindex="-1" aria-hidden="true"><img class="prod" src="${A(x.img)}" alt="" loading="lazy"></a>
     <button class="heart" aria-pressed="${isWished(x.k, x.s)}" aria-label="Save ${p.name} in ${shadeName(x.s)} to wishlist" data-wish="${x.k}|${x.s}">${heartSvg}</button>
     <div class="quick"><span>Add to cart</span>${p.lens.map(l => `<button data-add="${x.k}|${x.s}|${l}">${l}</button>`).join('')}</div></div>
-  <a class="sc-n" href="${url(x.k, x.i)}"><span class="serif">${p.name}</span> <em class="serif">in ${shadeName(x.s)}</em></a>
+  <a class="sc-n" href="${url(x.k, x.i)}"><span class="serif">${p.name}</span> <span class="serif sc-s">in ${shadeName(x.s)}</span></a>
   <div class="sc-m"><span>${p.price}</span><small>${dot(x.s)}${p.len}</small></div></article>`; };
 
 // ---------- cart and wishlist, kept in this browser ----------
@@ -90,8 +90,8 @@ const line = (x, i) => { const p = P[x.k]; return `<div class="cl" data-i="${i}"
 const renderCart = () => { const n = cartCount(), sub = subtotal();
   $$('#cartCount').forEach(c => { c.textContent = n; c.hidden = !n; }); $('#wishCount').textContent = wish.length; $('#wishCount').hidden = !wish.length;
   $('#dcN').textContent = n; $('#dwN').textContent = wish.length;
-  $('#drCart').innerHTML = cart.length ? cart.map(line).join('') : `<div class="dr-empty"><p class="serif d3">Your cart is <em>empty</em></p><p class="muted">Most full looks use four to six bundles.</p><a class="btn" href="shop.html">Shop the collection</a></div>`;
-  $('#drWish').innerHTML = wish.length ? wish.map((w, i) => `<div class="cl"><a class="cl-img" href="${url(w.k, P[w.k].shades.indexOf(w.s))}"><img src="${A(imgOf(w.k, w.s))}" alt=""></a><div class="cl-b"><div class="row jb"><a class="serif cl-n" href="${url(w.k, P[w.k].shades.indexOf(w.s))}">${P[w.k].name}</a><span>${P[w.k].price}</span></div><div class="cl-m">${dot(w.s)}${shadeName(w.s)}</div><div class="row jb ac"><button class="add" data-add="${w.k}|${w.s}|${P[w.k].lens[P[w.k].lens.length - 1]}">Add to cart<svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button><button class="lk muted sm" data-unwish="${i}">Remove</button></div></div></div>`).join('') : `<div class="dr-empty"><p class="serif d3">Nothing saved <em>yet</em></p><p class="muted">Tap the heart on any shade to keep it here.</p><a class="btn o" href="shop.html">Browse shades</a></div>`;
+  $('#drCart').innerHTML = cart.length ? cart.map(line).join('') : `<div class="dr-empty"><p class="serif d3">Your cart is empty</p><p class="muted">Most full looks use four to six bundles.</p><a class="btn" href="shop.html">Shop the collection</a></div>`;
+  $('#drWish').innerHTML = wish.length ? wish.map((w, i) => `<div class="cl"><a class="cl-img" href="${url(w.k, P[w.k].shades.indexOf(w.s))}"><img src="${A(imgOf(w.k, w.s))}" alt=""></a><div class="cl-b"><div class="row jb"><a class="serif cl-n" href="${url(w.k, P[w.k].shades.indexOf(w.s))}">${P[w.k].name}</a><span>${P[w.k].price}</span></div><div class="cl-m">${dot(w.s)}${shadeName(w.s)}</div><div class="row jb ac"><button class="add" data-add="${w.k}|${w.s}|${P[w.k].lens[P[w.k].lens.length - 1]}">Add to cart<svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button><button class="lk muted sm" data-unwish="${i}">Remove</button></div></div></div>`).join('') : `<div class="dr-empty"><p class="serif d3">Nothing saved yet</p><p class="muted">Tap the heart on any shade to keep it here.</p><a class="btn o" href="shop.html">Browse shades</a></div>`;
   const left = Math.max(0, FREE - sub);
   $('#drFoot').innerHTML = `<div class="free"><span>${left ? `${naira(left)} away from free delivery in Lagos` : 'You have free delivery in Lagos'}</span><i><b style="width:${Math.min(100, sub / FREE * 100)}%"></b></i></div>
     <div class="row jb tot"><span>Subtotal</span><span>${naira(sub)}</span></div><p class="fine">Delivery is worked out at checkout.</p><a class="btn w" href="checkout.html">Checkout</a>`;
@@ -156,7 +156,7 @@ const result = () => { const p = P[F.tex]; const n = Math.max(3, BASE[F.len] + A
   fsh = Math.min(fsh, p.shades.length - 1); fres = {k:F.tex, s:p.shades[fsh], l, n};
   $('#rImg').src = A(p.imgs[fsh]); $('#rImg').alt = `${p.name} bundle`;
   $('#rFor').textContent = `For ${F.len.toLowerCase()}-length ${F.style.toLowerCase()}`;
-  $('#rN').innerHTML = `${n} <em>bundles</em>`;
+  $('#rN').innerHTML = `${n} bundles`;
   $('#rLine').textContent = `${p.name} in ${shadeName(p.shades[fsh])} at ${parseInt(l)} inches, ${naira(n * PRICE(F.tex, l))} in total`;
   $('#rSw').innerHTML = p.shades.map((s, i) => swBtn(s, i, i === fsh)).join(''); };
 $('#rSw').addEventListener('click', e => { const b = e.target.closest('.sw'); if (!b) return; fsh = +b.dataset.i; result(); });
