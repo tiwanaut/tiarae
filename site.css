@@ -781,3 +781,14 @@ section.done{background:var(--ivory);padding:88px 0 120px}
 }
 body[data-page=checkout] .foot{margin-top:0;border-top:1px solid var(--sand)}
 @media (max-width:760px){.shop-r{flex-direction:column;align-items:stretch;gap:14px;width:100%}.tones{width:100%}.shop-r>:last-child{align-self:stretch}}
+/* mobile header: all five links fit at phone widths */
+@media (max-width:760px){.nav{gap:0;justify-content:space-between;overflow:visible;padding:0 var(--m) 14px}.nav a{font-size:13px}}
+@media (max-width:360px){.nav a{font-size:12px}}
+/* mobile buy row: stepper and heart on one line, full-width button below */
+@media (max-width:760px){.buy{flex-wrap:wrap}.buy .qty{flex:1}.buy .btn{order:3;flex:1 1 100%}}
+@media (max-width:760px){
+  .trk-h{flex-direction:column;align-items:flex-start;gap:12px;margin-bottom:28px}
+  .stp li{display:grid;grid-template-columns:52px 1fr;column-gap:16px;row-gap:2px;align-items:center}
+  .stp li .ic-disc{grid-row:1/3}.stp li b{align-self:end}.stp li small{align-self:start}
+}
+@media (max-width:760px){.buy .qty{justify-content:space-between;padding:0 8px}.buy .qty input{flex:1;text-align:center}}
