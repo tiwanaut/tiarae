@@ -39,7 +39,7 @@ const shadeCard = (x, cls = '') => { const p = P[x.k]; return `<article class="s
   <div class="ph"><a href="${url(x.k, x.i)}" tabindex="-1" aria-hidden="true"><img class="prod" src="${A(x.img)}" alt="" loading="lazy"></a>
     <button class="heart" aria-pressed="${isWished(x.k, x.s)}" aria-label="Save ${p.name} in ${shadeName(x.s)} to wishlist" data-wish="${x.k}|${x.s}">${heartSvg}</button>
     <div class="quick"><span>Add to cart</span>${p.lens.map(l => `<button data-add="${x.k}|${x.s}|${l}">${l}</button>`).join('')}</div></div>
-  <a class="sc-n" href="${url(x.k, x.i)}"><span class="serif">${p.name}</span> <em class="serif">in ${shadeName(x.s)}</em></a>
+  <a class="sc-n" href="${url(x.k, x.i)}"><small>${p.name}</small><span class="serif">${shadeName(x.s)}</span></a>
   <div class="sc-m"><span>${p.price}</span><small>${dot(x.s)}${p.len}</small></div></article>`; };
 
 // ---------- cart and wishlist, kept in this browser ----------
