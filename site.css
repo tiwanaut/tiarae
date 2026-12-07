@@ -1,6 +1,4 @@
 /* fonts: self-hosted latin subsets, so first paint waits on no third party */
-@font-face{font-family:'Cormorant Garamond';font-style:italic;font-weight:300;font-display:swap;src:url(assets/fonts/cormorant-300i.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
-@font-face{font-family:'Cormorant Garamond';font-style:italic;font-weight:400;font-display:swap;src:url(assets/fonts/cormorant-300i.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
 @font-face{font-family:'Cormorant Garamond';font-style:normal;font-weight:300;font-display:swap;src:url(assets/fonts/cormorant-300.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
 @font-face{font-family:'Cormorant Garamond';font-style:normal;font-weight:400;font-display:swap;src:url(assets/fonts/cormorant-300.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
 @font-face{font-family:'Poppins';font-style:normal;font-weight:300;font-display:swap;src:url(assets/fonts/poppins-300.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
@@ -32,7 +30,7 @@ h1,h2,h3,.serif,blockquote{text-wrap:balance}
 .wrap-l{padding-left:var(--edge)}
 .wrap-r{padding-right:var(--m)}
 .serif{font-family:'Cormorant Garamond',Georgia,serif;font-weight:300;color:var(--cocoa);line-height:1.06;letter-spacing:-.005em}
-em{font-style:italic}
+em,i{font-style:normal}
 .d1{font-size:clamp(46px,5.2vw,80px)}.d2{font-size:clamp(36px,3.8vw,56px)}.d3{font-size:clamp(30px,2.9vw,42px)}
 .sub{color:var(--mocha);margin-top:16px;font-size:16px}
 .muted{color:var(--mocha)}
@@ -766,7 +764,7 @@ section.done{background:var(--ivory);padding:88px 0 120px}
   .pdp{grid-template-columns:1fr;gap:32px;padding-top:16px}.pdp-i{position:static}
   .tiles{grid-template-columns:repeat(4,1fr)}
   .faq-g{grid-template-columns:1fr;gap:24px}.faq-nav{position:static;flex-direction:row;flex-wrap:wrap;gap:8px}.faq-nav a{border:1px solid var(--sand);border-radius:20px;padding:8px 16px}
-  .co{grid-template-columns:1fr;padding-top:32px}.co-sum{position:static;order:-1}.co-s{padding:24px 20px 12px}.fld2{grid-template-columns:1fr;gap:0}
+  .co{grid-template-columns:minmax(0,1fr);padding-top:32px}.co-sum{position:static;order:-1}.co-s{padding:24px 20px 12px}.fld2{grid-template-columns:1fr;gap:0}
   .trk{padding:28px 20px}.stp{grid-template-columns:1fr;gap:20px}.stp:before,.stp:after{display:none}.stp li{flex-direction:row;text-align:left;gap:14px}.stp .ic-disc{margin:0;width:52px;height:52px}.stp .ic-disc svg{width:24px;height:24px}
   .cta{padding:64px 24px}.dd-c{padding:36px 24px 24px}
   .drawer{width:100%}
@@ -827,3 +825,15 @@ html{scroll-behavior:smooth}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 /* step numbers: filled, with lining figures so every numeral sits in the optical centre */
 .steps li span{background:var(--cocoa);color:#fff;font-variant-numeric:lining-nums;line-height:1;padding-bottom:3px;transition:none}
+/* ================= mobile: overflow and tap areas ================= */
+/* fieldsets default to min-width:min-content, which let the payment row widen the checkout column */
+.co-s{min-width:0}
+@media (max-width:760px){.opt .pay{display:none}}
+/* small controls keep their drawn size but get a hit area of about 44px */
+.icon:before,.nav a:before,.lk.sm:before,.crumb a:before{content:'';position:absolute;inset:-9px}
+.nav a,.lk.sm,.crumb a{position:relative}
+.nav a:before{inset:-12px -6px}
+.sw{overflow:visible}.sw b{border-radius:50%}
+.sw:after{content:'';position:absolute;inset:-6px;border-radius:50%}
+.foot-cols a{margin-bottom:0;padding:7px 0;background-origin:content-box;background-clip:content-box}
+.foot h3{margin-bottom:15px}
