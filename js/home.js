@@ -3,7 +3,7 @@ const {A, $, $$, P, KEYS, url, shadeName, swBtn, stars, heartSvg, scrollHooks, r
 
 // hero: the statement settles, then the photographs open in turn and drift inside their frames
 const startHero = () => requestAnimationFrame(() => document.body.classList.add('loaded'));
-const first = $('.hero-ph img'); first.complete ? startHero() : (first.onload = startHero, setTimeout(startHero, 1200));
+startHero();
 const hps = $$('.hp');
 scrollHooks.push(y => { if (reduce || innerWidth < 1000 || y > innerHeight * 1.4) return; hps.forEach((h, i) => { h.firstElementChild.style.translate = `0 ${Math.min(y * [0.07, 0.04, 0.07][i], 60)}px`; }); });
 

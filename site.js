@@ -55,21 +55,14 @@ let lastY = 0; const hdr = $('#hdr');
 const onScroll = y => { if (Math.abs(y - lastY) < 6) return; hdr.classList.toggle('up', y > lastY && y > 400 && !document.body.classList.contains('lock')); hdr.classList.toggle('sc', y > 8); lastY = y; };
 const scrollHooks = [];
 let lenis = null;
-if (!reduce && window.Lenis) { lenis = new Lenis({duration:1.1, smoothWheel:true}); const raf = t => { lenis.raf(t); requestAnimationFrame(raf); }; requestAnimationFrame(raf); lenis.on('scroll', e => { onScroll(e.scroll); scrollHooks.forEach(f => f(e.scroll)); }); }
+if (false) { lenis = new Lenis({duration:1.1, smoothWheel:true}); const raf = t => { lenis.raf(t); requestAnimationFrame(raf); }; requestAnimationFrame(raf); lenis.on('scroll', e => { onScroll(e.scroll); scrollHooks.forEach(f => f(e.scroll)); }); }
 else addEventListener('scroll', () => { onScroll(scrollY); scrollHooks.forEach(f => f(scrollY)); }, {passive:true});
 const goTo = t => lenis ? lenis.scrollTo(t, {offset:-140}) : t.scrollIntoView({behavior:'smooth'});
 document.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (!a) return; const t = a.getAttribute('href').length > 1 && $(a.getAttribute('href')); if (!t) return; e.preventDefault(); goTo(t); });
 if (location.hash) setTimeout(() => { const t = $(location.hash); t && goTo(t); }, 400);
 
-// ---------- headings: each word rises from a mask ----------
-const split = hd => { let i = 0; const wrap = n => { const s = document.createElement('span'); s.className = 'w'; const t = document.createElement('span'); t.style.transitionDelay = (i++ * 70) + 'ms'; t.appendChild(n); s.appendChild(t); return s; };
-  [...hd.childNodes].forEach(n => { if (n.nodeType === 3) { const frag = document.createDocumentFragment(); n.nodeValue.split(/(\s+)/).forEach(p => { if (p) frag.appendChild(/\s/.test(p) ? document.createTextNode(p) : wrap(document.createTextNode(p))); }); hd.replaceChild(frag, n); } else if (n.nodeType === 1 && n.tagName !== 'BR') hd.replaceChild(wrap(n.cloneNode(true)), n); });
-  hd.classList.add('split'); };
-
-// ---------- reveal: each kind of element has its own entrance ----------
-const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), {rootMargin:'0px 0px -10% 0px'});
-const reveal = (root = document) => { $$('h1.serif:not(.split), h2.d2:not(.split)', root).forEach(h => { split(h); if (!h.closest('.rv, .hero, .page-h, .pdp-i, .co-f, .done-h')) h.classList.add('rv'); });
-  $$('.rv:not(.io)', root).forEach(el => { el.classList.add('io'); const sib = [...el.parentElement.children].filter(x => x.classList.contains('rv')); const step = +(el.dataset.step || 110); el.style.setProperty('--d', (sib.length > 1 ? sib.indexOf(el) % 6 * step : 0) + 'ms'); io.observe(el); }); };
+// ---------- no entrance transitions: content is visible at first paint; .in is kept for elements that style their finished state ----------
+const reveal = (root = document) => { $$('.rv', root).forEach(el => el.classList.add('in')); };
 
 // ---------- toast (wishlist) ----------
 let tt;
