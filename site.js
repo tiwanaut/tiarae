@@ -107,6 +107,7 @@ const show = (id, tab) => { if (open) hide(true); opener = document.activeElemen
 const hide = quick => { if (!open) return; const m = open; open = null; m.classList.remove('in'); $('#scrim').classList.remove('in'); document.body.classList.remove('lock'); lenis && lenis.start();
   setTimeout(() => { m.hidden = true; if (!open) $('#scrim').hidden = true; }, quick ? 0 : 450); opener && opener.focus && opener.focus({preventScroll:true}); };
 document.addEventListener('click', e => { const o = e.target.closest('[data-open]'); if (o) { e.preventDefault(); show(o.dataset.open, o.dataset.tab); return; } if (e.target.closest('[data-close]')) hide(); });
+if (location.hash === '#bundles') setTimeout(() => show('finder'), 400); // email links to {shop link}/#bundles open the bundle finder
 $('#scrim').addEventListener('click', () => hide());
 addEventListener('keydown', e => { if (e.key === 'Escape') hide(); if (e.key === 'Tab' && open) { const f = $$('button, input:not([tabindex="-1"]), select, a[href]', open).filter(x => !x.closest('[hidden]')); if (!f.length) return; const [a, z] = [f[0], f[f.length - 1]]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } } });
 

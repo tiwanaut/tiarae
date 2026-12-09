@@ -1,0 +1,82 @@
+// Sends TIARAE's emails through Loops.
+// Automatic and customer emails are Loops transactional emails that this file creates and keeps in step with the
+// drafts in the admin panel. Mailing list emails are sent as Loops campaigns.
+const L = require('./lib');
+const {DRAFTS, fields, camel} = require('./drafts');
+
+const getDrafts = async () => { const s = await L.getSettings(); return Array.isArray(s.drafts) && s.drafts.length ? s.drafts : DRAFTS; };
+const state = async () => Object.assign({ids: {}, synced: {}, syntax: ''}, (await L.getSettings()).loopsState);
+const saveState = st => L.setSetting('loopsState', st);
+const sender = async () => ({fromName: 'TIARAEHAIR', fromEmail: ((await L.keys()).loopsFrom || 'hello').replace(/@.*/, '')});
+
+// ---------- LMX: the format Loops stores email content in ----------
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+// Two ways Loops may write a data variable. The first that Loops recognises is remembered.
+const SYNTAX = {dv: n => `{DATA_VARIABLE:${n}}`, plain: n => `{${n}}`};
+const fill = (text, fn) => String(text).replace(/\{([a-z][a-z ]*)\}/gi, (m, f) => fn(f.toLowerCase()));
+// paragraphs are separated by a blank line; a single line break starts a new short paragraph
+const lmx = (body, fn) => String(body).replace(/\r/g, '').split(/\n/).map(t => t.trim()).filter(Boolean)
+  .map(t => `<Paragraph>${fill(esc(t), fn)}</Paragraph>`).join('\n');
+const hash = d => L.crypto.createHash('sha256').update(JSON.stringify([d.subject, d.preview, d.body])).digest('hex').slice(0, 16);
+
+// ---------- transactional emails (automatic and to one customer) ----------
+const writeTx = async (txId, d, syntax) => {
+  const dr = await L.loopsApi(`/transactional-emails/${txId}/draft`, 'POST');
+  const v = SYNTAX[syntax];
+  await L.loopsApi(`/email-messages/${dr.draftEmailMessageId}`, 'POST', {expectedRevisionId: dr.draftEmailMessageContentRevisionId, ...await sender(),
+    subject: fill(d.subject, f => v(camel(f))), previewText: d.preview || '', emailFormat: 'styled', lmx: lmx(d.body, f => v(camel(f))),
+    dataVariablesFallbacks: fields(d.subject + d.body).includes('first name') ? {firstName: 'there'} : {}});
+  await L.loopsApi(`/transactional-emails/${txId}/publish`, 'POST');
+  return (await L.loopsApi(`/transactional-emails/${txId}`)).dataVariables || [];
+};
+// creates the Loops email the first time, and republishes it whenever the draft has changed
+const syncTx = async d => {
+  const st = await state(); if (st.synced[d.id] === hash(d) && st.ids[d.id]) return st.ids[d.id];
+  let id = st.ids[d.id];
+  if (!id) { id = (await L.loopsApi('/transactional-emails', 'POST', {name: `TIARAE: ${d.name}`})).id; st.ids[d.id] = id; await saveState(st); }
+  const want = fields(d.subject + d.body).map(camel);
+  let err;
+  for (const syntax of st.syntax ? [st.syntax] : ['dv', 'plain']) {
+    const got = await writeTx(id, d, syntax).catch(e => { err = e; return null; });
+    if (got && want.every(n => got.includes(n))) { if (want.length) st.syntax = syntax; st.synced[d.id] = hash(d); await saveState(st); return id; }
+  }
+  if (err) throw err;
+  throw L.fail(502, 'Loops did not recognise the details in brackets. Please contact the website manager.');
+};
+const log = async entry => { const s = await L.getSettings(); const list = [{at: new Date().toISOString(), ...entry}, ...(s.emailLog || [])].slice(0, 300); await L.setSetting('emailLog', list); };
+
+// sends one email to one person. vars are keyed by the words in brackets, such as {'first name': 'Ada'}.
+const sendTx = async (draftId, email, vars, by = 'website') => {
+  const d = (await getDrafts()).find(x => x.id === draftId); if (!d) throw L.fail(404, 'That email draft no longer exists.');
+  vars = {'shop link': L.site(), ...vars};
+  const need = fields(d.subject + d.body), dataVariables = {};
+  for (const f of need) { const v = String(vars[f] == null ? '' : vars[f]).trim();
+    if (v) dataVariables[camel(f)] = v; else if (f !== 'first name') throw L.fail(400, `Please fill in {${f}} before sending.`); }
+  const transactionalId = await syncTx(d);
+  await L.loopsApi('/transactional', 'POST', {transactionalId, email, dataVariables});
+  await log({draft: d.id, name: d.name, to: email, subject: fill(d.subject, f => vars[f] || ''), by});
+  return true;
+};
+// the website's own emails never stop an order or sign-up from going through
+const mail = async (draftId, email, vars) => {
+  if (!(await L.keys()).loopsKey) { console.warn(`Email not sent: Loops is not connected (${draftId}).`); return false; }
+  try { return await sendTx(draftId, email, vars); } catch (e) { console.error('Email not sent', draftId, e.message); return false; }
+};
+
+// ---------- campaigns (to the mailing list) ----------
+const campaign = async (draft, vars, {test, list, when}) => {
+  const need = fields(draft.subject + draft.body).filter(f => f !== 'first name');
+  for (const f of need) if (!String(vars[f] || '').trim()) throw L.fail(400, `Please fill in {${f}} before sending.`);
+  const put = f => f === 'first name' ? '{firstName}' : esc(vars[f]);
+  const c = await L.loopsApi('/campaigns', 'POST', {name: `${fill(draft.subject, f => f === 'first name' ? '' : vars[f])} (${new Date().toISOString().slice(0, 10)})`, ...(list ? {mailingListId: list} : {})});
+  await L.loopsApi(`/email-messages/${c.emailMessageId}`, 'POST', {expectedRevisionId: c.emailMessageContentRevisionId, ...await sender(),
+    subject: fill(draft.subject, f => f === 'first name' ? '{firstName}' : vars[f]), previewText: fill(draft.preview || '', f => vars[f] || ''),
+    emailFormat: 'styled', lmx: lmx(draft.body, put), contactPropertiesFallbacks: {firstName: 'there'}});
+  if (test) { await L.loopsApi(`/email-messages/${c.emailMessageId}/preview`, 'POST', {emails: [test], contactProperties: {firstName: 'Titi'}});
+    return {test: true, url: c.url}; }
+  const u = await L.loopsApi(`/campaigns/${c.id}`, 'POST', {scheduling: when ? {method: 'schedule', timestamp: when} : {method: 'now'}});
+  await log({draft: draft.id, name: draft.name, to: 'Mailing list', subject: fill(draft.subject, f => vars[f] || ''), by: 'admin', status: u.status, url: c.url});
+  return {status: u.status, url: c.url};
+};
+
+module.exports = {getDrafts, syncTx, sendTx, mail, campaign, state, DRAFTS};

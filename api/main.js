@@ -2,6 +2,7 @@
 // inside Vercel's function limit on the Hobby plan.
 const L = require('../server/lib');
 const E = require('../server/emails');
+const LP = require('../server/loops');
 const {sql, send, fail, clean, isEmail} = L;
 
 const STATUSES = ['Awaiting payment', 'Paid', 'Processing', 'Out for delivery', 'Delivered', 'Cancelled'];
@@ -14,7 +15,7 @@ const unsubscribeUrl = email => `${L.site()}/api/unsubscribe?e=${encodeURICompon
 const subscribe = async (email, source, first) => {
   const [row] = await sql()`insert into subscribers (email, source) values (${email}, ${source}) on conflict (email) do update set unsubscribed_at = null where subscribers.unsubscribed_at is not null returning (xmax = 0) as fresh, email`;
   await L.loops('/contacts/update', 'PUT', {email, ...(first ? {firstName: first} : {}), source: 'Website', userGroup: source, subscribed: true});
-  if (row) await L.mail('Signup', email, E.signup(first, unsubscribeUrl(email)));
+  if (row) await LP.mail('signup', email, E.signup(first, unsubscribeUrl(email)));
   return !!row;
 };
 
@@ -26,7 +27,7 @@ const settle = async reference => {
     const t = await L.paystack('/transaction/verify/' + encodeURIComponent(reference));
     if (t.status !== 'success' || t.amount !== o.total * 100 || t.currency !== 'NGN') throw fail(402, 'Payment has not been confirmed.');
     const [u] = await sql()`update orders set status = 'Paid', paid_at = now() where id = ${o.id} and status = 'Awaiting payment' returning *`;
-    if (u) { await L.mail('Order', u.email, E.order(u)); return u; }
+    if (u) { await LP.mail('order', u.email, E.orderFields(u)); return u; }
     return (await sql()`select * from orders where id = ${o.id}`)[0];
   }
   return o;
@@ -65,7 +66,7 @@ const routes = {
     if (pw.length < 8) throw fail(400, 'Please use at least 8 characters for your password.');
     const [u] = await sql()`insert into customers (email, first, last, pass_hash, newsletter) values (${email}, ${first}, ${last}, ${await L.hash(pw)}, ${!!body.news}) on conflict (email) do nothing returning id, email, first`;
     if (!u) throw fail(409, 'An account with this email already exists. Please sign in.');
-    await L.mail('Welcome', email, E.welcome(first));
+    await LP.mail('welcome', email, E.welcome(first));
     if (body.news) await subscribe(email, 'register', first);
     L.setCookie(res, 'ti_s', L.token({uid: u.id}, 30), 30);
     return {user: {first: u.first, email: u.email}}; },
@@ -86,7 +87,7 @@ const routes = {
     const [u] = await sql()`select id, first from customers where email = ${email}`;
     if (u) { const raw = L.crypto.randomBytes(24).toString('base64url'), h = L.crypto.createHash('sha256').update(raw).digest('hex');
       await sql()`insert into resets (token_hash, customer_id, expires_at) values (${h}, ${u.id}, now() + interval '1 hour')`;
-      await L.mail('Reset', email, E.reset(u.first, `${L.site()}/reset.html?t=${raw}`)); }
+      await LP.mail('reset', email, E.reset(u.first, `${L.site()}/reset.html?t=${raw}`)); }
     return {ok: true}; },
 
   'POST reset': async (req, res, body) => { const pw = String(body.password || ''); if (pw.length < 8) throw fail(400, 'Please use at least 8 characters for your password.');
@@ -182,24 +183,44 @@ const routes = {
     if (body.id) await sql()`update reviews set ${sql()(r)} where id = ${+body.id}`; else await sql()`insert into reviews ${sql()(r)}`; return {ok: true}; },
   'POST admin/review-delete': async (req, res, body) => { await sql()`delete from reviews where id = ${+body.id}`; return {ok: true}; },
 
+  // ---------- emails: drafts in TIARAE's voice, sent through Loops ----------
+  'GET admin/emails': async () => { const s = await L.getSettings();
+    return {drafts: await LP.getDrafts(), defaults: LP.DRAFTS, log: (s.emailLog || []).slice(0, 100), site: L.site(), connected: !!(await L.keys()).loopsKey}; },
+  'POST admin/emails': async (req, res, body) => { const T = ['auto', 'customer', 'list'], seen = new Set();
+    const drafts = (Array.isArray(body.drafts) ? body.drafts : []).slice(0, 200).map(d => ({id: clean(d.id, 60).replace(/[^\w-]/g, ''), type: T.includes(d.type) ? d.type : 'customer',
+      name: clean(d.name, 80), when: clean(d.when, 160), subject: clean(d.subject, 200), preview: clean(d.preview, 200), body: String(d.body || '').replace(/\r/g, '').slice(0, 8000).trim()}))
+      .filter(d => d.id && d.name && d.subject && d.body && !seen.has(d.id) && seen.add(d.id));
+    for (const a of LP.DRAFTS.filter(x => x.type === 'auto')) { const i = drafts.findIndex(x => x.id === a.id); if (i < 0) drafts.unshift(a); else drafts[i].type = 'auto'; }
+    await L.setSetting('drafts', drafts);
+    let warning = ''; if ((await L.keys()).loopsKey) for (const d of drafts.filter(x => x.type === 'auto')) await LP.syncTx(d).catch(e => { warning = e.message; });
+    return {ok: true, warning}; },
+  'POST admin/email-send': async (req, res, body) => { const to = clean(body.to, 200).toLowerCase(); if (!isEmail(to)) throw fail(400, 'Please enter a valid email address.');
+    await LP.sendTx(clean(body.id, 60), to, Object(body.vars), 'admin'); return {ok: true}; },
+  'POST admin/email-campaign': async (req, res, body) => { const d = (await LP.getDrafts()).find(x => x.id === clean(body.id, 60) && x.type === 'list'); if (!d) throw fail(404, 'That email draft no longer exists.');
+    const test = clean(body.test, 200).toLowerCase(); if (body.test && !isEmail(test)) throw fail(400, 'Please enter a valid email address for the test.');
+    const when = body.when ? new Date(body.when) : null; if (when && !(when > new Date())) throw fail(400, 'Choose a time in the future.');
+    return LP.campaign(d, {'shop link': L.site(), ...Object(body.vars)}, {test, list: clean(body.list, 60), when: when && when.toISOString()}); },
+  'GET admin/email-lists': async () => ({lists: ((await L.loopsApi('/lists').catch(() => [])) || []).map(l => ({id: l.id, name: l.name}))}),
+
   // ---------- setup: TIARAE's own accounts ----------
   'GET admin/setup': async () => {
     const k = await L.keys(); let database = false; try { await sql()`select 1`; database = true; } catch (e) {}
     const field = n => ({set: !!k[n], env: L.fromEnv(n), hint: !k[n] ? '' : n === 'paystackSecret' || n === 'loopsKey' ? '•••• ' + k[n].slice(-4) : k[n]});
     const get = (url, key) => fetch(url, {headers: {Authorization: `Bearer ${key}`}}).then(async r => ({ok: r.ok, status: r.status, d: await r.json().catch(() => ({}))})).catch(() => ({ok: false, d: {}}));
-    const [ps, lp] = await Promise.all([
+    const [ps, lp, lc] = await Promise.all([
       k.paystackSecret ? get('https://api.paystack.co/balance', k.paystackSecret) : null,
-      k.loopsKey ? get('https://app.loops.so/api/v1/api-key', k.loopsKey) : null]);
-    const ids = ['loopsOrder', 'loopsWelcome', 'loopsSignup', 'loopsReset'];
+      k.loopsKey ? get('https://app.loops.so/api/v1/api-key', k.loopsKey) : null,
+      k.loopsKey ? get('https://app.loops.so/api/v1/transactional-emails?perPage=1', k.loopsKey) : null]);
     return {database, site: L.site(), webhook: `${L.site()}/api/paystack-webhook`, services: {
       paystack: {ok: ps ? ps.ok && !!k.paystackPublic : null, mode: /^sk_live_/.test(k.paystackSecret) ? 'live' : k.paystackSecret ? 'test' : '', fields: {paystackPublic: field('paystackPublic'), paystackSecret: field('paystackSecret')}},
-      loops: {ok: lp ? lp.ok : null, team: lp && lp.ok ? lp.d.teamName : '', emails: ids.filter(n => k[n]).length, fields: Object.fromEntries(['loopsKey', ...ids].map(n => [n, field(n)]))}}};
+      loops: {ok: lp ? lp.ok : null, team: lp && lp.ok ? lp.d.teamName : '', sending: lc ? lc.ok : null, fields: {loopsKey: field('loopsKey'), loopsFrom: field('loopsFrom')}}}};
   },
   'POST admin/setup': async (req, res, body) => {
     const set = {}, remove = [];
     for (const n of Object.keys(L.KEYS)) { const v = clean(body.set && body.set[n], 300); if (v) set[n] = v; if ((body.remove || []).includes(n)) remove.push(n); }
     if (set.paystackPublic && !/^pk_(test|live)_\w+$/.test(set.paystackPublic)) throw fail(400, 'The public key starts with pk_live_ or pk_test_.');
     if (set.paystackSecret && !/^sk_(test|live)_\w+$/.test(set.paystackSecret)) throw fail(400, 'The secret key starts with sk_live_ or sk_test_.');
+    if (set.loopsFrom) { set.loopsFrom = set.loopsFrom.replace(/@.*/, '').toLowerCase(); if (!/^[a-z0-9._-]+$/.test(set.loopsFrom)) throw fail(400, 'Enter the part before the @ such as hello.'); }
     await L.saveKeys(set, remove); return {ok: true}; },
   'POST admin/loops-sync': async (req, res, body) => { const from = Math.max(0, Math.round(+body.from || 0));
     const rows = await sql()`select email, source from subscribers where unsubscribed_at is null order by created_at, email limit 25 offset ${from}`;

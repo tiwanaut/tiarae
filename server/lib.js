@@ -60,8 +60,7 @@ const check = (pw, stored) => new Promise(ok => { const [s, h] = String(stored).
 // ---------- account keys ----------
 // Each key is read from Vercel's environment variables first, then from the admin panel's Setup page,
 // where TIARAE pastes the keys of its own accounts. Keys saved there are encrypted with SESSION_SECRET.
-const KEYS = {paystackPublic: 'PAYSTACK_PUBLIC_KEY', paystackSecret: 'PAYSTACK_SECRET_KEY', loopsKey: 'LOOPS_API_KEY',
-  loopsOrder: 'LOOPS_ORDER_ID', loopsWelcome: 'LOOPS_WELCOME_ID', loopsSignup: 'LOOPS_SIGNUP_ID', loopsReset: 'LOOPS_RESET_ID'};
+const KEYS = {paystackPublic: 'PAYSTACK_PUBLIC_KEY', paystackSecret: 'PAYSTACK_SECRET_KEY', loopsKey: 'LOOPS_API_KEY', loopsFrom: 'LOOPS_FROM'};
 const boxKey = () => crypto.createHash('sha256').update(secret() + ':keys').digest();
 const seal = v => { const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', boxKey(), iv), e = Buffer.concat([c.update(v, 'utf8'), c.final()]);
   return [iv, c.getAuthTag(), e].map(b => b.toString('base64url')).join('.'); };
@@ -92,6 +91,16 @@ const paystack = async (path, body) => {
 };
 
 // ---------- Loops: the mailing list and every email the site sends ----------
+// loopsApi throws with Loops' own message; loops() is the quiet version used for the mailing list
+const loopsApi = async (path, method = 'GET', body) => {
+  const {loopsKey} = await keys(); if (!loopsKey) throw fail(503, 'Loops is not connected yet. Add the key in Setup.');
+  const r = await fetch('https://app.loops.so/api/v1' + path, {method, headers: {Authorization: `Bearer ${loopsKey}`, 'Content-Type': 'application/json'}, body: body ? JSON.stringify(body) : undefined}).catch(() => null);
+  if (!r) throw fail(502, 'Loops could not be reached.');
+  const d = await r.json().catch(() => ({}));
+  if (r.status === 401) throw fail(502, 'Loops refused the key, or sending from the admin panel is not turned on for this Loops account.');
+  if (!r.ok || d.success === false) throw fail(502, 'Loops: ' + (d.message || (d.error && d.error.message) || r.status));
+  return d;
+};
 const loops = async (path, method = 'GET', body) => {
   const {loopsKey} = await keys(); if (!loopsKey) return null;
   try {
@@ -99,11 +108,5 @@ const loops = async (path, method = 'GET', body) => {
     const d = await r.json().catch(() => ({})); if (!r.ok) console.error('Loops error', r.status, d); return r.ok ? d : null;
   } catch (e) { console.error('Loops error', e.message); return null; }
 };
-// sends one of the four Loops transactional emails: Order, Welcome, Signup or Reset
-const mail = async (kind, email, dataVariables) => {
-  const k = await keys(), id = k['loops' + kind];
-  if (!k.loopsKey || !id) { console.warn(`Email not sent: the Loops ${kind} email is not connected.`); return false; }
-  return !!(await loops('/transactional', 'POST', {transactionalId: id, email, dataVariables}));
-};
 
-module.exports = {KEYS, keys, saveKeys, fromEnv, loops, crypto, sql, CATALOGUE, DEFAULTS, getSettings, setSetting, send, fail, rawBody, clean, isEmail, site, sign, token, readToken, cookies, setCookie, customer, isAdmin, hash, check, mail, paystack};
+module.exports = {KEYS, keys, saveKeys, fromEnv, loops, loopsApi, crypto, sql, CATALOGUE, DEFAULTS, getSettings, setSetting, send, fail, rawBody, clean, isEmail, site, sign, token, readToken, cookies, setCookie, customer, isAdmin, hash, check, paystack};

@@ -151,6 +151,20 @@ body.docked main{margin-right:var(--dock)}
 .pv-bar select{height:32px;font-size:13px;max-width:220px}
 .pv-bar .hint{margin-left:auto}
 .grid.hl{grid-template-columns:140px 140px auto;align-items:end}
+.notice{font-size:13px;color:#404040;padding:14px 18px}
+.chip .cn{color:var(--mute);margin-left:2px}.chip[aria-pressed=true] .cn{color:#bdbdbd}
+.mailpv{border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:14px}
+.mailpv .mp-h{padding:14px 18px;border-bottom:1px solid var(--line);background:var(--soft);display:flex;flex-direction:column;gap:2px}
+.mailpv .mp-h span{color:var(--sub);font-size:13px}
+.mailpv .mp-b{padding:18px;line-height:1.65;color:#262626}.mailpv .mp-b p+p{margin-top:12px}
+.mailpv mark,.fills mark{background:#fff3c4;color:inherit;border-radius:3px;padding:0 2px}
+.fills{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px;margin-top:16px}.fills label.f+label.f{margin-top:0}
+.picks{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.picks button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 16px;text-align:left;border-bottom:1px solid var(--line);transition:background .12s}
+.picks button:last-child{border-bottom:0}.picks button:hover{background:var(--hover)}.picks span{color:var(--sub);font-size:13px}
+.drawer label.f{margin-top:16px}.drawer .db>label.f:first-child{margin-top:0}
+.drawer .fills label.f{margin-top:0!important}.drawer .db>.fills:first-child{margin-top:0}
+#eLeft{margin-right:auto}#eTest{font-family:inherit}td.c-a b{white-space:nowrap}
 .help h3{font-size:14px;font-weight:600}
 .help details{border-bottom:1px solid var(--line);padding:14px 0}
 .help summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;font-weight:500}
@@ -207,6 +221,7 @@ body.docked main{margin-right:var(--dock)}
 .sub2{display:flex;align-items:center;gap:12px;margin:8px 0 14px}.sub2 h2{font-size:17px;font-weight:600}
 
 @media (max-width:860px){
+.fills{grid-template-columns:1fr}
 .grid.hl{grid-template-columns:1fr 1fr!important}.grid.hl .btn{grid-column:1/-1}
   :root{--side:0px}
   body.docked{--dock:0px}body.docked main{margin-right:0}
@@ -260,6 +275,7 @@ body.docked main{margin-right:var(--dock)}
       <a href="#orders"><svg class="i" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.27 6.96 12 12.01l8.73-5.05M12 22.08V12"/></svg>Orders<span class="n" id="nOrders"></span></a>
       <a href="#customers"><svg class="i" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>Customers</a>
       <a href="#subscribers"><svg class="i" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>Subscribers</a>
+      <a href="#emails"><svg class="i" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg>Emails</a>
       <a href="#reviews"><svg class="i" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>Reviews</a>
       <a href="#prices"><svg class="i" viewBox="0 0 24 24"><path d="M12.59 2.59A2 2 0 0 0 11.17 2H4a2 2 0 0 0-2 2v7.17a2 2 0 0 0 .59 1.41l8.83 8.83a2 2 0 0 0 2.83 0l7.17-7.17a2 2 0 0 0 0-2.83z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>Prices</a>
       <a href="#copy"><svg class="i" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Website copy</a>

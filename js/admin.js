@@ -153,8 +153,8 @@ const openOrder = (o, statuses = ['Awaiting payment', 'Paid', 'Processing', 'Out
       ${o.discount ? `<div><span>Discount ${esc(o.code)}</span><span>–${naira(o.discount)}</span></div>` : ''}<div><span>Delivery</span><span>${o.delivery ? naira(o.delivery) : 'Free'}</span></div><div class="tot"><span>Total</span><span>${naira(o.total)}</span></div></div>
     <label class="f">Status<select class="input" id="dSt">${statuses.map(x => `<option${x === o.status ? ' selected' : ''}>${x}</option>`).join('')}</select></label>
     <label class="f">Note for the team<textarea class="input" id="dNt" rows="3" placeholder="Rider name or anything else">${esc(o.notes || '')}</textarea></label>`,
-    '<span></span><button class="btn g" data-close>Cancel</button><button class="btn" id="dSave">Save</button>');
-  $('[data-close]').addEventListener('click', closeDrawer);
+    '<button class="btn g" id="dMail">Email customer</button><button class="btn g" data-close>Cancel</button><button class="btn" id="dSave">Save</button>');
+  $('[data-close]').addEventListener('click', closeDrawer); $('#dMail').addEventListener('click', () => emailCustomer(o));
   $('#dSave').addEventListener('click', e => run(e.currentTarget, async () => { await api('order-status', {number: o.number, status: $('#dSt').value, notes: $('#dNt').value}); closeDrawer(); VIEWS[current](); }, 'Order updated'));
 };
 
@@ -274,23 +274,127 @@ const copyTab = async () => { const [{settings: s}, man] = await Promise.all([ap
     if (e.target.closest('[data-r]')) { const ta = $('textarea', e.target.closest('.fld')); ta.value = ta.dataset.o; ta.dispatchEvent(new Event('input', {bubbles: true})); grow(ta); } });
 };
 
+// ---------- emails: drafts in TIARAE's voice, sent through Loops ----------
+const FIELD = /\{([a-z][a-z ]*)\}/gi;
+const fieldsOf = t => [...new Set([...String(t).matchAll(FIELD)].map(m => m[1].toLowerCase()))];
+const ORDER_FIELDS = o => ({'first name': String(o.name || '').split(' ')[0], 'order number': o.number,
+  items: o.items.map(x => `${x.name} ${x.s} ${String(x.l).replace('″', ' inches')} × ${x.q}`).join(', '),
+  discount: o.discount ? '–' + naira(o.discount) : 'None', delivery: o.delivery ? naira(o.delivery) : 'Free', total: naira(o.total),
+  address: `${o.name}, ${o.address}, ${o.area}, ${city(o.city)}`,
+  'delivery time': o.city === 'lagos' ? 'Orders in Lagos are delivered within 24 to 48 hours.' : 'Orders to Ibadan take 2 to 5 working days.'});
+const SAMPLE = {'first name': 'Ada', 'order number': 'TH-10001', items: 'Amara Curls Black 24 inches × 6', discount: 'None', delivery: 'Free', total: '₦54,000',
+  address: 'Ada Obi, 12 Admiralty Way, Lekki, Lagos', 'delivery time': 'Orders in Lagos are delivered within 24 to 48 hours.', 'reset link': 'https://tiaraehair.com/reset.html', 'unsubscribe link': 'https://tiaraehair.com/unsubscribe'};
+const KINDS = [['auto', 'Automatic'], ['customer', 'To a customer'], ['list', 'To the mailing list'], ['sent', 'Sent']];
+let mail = null, mailTab = 'customer';
+const loadMail = async () => { mail = await api('emails'); return mail; };
+const saveMail = async () => { const r = await api('emails', {drafts: mail.drafts}); if (r.warning) toast(r.warning, true); return r; };
+// the email as it will read, with anything still to fill in marked
+const render = (t, vals) => esc(t).replace(FIELD, (m, f) => { const v = vals[f.toLowerCase()]; return v ? esc(v) : `<mark>${esc(m)}</mark>`; });
+const pv = (d, vals) => `<div class="mailpv"><div class="mp-h"><b>${render(d.subject, vals)}</b><span>${esc(d.preview || '')}</span></div>
+  <div class="mp-b">${String(d.body).split(/\n\s*\n/).map(p => `<p>${render(p.trim(), vals).replace(/\n/g, '<br>')}</p>`).join('')}</div></div>`;
+
+const emails = async () => { await loadMail();
+  const n = k => k === 'sent' ? mail.log.length : mail.drafts.filter(d => d.type === k).length;
+  view.innerHTML = head('Emails', 'Drafts written in TIARAE’s voice. Edit and send them from here', '<button class="btn" id="eNew">New draft</button>') +
+    (mail.connected ? '' : '<div class="card notice">Connect Loops in <a class="link" href="#setup">Setup</a> to send emails. Drafts can still be edited.</div>') + `
+    <div class="tools"><div class="chips" id="eKinds">${KINDS.map(([k, t]) => `<button class="chip" data-k="${k}" aria-pressed="${k === mailTab}">${t} <span class="cn">${n(k)}</span></button>`).join('')}</div>
+      <input class="input" id="q" placeholder="Search"></div><div id="eList"></div>`;
+  const last = id => mail.log.find(l => l.draft === id);
+  const draw = () => { $$('#eKinds .chip', view).forEach(b => b.setAttribute('aria-pressed', b.dataset.k === mailTab));
+    $('#eList', view).innerHTML = mailTab === 'sent'
+      ? `<div class="tbl"><table class="cards"><thead><tr><th>Email</th><th>To</th><th class="num">Sent</th></tr></thead><tbody>${mail.log.map(l => `<tr data-s="${esc(`${l.subject} ${l.to}`.toLowerCase())}"><td class="c-a">${esc(l.subject)}<small>${esc(l.name)}</small></td><td class="c-c">${esc(l.to)}${l.status && l.status !== 'Sent' ? ` <span class="hint">${esc(l.status)}</span>` : ''}</td><td class="num c-d">${when(l.at)}</td></tr>`).join('')}</tbody></table>${mail.log.length ? '' : '<div class="empty">Nothing sent from here yet</div>'}</div>`
+      : `<div class="tbl"><table class="cards"><thead><tr><th>Draft</th><th>Subject</th><th class="num">Last sent</th></tr></thead><tbody>${mail.drafts.filter(d => d.type === mailTab).map(d => { const l = last(d.id);
+        return `<tr class="click" data-id="${esc(d.id)}" data-s="${esc(`${d.name} ${d.subject} ${d.when}`.toLowerCase())}"><td class="c-a">${esc(d.name)}<small>${esc(d.when)}</small></td><td class="c-c">${esc(d.subject)}</td><td class="num c-d">${l ? day(l.at) : '<span class="hint">Never</span>'}</td></tr>`; }).join('')}</tbody></table></div>`;
+    $$('tr[data-id]', view).forEach(tr => tr.addEventListener('click', () => openDraft(mail.drafts.find(d => d.id === tr.dataset.id))));
+    const q = $('#q', view).value.toLowerCase(); $$('tr[data-s]', view).forEach(r => r.hidden = !r.dataset.s.includes(q)); };
+  $('#eKinds', view).addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) { mailTab = b.dataset.k; draw(); } });
+  $('#q', view).addEventListener('input', draw);
+  $('#eNew', view).addEventListener('click', () => { const type = mailTab === 'list' ? 'list' : 'customer';
+    openDraft({id: 'd' + Date.now().toString(36), type, name: '', when: '', subject: '', preview: '', body: 'Hello {first name},\n\n\n\n' + (type === 'list' ? 'With love,\nTIARAEHAIR.' : 'Warm regards,\nTIARAEHAIR.'), fresh: true}, {tab: 'edit'}); });
+  draw(); };
+
+// one draft in the side panel: Write to change it, Send to fill in the details and send it
+const openDraft = async (d, ctx = {}) => { if (!mail) await loadMail();
+  let tab = ctx.tab || (d.type === 'auto' ? 'edit' : 'send'), vals = {};
+  const auto = d.type === 'auto', list = d.type === 'list', def = mail.defaults.find(x => x.id === d.id);
+  const base = list ? {} : auto ? {...SAMPLE} : {}; if (ctx.order) Object.assign(base, ORDER_FIELDS(ctx.order));
+  const shop = mail.site; vals = {...base, 'shop link': shop};
+  const tools = auto ? '' : `<div class="seg" id="dTab"><button data-t="send">Send</button><button data-t="edit">Write</button></div>`;
+  const draw = () => {
+    $$('#dTab button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === tab));
+    if (tab === 'edit') {
+      $('#dBody').innerHTML = `${auto ? `<p class="hint" style="margin-bottom:16px">${esc(d.when)}. Saving updates the email in Loops.</p>` : ''}
+        ${auto ? '' : `<label class="f">Name<input class="input" data-e="name" value="${esc(d.name)}" placeholder="Order on its way"></label>
+        <label class="f">When to use it<input class="input" data-e="when" value="${esc(d.when)}" placeholder="When the rider collects an order"></label>`}
+        <label class="f">Subject<input class="input" data-e="subject" value="${esc(d.subject)}"></label>
+        <label class="f">Preview text<input class="input" data-e="preview" value="${esc(d.preview)}" placeholder="Shown after the subject in most inboxes"></label>
+        <label class="f">Message<textarea class="input" data-e="body" rows="14">${esc(d.body)}</textarea></label>
+        <p class="hint" style="margin-top:8px">Words in {curly brackets} are filled in when sending. ${list ? '{first name} becomes each subscriber’s name.' : '{first name}, {order number}, {items}, {total}, {address} and {delivery time} fill in from an order.'} {shop link} becomes the shop’s address.</p>
+        ${def && (def.subject !== d.subject || def.body !== d.body || def.preview !== d.preview) ? '<button class="link" id="eRestore" style="margin-top:10px">Restore the original wording</button>' : ''}`;
+      $('#dBody').oninput = null;
+      $('#dFoot').innerHTML = `${auto || d.fresh ? '<span></span>' : '<button class="btn g" id="eDup">Duplicate</button>'}${!auto && !def && !d.fresh ? '<button class="btn g" id="eDel">Delete</button>' : ''}<button class="btn" id="eSave">Save</button>`;
+      $$('#dBody textarea').forEach(grow);
+      $('#eSave').addEventListener('click', e => run(e.currentTarget, async () => { const f = {}; $$('[data-e]').forEach(i => f[i.dataset.e] = i.value.trim());
+        if (!auto && !f.name) throw new Error('Give the draft a name'); if (!f.subject || !f.body) throw new Error('Add a subject and a message');
+        Object.assign(d, f); if (d.fresh) { delete d.fresh; mail.drafts.push(d); } await saveMail(); if (current === 'emails') emails(); if (!auto) { tab = 'send'; draw(); } }, 'Draft saved'));
+      const rs = $('#eRestore'); rs && rs.addEventListener('click', () => { Object.assign(d, {subject: def.subject, preview: def.preview, body: def.body}); draw(); toast('Original wording restored. Select Save to keep it'); });
+      const du = $('#eDup'); du && du.addEventListener('click', () => openDraft({...d, id: 'd' + Date.now().toString(36), name: d.name + ' copy', fresh: true}, {tab: 'edit'}));
+      const de = $('#eDel'); de && de.addEventListener('click', e => { if (confirm(`Delete “${d.name}”?`)) run(e.currentTarget, async () => { mail.drafts = mail.drafts.filter(x => x !== d); await saveMail(); closeDrawer(); if (current === 'emails') emails(); }, 'Draft deleted'); });
+      return; }
+    // send
+    const ask = fieldsOf(d.subject + d.body).filter(f => f !== 'shop link' && !(list && f === 'first name'));
+    $('#dBody').innerHTML = `${list ? '' : `<label class="f">To<input class="input" id="eTo" type="email" value="${esc(ctx.order ? ctx.order.email : '')}" placeholder="customer@example.com"></label>`}
+      ${ask.length ? `<div class="fills">${ask.map(f => `<label class="f">${esc(f[0].toUpperCase() + f.slice(1))}<input class="input" data-v="${esc(f)}" value="${esc(vals[f] || '')}"></label>`).join('')}</div>` : ''}
+      ${list ? `<label class="f">Send to<select class="input" id="eList"><option value="">Everyone subscribed</option></select></label>
+        <label class="f">When<select class="input" id="eWhen"><option value="">Now</option><option value="later">Later</option></select></label>
+        <input class="input" type="datetime-local" id="eAt" hidden style="margin-top:8px">
+        <div class="copyrow" style="margin-top:16px"><input class="input" id="eTest" type="email" placeholder="Send a test to"><button class="btn g" id="eTestB">Send test</button></div>` : ''}
+      <p class="hint" style="margin:18px 0 8px">${list ? 'Preview. Each subscriber sees their own name' : 'Preview'}</p><div id="ePv"></div>`;
+    $('#dFoot').innerHTML = `<span class="hint" id="eLeft"></span><button class="btn" id="eSend">${list ? 'Send to mailing list' : 'Send'}</button>`;
+    const refresh = () => { $$('[data-v]').forEach(i => vals[i.dataset.v] = i.value.trim()); const shown = list ? {...vals, 'first name': 'Ada'} : vals;
+      $('#ePv').innerHTML = pv(d, shown); const left = ask.filter(f => !vals[f] && f !== 'first name').length;
+      $('#eLeft').textContent = left ? `${left} to fill in` : ''; };
+    $('#dBody').oninput = refresh; refresh();
+    if (list) { api('email-lists').then(r => { const s = $('#eList'); if (s) s.insertAdjacentHTML('beforeend', r.lists.map(l => `<option value="${esc(l.id)}">${esc(l.name)}</option>`).join('')); }).catch(() => {});
+      $('#eWhen').addEventListener('change', e => { $('#eAt').hidden = e.target.value !== 'later'; });
+      $('#eTestB').addEventListener('click', e => run(e.currentTarget, async () => { refresh(); await api('email-campaign', {id: d.id, vars: vals, test: $('#eTest').value.trim(), list: $('#eList').value}); }, 'Test sent')); }
+    $('#eSend').addEventListener('click', e => { refresh();
+      if (list) { const at = $('#eWhen').value === 'later' ? $('#eAt').value : ''; if ($('#eWhen').value === 'later' && !at) return toast('Choose a date and time', true);
+        if (!confirm(at ? `Schedule “${d.name}” for ${when(at)}?` : `Send “${d.name}” to the mailing list now?`)) return;
+        return run(e.currentTarget, async () => { const r = await api('email-campaign', {id: d.id, vars: vals, list: $('#eList').value, when: at ? new Date(at).toISOString() : ''});
+          if (r.status === 'Draft') { toast('Saved in Loops. Open it there to send'); window.open(r.url, '_blank', 'noopener'); } else toast(at ? 'Scheduled' : 'Sending to the mailing list');
+          await loadMail(); if (current === 'emails') emails(); }); }
+      const to = $('#eTo').value.trim(); if (!to) return toast('Enter who it is to', true);
+      run(e.currentTarget, async () => { await api('email-send', {id: d.id, to, vars: vals}); await loadMail(); if (current === 'emails') emails(); closeDrawer(); }, 'Email sent'); });
+  };
+  drawer(d.fresh ? 'New draft' : d.name, '', ' ', {wide: true, tools});
+  $$('#dTab button').forEach(b => b.addEventListener('click', () => { tab = b.dataset.t; draw(); }));
+  draw(); };
+
+// from an order: choose which email to send
+const emailCustomer = async o => { if (!mail) await loadMail();
+  drawer(`Email ${o.name.split(' ')[0]}`, `<p class="hint" style="margin-bottom:12px">Choose an email. The order details fill in for you.</p>
+    <div class="picks">${mail.drafts.filter(d => d.type === 'customer').map(d => `<button data-id="${esc(d.id)}"><b>${esc(d.name)}</b><span>${esc(d.when)}</span></button>`).join('')}</div>`, '', {wide: true});
+  $$('.picks button').forEach(b => b.addEventListener('click', () => openDraft(mail.drafts.find(d => d.id === b.dataset.id), {order: o, tab: 'send'}))); };
+
 // ---------- setup: TIARAE's own accounts ----------
 const SERVICES = {
   paystack: {name: 'Paystack', what: 'Takes payments at checkout', link: 'https://dashboard.paystack.com/#/settings/developers',
     steps: ['Sign in to Paystack and open <b>Settings</b> then <b>API Keys & Webhooks</b>', 'Copy the public key and the secret key into the boxes above', 'Copy the webhook link into Paystack\'s <b>Live Webhook URL</b> box and save', 'Test keys take trial payments and live keys take real ones'],
     fields: [['paystackPublic', 'Public key', 'pk_live_…'], ['paystackSecret', 'Secret key', 'sk_live_…']]},
-  loops: {name: 'Loops', what: 'Sends every email and holds the mailing list', link: 'https://app.loops.so/transactional',
-    steps: ['Create a Loops account and verify the shop\'s domain under <b>Settings</b> then <b>Domain</b>', 'Open <b>Settings</b> then <b>API</b> and generate a key', 'Under <b>Transactional</b> create the four emails from the handoff guide', 'Publish each one and copy its ID into the matching box', 'Paste the key and select Save'],
-    fields: [['loopsKey', 'API key', 'Paste the key'], ['loopsOrder', 'Order confirmed email ID', 'Transactional ID'], ['loopsWelcome', 'Welcome email ID', 'Transactional ID'], ['loopsSignup', 'Mailing list email ID', 'Transactional ID'], ['loopsReset', 'Password reset email ID', 'Transactional ID']]},
+  loops: {name: 'Loops', what: 'Sends every email and holds the mailing list', link: 'https://app.loops.so/settings?page=api',
+    steps: ['Create a Loops account', 'Under <b>Settings</b> then <b>Domain</b> add the shop\'s domain and verify it', 'Under <b>Settings</b> then <b>API</b> generate a key and paste it above', 'Enter the part of the sending address before the @ such as hello', 'Select Save. The emails are created in Loops the first time they are sent'],
+    fields: [['loopsKey', 'API key', 'Paste the key'], ['loopsFrom', 'Send from', 'hello']]},
 };
 const setup = async () => { const d = await api('setup');
   const state = (ok, txt) => ok === null ? '<span class="state">Not connected</span>' : ok ? `<span class="state on">${txt}</span>` : '<span class="state bad">Check the keys</span>';
   const card = (id, sv) => { const m = SERVICES[id];
-    const note = id === 'paystack' ? (sv.mode === 'live' ? 'Live' : 'Test mode') : id === 'loops' ? [esc(sv.team), sv.emails < 4 ? `${sv.emails} of 4 emails` : ''].filter(Boolean).join(' · ') : '';
+    const note = id === 'paystack' ? (sv.mode === 'live' ? 'Live' : 'Test mode') : id === 'loops' ? esc(sv.team) : '';
     const fs = m.fields.map(([k]) => sv.fields[k]);
     return `<div class="card" data-svc="${id}"><div class="top"><div><h3>${m.name}</h3><p>${m.what}</p></div>${state(sv.ok, `Connected${note ? ' · ' + note : ''}`)}</div>
       <div class="grid">${m.fields.map(([k, label, ph]) => { const f = sv.fields[k];
         return `<label class="f">${label}<input class="input" data-k="${k}" ${k === 'paystackSecret' || k === 'loopsKey' ? 'type="password" autocomplete="off"' : ''} placeholder="${esc(f.set ? f.hint : ph)}"${f.env ? ' disabled title="Set in Vercel"' : ''}></label>`; }).join('')}</div>
+      ${id === 'loops' && sv.ok && sv.sending === false ? '<p class="hint" style="margin-top:12px">Loops accepted the key but did not allow the admin panel to create emails. Ask Loops support to turn on API access to emails for this account.</p>' : ''}
       ${id === 'paystack' ? `<div class="copyrow"><input class="input" readonly value="${esc(d.webhook)}"><button class="btn g" data-copy="${esc(d.webhook)}">Copy webhook link</button></div>` : ''}
       <div class="foot"><button class="btn" data-save>Save</button>${fs.some(f => f.set && !f.env) ? '<button class="btn g" data-remove>Disconnect</button>' : ''}
         ${id === 'loops' && sv.ok ? '<button class="btn g" data-sync>Send current subscribers</button>' : ''}<a class="link" href="${m.link}" target="_blank" rel="noopener" style="margin-left:auto">Open ${m.name}</a></div>
@@ -330,7 +434,8 @@ const HELP = {
   overview: ['Overview', ['Pending orders are paid and waiting to be sent', 'Pick a period and choose Sales, Orders or Bundles to change the charts', 'Hover over a bar to see its figure', 'Select a pending order to open it']],
   orders: ['Orders', ['Select <b>Paid</b> to see orders waiting to be sent', 'Select an order to open it beside the list', 'Set the status to <b>Processing</b> when packing and select Save', 'Set <b>Out for delivery</b> when the rider collects it and add the rider\'s name as a note', 'Set <b>Delivered</b> once the customer has it', '<b>Awaiting payment</b> means checkout was not finished. Do not send these'], 'Status changes do not email the customer. Export downloads the list as a spreadsheet.'],
   customers: ['Customers', ['Search by name or email', 'Select a customer to see their details and orders', 'Select an order there to open it']],
-  subscribers: ['Subscribers', ['Everyone on the mailing list with where they signed up', 'Export downloads everyone still subscribed', 'Newsletters are sent from Loops']],
+  emails: ['Emails', ['<b>Automatic</b> emails are sent by the website. Edit their wording here and select Save', '<b>To a customer</b> emails are sent to one person. Open an order and select <b>Email customer</b> to fill in the order details for you', '<b>To the mailing list</b> emails go to every subscriber', 'Fill in any words still in {curly brackets} and check the preview', 'Send a test to yourself before sending to the mailing list', '<b>Sent</b> lists every email sent from here'], 'Write opens the wording. New draft starts a fresh one in the same voice.'],
+  subscribers: ['Subscribers', ['Everyone on the mailing list with where they signed up', 'Export downloads everyone still subscribed', 'Send newsletters from <b>Emails</b>']],
   reviews: ['Reviews', ['Select <b>Add review</b> and fill in the review, name, place and stars', 'Select a review to edit or delete it', 'Use the switch to hide a review without deleting it', 'Headline sets the rating and count beside the stars'], 'Only add reviews customers have genuinely given.'],
   prices: ['Prices', ['Change a price or fee and select <b>Save</b> in the bar at the bottom', 'Tap a shade under Sold out to stop it being bought. Tap again to restock', 'Select <b>Add code</b> for a discount code and enter the percentage off', 'Choose a sign-up code to show new subscribers'], 'If the free delivery amount changes also update the banner and FAQs in Website copy.'],
   copy: ['Website copy', ['Choose a page on the left. Menu, footer and pop-ups are under Every page', 'Edit any box. A dot marks each change', 'Select <b>Preview</b> to see the page beside your edits', 'Select <b>Save</b> in the bar at the bottom to publish', 'Select <b>Restore</b> under a box to undo a change'], 'Email wording is edited in Loops under Transactional.'],
@@ -350,6 +455,6 @@ const help = () => { const cur = HELP[current] ? current : 'overview';
     <p class="grp">Need more help</p><p style="margin-top:4px">Contact the website manager for new products, photos, pages or delivery cities.</p></div>`, '', {kind: 'help'});
 };
 
-const VIEWS = {overview, orders, customers, subscribers, reviews, prices, copy: copyTab, setup};
+const VIEWS = {overview, orders, customers, subscribers, emails, reviews, prices, copy: copyTab, setup};
 fetch('/api/admin/summary').then(r => r.ok ? signedIn() : signedOut()).catch(signedOut);
 })();
