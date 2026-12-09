@@ -142,7 +142,29 @@ const routes = {
       count(*) filter (where status in ('Paid','Processing')) as to_send,
       count(*) filter (where status = 'Out for delivery') as on_the_way from orders where created_at > now() - interval '30 days'`;
     const [c] = await sql()`select (select count(*) from customers) as customers, (select count(*) from subscribers where unsubscribed_at is null) as subscribers`;
-    return {...t, ...c}; },
+    const [live] = await sql()`select count(*) filter (where status in ('Paid','Processing')) as to_send, count(*) filter (where status = 'Out for delivery') as on_the_way from orders`;
+    return {...t, ...c, ...live}; },
+
+  // sales over time and by texture and shade, for the charts on the Orders page; days are counted in Lagos time
+  'GET admin/stats': async req => { const days = [7, 30, 90, 365].includes(+req.query.days) ? +req.query.days : 30;
+    const rows = await sql()`select total, items, created_at from orders where status not in ('Awaiting payment','Cancelled') and created_at > now() - make_interval(days => ${days}::int)`;
+    const lagos = d => new Date(new Date(d).getTime() + 36e5); // UTC+1 all year
+    const step = days <= 30 ? 'day' : days <= 90 ? 'week' : 'month';
+    const key = d => { const x = lagos(d); if (step === 'month') return x.toISOString().slice(0, 7);
+      if (step === 'week') { const m = new Date(Date.UTC(x.getUTCFullYear(), x.getUTCMonth(), x.getUTCDate() - (x.getUTCDay() + 6) % 7)); return m.toISOString().slice(0, 10); }
+      return x.toISOString().slice(0, 10); };
+    const buckets = new Map(), now = new Date();
+    for (let i = days - 1; i >= 0; i--) { const k = key(new Date(now.getTime() - i * 864e5)); if (!buckets.has(k)) buckets.set(k, {d: k, sales: 0, orders: 0, bundles: 0}); }
+    const tex = {}, shade = {};
+    for (const r of rows) { const b = buckets.get(key(r.created_at)); const n = r.items.reduce((a, x) => a + x.q, 0);
+      if (b) { b.sales += r.total; b.orders += 1; b.bundles += n; }
+      const seen = new Set();
+      for (const x of r.items) { const t = tex[x.k] = tex[x.k] || {k: x.k, name: L.CATALOGUE[x.k] ? L.CATALOGUE[x.k].name : x.k, sales: 0, orders: 0, bundles: 0};
+        t.sales += x.price * x.q; t.bundles += x.q; if (!seen.has(x.k)) { t.orders += 1; seen.add(x.k); }
+        const sk = `${x.k}|${x.s}`, s = shade[sk] = shade[sk] || {name: `${t.name} ${x.s}`, sales: 0, orders: 0, bundles: 0}; s.sales += x.price * x.q; s.bundles += x.q; s.orders += 1; } }
+    const series = [...buckets.values()];
+    const totals = series.reduce((a, b) => ({sales: a.sales + b.sales, orders: a.orders + b.orders, bundles: a.bundles + b.bundles}), {sales: 0, orders: 0, bundles: 0});
+    return {days, step, series, totals, textures: Object.keys(L.CATALOGUE).map(k => tex[k] || {k, name: L.CATALOGUE[k].name, sales: 0, orders: 0, bundles: 0}), shades: Object.values(shade)}; },
 
   'GET admin/orders': async req => { const st = clean(req.query.status, 30), q = '%' + clean(req.query.q, 80).toLowerCase() + '%';
     return {orders: await sql()`select * from orders where (${st} = '' or status = ${st}) and (lower(email) like ${q} or lower(name) like ${q} or lower(coalesce(number,'')) like ${q} or phone like ${q}) order by created_at desc limit 200`, statuses: STATUSES}; },

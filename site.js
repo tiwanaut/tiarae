@@ -27,8 +27,8 @@ let watching = false;
 const watchCopy = () => { if (watching) return; watching = true; new MutationObserver(ms => { for (const m of ms) { if (m.type === 'characterData') swapIn(m.target); else m.addedNodes.forEach(swapIn); } })
   .observe(document.body, {childList: true, subtree: true, characterData: true}); };
 if (hasCopy()) { swapAll(); watchCopy(); }
-const applyCopy = c => { if (!c || typeof c !== 'object') return; const was = JSON.stringify(COPY); COPY = c;
-  try { localStorage.setItem('tiCopy', JSON.stringify(c)); } catch (e) {}
+const applyCopy = (c, draft) => { if (!c || typeof c !== 'object') return; const was = JSON.stringify(COPY); COPY = c;
+  if (!draft) try { localStorage.setItem('tiCopy', JSON.stringify(c)); } catch (e) {}
   if (JSON.stringify(c) !== was) { swapAll(); } if (hasCopy()) watchCopy(); };
 
 // ---------- data (prices and counts are placeholders for TIARAE to confirm) ----------
@@ -241,7 +241,12 @@ window.TI = {A, $, $$, P, KEYS, SH, TONE, PRICE, CFG, soldOut, naira, url, imgOf
   get cart() { return cart; }, clearCart() { cart = []; store.set('tiCart', cart); renderCart(); }, get lenis() { return lenis; }};
 renderCart();
 const naira0 = n => '₦' + n.toLocaleString('en-GB');
-const applyCfg = c => { if (!c) return; applyCopy(c.copy || {}); delete c.copy; Object.assign(CFG, c);
+// the admin panel's preview shows unsaved wording: it posts the draft from admin.<domain> (or <name>-admin.vercel.app)
+let previewing = false;
+const fromAdmin = o => { try { const h = new URL(o).hostname, me = location.hostname.replace(/^www\./, '');
+  return o === location.origin || h === 'admin.' + me || h === me.replace(/\.vercel\.app$/, '-admin.vercel.app'); } catch (e) { return false; } };
+addEventListener('message', e => { if (!fromAdmin(e.origin) || !e.data || !e.data.tiCopy) return; previewing = true; applyCopy(e.data.tiCopy, true); });
+const applyCfg = c => { if (!c) return; if (!previewing) applyCopy(c.copy || {}); delete c.copy; Object.assign(CFG, c);
   for (const k of KEYS) { const v = Object.values(CFG.prices[k] || {}); if (!v.length) continue; const lo = Math.min(...v); P[k].from = lo; P[k].price = (v.length > 1 ? 'From ' : '') + naira0(lo); }
   renderCart(); document.dispatchEvent(new CustomEvent('ti:config')); };
 fetch('/api/config').then(r => r.ok ? r.json() : null).then(applyCfg).catch(() => {});

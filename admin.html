@@ -8,7 +8,7 @@
 <link rel="icon" href="/assets/monogram-cocoa.png">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-:root{--ink:#0f0f0f;--sub:#737373;--mute:#a3a3a3;--line:#ebebeb;--soft:#f7f7f7;--hover:#f2f2f2;--bad:#d92c20;--r:8px;--ease:cubic-bezier(.2,.8,.2,1)}
+:root{--side:232px;--dock:0px;--pw:460px;--ink:#0f0f0f;--sub:#737373;--mute:#a3a3a3;--line:#ebebeb;--soft:#f7f7f7;--hover:#f2f2f2;--bad:#d92c20;--r:8px;--ease:cubic-bezier(.2,.8,.2,1)}
 html{-webkit-text-size-adjust:100%}
 body{background:#fff;color:var(--ink);font:14px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -139,13 +139,33 @@ td.num,th.num{text-align:right;white-space:nowrap}
 .copyrow{display:flex;gap:8px;margin-top:16px}.copyrow .input{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;background:var(--soft)}
 
 /* drawer, toast, save bar */
-.scrim{position:fixed;inset:0;background:rgba(0,0,0,.18);opacity:0;pointer-events:none;transition:opacity .25s var(--ease);z-index:20}
+.scrim{position:fixed;inset:0;display:none;background:rgba(0,0,0,.18);opacity:0;pointer-events:none;transition:opacity .25s var(--ease);z-index:20}
 .scrim.on{opacity:1;pointer-events:auto}
-.drawer{position:fixed;top:0;right:0;bottom:0;width:min(480px,100vw);background:#fff;transform:translateX(100%);visibility:hidden;transition:transform .3s var(--ease),visibility 0s .3s;z-index:21;display:flex;flex-direction:column}
-.drawer.on{transform:none;visibility:visible;box-shadow:-8px 0 32px rgba(0,0,0,.08);transition:transform .3s var(--ease)}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(var(--pw),100vw);border-left:1px solid var(--line);background:#fff;transform:translateX(100%);visibility:hidden;transition:transform .3s var(--ease),visibility 0s .3s;z-index:21;display:flex;flex-direction:column}
+.drawer.on{transform:none;visibility:visible;transition:transform .3s var(--ease)}
+.drawer.wide{--pw:520px}
+body.docked{--dock:var(--pw)}body.docked.wide{--dock:520px}
+main{transition:margin-right .3s var(--ease)}
+body.docked main{margin-right:var(--dock)}
+.drawer .dh .tools2{display:flex;gap:2px}
+.drawer .db.flush{padding:0;display:flex;flex-direction:column}
+.drawer iframe{flex:1;width:100%;border:0;background:#fff}
+.pv-bar{display:flex;gap:6px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line)}
+.pv-bar select{height:32px;font-size:13px;max-width:220px}
+.pv-bar .hint{margin-left:auto}
+.grid.hl{grid-template-columns:140px 140px auto;align-items:end}
+.help h3{font-size:14px;font-weight:600}
+.help details{border-bottom:1px solid var(--line);padding:14px 0}
+.help summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;font-weight:500}
+.help summary::-webkit-details-marker{display:none}
+.help summary::after{content:"";margin-left:auto;width:7px;height:7px;border-right:1.5px solid var(--sub);border-bottom:1.5px solid var(--sub);transform:rotate(45deg);transition:transform .15s}
+.help details[open] summary::after{transform:rotate(-135deg)}
+.help ol,.help ul{margin:10px 0 2px 20px;color:#404040;font-size:13px;line-height:1.75}
+.help p{color:var(--sub);font-size:13px;margin-top:8px}
+.help .grp{font-size:12px;color:var(--sub);font-weight:500;margin:22px 0 2px}.help .grp:first-child{margin-top:0}
 .drawer .dh{display:flex;align-items:center;gap:12px;padding:18px 24px;border-bottom:1px solid var(--line)}
 .drawer .dh h2{font-size:16px;font-weight:600}
-.drawer .dh .x{margin-left:auto}
+.drawer .dh h2{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .drawer .db{flex:1;overflow:auto;padding:24px}
 .drawer .df{display:flex;gap:8px;padding:16px 24px;border-top:1px solid var(--line)}
 .drawer .df .btn:first-child{margin-right:auto}
@@ -157,22 +177,69 @@ td.num,th.num{text-align:right;white-space:nowrap}
 .drawer label.f+label.f{margin-top:16px}
 .toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,16px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-size:13px;font-weight:500;opacity:0;transition:opacity .2s,transform .25s var(--ease);z-index:30;pointer-events:none}
 .toast.on{opacity:1;transform:translate(-50%,0)}.toast.bad{background:var(--bad)}
-.savebar{position:fixed;left:calc(232px + 50% - 116px);bottom:24px;transform:translate(-50%,120%);opacity:0;display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);box-shadow:0 8px 28px rgba(0,0,0,.08);border-radius:12px;padding:8px 8px 8px 16px;transition:transform .3s var(--ease),opacity .2s;z-index:10}
+.savebar{position:fixed;left:calc(var(--side) + (100vw - var(--side) - var(--dock)) / 2);bottom:24px;transform:translate(-50%,120%);opacity:0;display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);box-shadow:0 8px 28px rgba(0,0,0,.08);border-radius:12px;padding:8px 8px 8px 16px;transition:transform .3s var(--ease),opacity .2s;z-index:10}
 .savebar.on{transform:translate(-50%,0);opacity:1}
 .savebar span{font-size:13px;font-weight:500;margin-right:12px}
 
+/* charts */
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.seg{display:inline-flex;background:var(--soft);border-radius:9px;padding:3px}
+.seg button{height:28px;padding:0 12px;border-radius:7px;font-size:13px;color:#525252;transition:background .15s,color .15s,box-shadow .15s}
+.seg button:hover{color:var(--ink)}.seg button[aria-pressed=true]{background:#fff;color:var(--ink);font-weight:500;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.ccard{border:1px solid var(--line);border-radius:12px;padding:18px 20px;transition:opacity .2s}
+.ccard.busy{opacity:.45}
+.ccard h3{font-size:13px;font-weight:500;color:var(--sub)}
+.ccard .big{font-size:24px;font-weight:600;letter-spacing:-.01em;margin:2px 0 12px}
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0 36px}
+.chart{position:relative}
+.chart svg{display:block;width:100%;overflow:visible}
+.chart .ax{font-size:11px;fill:var(--sub)}
+.chart .gl{stroke:#f0f0f0;stroke-width:1}
+.chart .bar{fill:var(--ink);transition:fill .12s}
+.chart .hit{fill:transparent;cursor:default;outline:none}
+.chart .hit:hover+.bar,.chart .hit:focus+.bar,.chart .bar.on{fill:#595959}
+.tip{position:absolute;pointer-events:none;background:#fff;border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.08);border-radius:8px;padding:7px 10px;font-size:12px;white-space:nowrap;transform:translate(-50%,calc(-100% - 10px));opacity:0;transition:opacity .12s;z-index:2}
+.tip.on{opacity:1}.tip b{display:block;font-size:13px;color:var(--ink)}.tip span{color:var(--sub)}
+.hbars{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+.hb{display:grid;grid-template-columns:minmax(90px,38%) 1fr auto;gap:10px;align-items:center;font-size:13px}
+.hb .t{height:10px;background:var(--soft);border-radius:0 4px 4px 0}
+.hb .t i{display:block;height:100%;background:var(--ink);border-radius:0 4px 4px 0;transition:width .4s var(--ease)}
+.hb b{font-weight:500;font-variant-numeric:tabular-nums}
+.hb .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ttable{margin-top:12px}.ttable td,.ttable th{padding:6px 8px;font-size:12px}
+.sub2{display:flex;align-items:center;gap:12px;margin:8px 0 14px}.sub2 h2{font-size:17px;font-weight:600}
+
 @media (max-width:860px){
+.grid.hl{grid-template-columns:1fr 1fr!important}.grid.hl .btn{grid-column:1/-1}
+  :root{--side:0px}
+  body.docked{--dock:0px}body.docked main{margin-right:0}
+  .scrim{display:block}
+  .drawer{width:100vw;border-left:0}
   .app{grid-template-columns:1fr}
-  aside{position:sticky;height:auto;flex-direction:row;align-items:center;padding:8px 12px;gap:8px;z-index:9;border-right:0;border-bottom:1px solid var(--line);overflow-x:auto}
-  .brand{padding:0 6px 0 0}.brand span{display:none}
-  aside nav{flex-direction:row}aside nav a{white-space:nowrap}aside nav a svg,aside .foot a span,aside nav a .n{display:none}
-  aside .foot{margin:0;border:0;padding:0;flex-direction:row}aside .foot a{display:none}
-  main{padding:28px 18px 120px}
-  .stats{grid-template-columns:repeat(2,1fr)}.stats div:nth-child(3){border-left:0}.stats div:nth-child(n+3){border-top:1px solid var(--line)}
-  .sec,.copy{grid-template-columns:1fr;gap:16px}.pages{position:static;flex-direction:row;overflow-x:auto}.pages button{white-space:nowrap}
-  .head{flex-wrap:wrap}.tbl{overflow-x:auto}.tbl td:first-child{white-space:nowrap}.hide-s{display:none}.tools .input{max-width:none;margin-left:0!important}
-  .savebar{left:50%}
+  aside{position:sticky;top:0;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:10px 14px;z-index:9;border-right:0;border-bottom:1px solid var(--line);background:#fff}
+  .brand{padding:0}.brand span{display:inline}
+  #menuBtn{display:grid}
+  aside nav,aside .foot{display:none;width:100%}
+  aside.open nav,aside.open .foot{display:flex}
+  aside.open nav{margin-top:10px}aside.open .foot{margin-top:6px;flex-direction:column}
+  main{padding:24px 16px 120px}
+  .head{flex-wrap:wrap;margin-bottom:20px}.head h1{font-size:22px}
+  .stats{grid-template-columns:repeat(2,1fr)}.stats div{padding:14px 16px}.stats div:nth-child(3){border-left:0}.stats div:nth-child(n+3){border-top:1px solid var(--line)}.stats b{font-size:20px}
+  .cgrid{grid-template-columns:1fr}
+  .sec,.copy{grid-template-columns:1fr;gap:14px}.pages{position:static;flex-direction:row;overflow-x:auto;margin:0 -16px;padding:0 16px}.pages button{white-space:nowrap;flex:none}
+  .tools .input{max-width:none;margin-left:0!important}
+  .chips{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px;padding:0 16px;width:calc(100% + 32px)}.chip{flex:none}
+  table.cards thead{display:none}
+  table.cards,table.cards tbody{display:block}
+  table.cards tr{display:grid;grid-template-columns:1fr auto;gap:3px 12px;padding:14px 2px;border-bottom:1px solid #f2f2f2}
+  table.cards td{display:block;padding:0;border:0;text-align:left}
+  table.cards .c-a{grid-column:1;grid-row:1}table.cards .c-b{grid-column:2;grid-row:1;justify-self:end}
+  table.cards .c-c{grid-column:1;grid-row:2}table.cards .c-d{grid-column:2;grid-row:2;justify-self:end;color:var(--sub);font-size:13px}
+  table.cards .c-x{display:none}
+  .savebar{left:50%;width:calc(100% - 32px);justify-content:flex-end}.savebar span{margin-right:auto}
+  .grid{grid-template-columns:1fr 1fr}
 }
+@media (min-width:861px){#menuBtn{display:none}}
 </style>
 </head>
 <body>
@@ -190,8 +257,9 @@ td.num,th.num{text-align:right;white-space:nowrap}
 
 <div class="app" id="app" hidden>
   <aside>
-    <div class="brand"><img src="/assets/monogram-cocoa.png" alt="">TIARAE <span>Admin</span></div>
+    <div class="brand"><img src="/assets/monogram-cocoa.png" alt="">TIARAE <span>Admin</span></div><button class="x" id="menuBtn" aria-label="Menu" style="margin-left:auto"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <nav>
+      <a href="#overview"><svg class="i" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 16v-4M12 16V8M17 16v-7"/></svg>Overview</a>
       <a href="#orders"><svg class="i" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.27 6.96 12 12.01l8.73-5.05M12 22.08V12"/></svg>Orders<span class="n" id="nOrders"></span></a>
       <a href="#customers"><svg class="i" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>Customers</a>
       <a href="#subscribers"><svg class="i" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>Subscribers</a>
@@ -201,7 +269,8 @@ td.num,th.num{text-align:right;white-space:nowrap}
       <a href="#setup"><svg class="i" viewBox="0 0 24 24"><path d="M12 22v-5M9 8V2M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8z"/></svg>Setup</a>
     </nav>
     <div class="foot">
-      <a id="toShop" href="/" target="_blank" rel="noopener"><svg class="i" viewBox="0 0 24 24"><path d="M7 17 17 7M7 7h10v10"/></svg><span>View shop</span></a>
+      <button id="toShop"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg>Preview shop</button>
+      <button id="helpBtn"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"/></svg>Help</button>
       <button id="out"><svg class="i" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Sign out</button>
     </div>
   </aside>
@@ -209,7 +278,7 @@ td.num,th.num{text-align:right;white-space:nowrap}
 </div>
 
 <div class="scrim" id="scrim"></div>
-<section class="drawer" id="drawer" aria-hidden="true"><div class="dh"><h2 id="dTitle"></h2><button class="x" id="dClose" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><div class="db" id="dBody"></div><div class="df" id="dFoot"></div></section>
+<section class="drawer" id="drawer" aria-hidden="true"><div class="dh"><h2 id="dTitle"></h2><div class="tools2" id="dTools"></div><button class="x" id="dClose" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><div class="db" id="dBody"></div><div class="df" id="dFoot"></div></section>
 <div class="savebar" id="savebar"><span id="sbText">Unsaved changes</span><button class="btn g sm" id="sbDiscard">Discard</button><button class="btn sm" id="sbSave">Save</button></div>
 <div class="toast" id="toast" role="status"></div>
 
