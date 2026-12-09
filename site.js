@@ -244,7 +244,7 @@ const naira0 = n => '₦' + n.toLocaleString('en-GB');
 // the admin panel's preview shows unsaved wording: it posts the draft from admin.<domain> (or <name>-admin.vercel.app)
 let previewing = false;
 const fromAdmin = o => { try { const h = new URL(o).hostname, me = location.hostname.replace(/^www\./, '');
-  return o === location.origin || h === 'admin.' + me || h === me.replace(/\.vercel\.app$/, '-admin.vercel.app'); } catch (e) { return false; } };
+  return o === location.origin || h === 'admin.' + me; } catch (e) { return false; } };
 addEventListener('message', e => { if (!fromAdmin(e.origin) || !e.data || !e.data.tiCopy) return; previewing = true; applyCopy(e.data.tiCopy, true); });
 const applyCfg = c => { if (!c) return; if (!previewing) applyCopy(c.copy || {}); delete c.copy; Object.assign(CFG, c);
   for (const k of KEYS) { const v = Object.values(CFG.prices[k] || {}); if (!v.length) continue; const lo = Math.min(...v); P[k].from = lo; P[k].price = (v.length > 1 ? 'From ' : '') + naira0(lo); }

@@ -42,8 +42,7 @@ $('#sbDiscard').addEventListener('click', () => { const d = dirty; setDirty(fals
 addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 
 // ---------- sign in and pages ----------
-const SHOP = location.hostname.startsWith('admin.') ? `${location.protocol}//${location.host.replace(/^admin\./, '')}`
-  : /-admin\.vercel\.app$/.test(location.hostname) ? `${location.protocol}//${location.host.replace(/-admin\.vercel\.app$/, '.vercel.app')}` : location.origin;
+const SHOP = location.hostname.startsWith('admin.') ? `${location.protocol}//${location.host.replace(/^admin\./, '')}` : location.origin;
 $('#toShop').addEventListener('click', () => { closeMenu(); preview('/'); });
 $('#helpBtn').addEventListener('click', () => { closeMenu(); help(); });
 const closeMenu = () => $('aside').classList.remove('open');
@@ -76,15 +75,15 @@ const METRICS = {sales: ['Sales', naira], orders: ['Orders', v => String(v)], bu
 const label = (d, step) => { const x = new Date(d + (d.length === 7 ? '-01' : '') + 'T00:00:00Z');
   return step === 'month' ? x.toLocaleDateString('en-GB', {month: 'short', year: '2-digit', timeZone: 'UTC'}) : (step === 'week' ? 'w/c ' : '') + x.toLocaleDateString('en-GB', {day: 'numeric', month: 'short', timeZone: 'UTC'}); };
 const overview = async () => {
-  const [s, st, d] = await Promise.all([api('summary'), api('stats?days=' + ov.days), api('orders?status=Paid&q=')]);
+  const [s, st, d] = await Promise.all([api('summary'), api('stats?days=' + ov.days), api('orders?status=Paid&q='), api('orders?status=Processing&q=')]).then(([a, b, p, q]) => [a, b, {orders: [...p.orders, ...q.orders]}]);
   $('#nOrders').textContent = s.to_send || '';
   view.innerHTML = head('Overview') + `
-  <div class="stats"><div><b>${s.to_send}</b><span>To send</span></div><div><b>${s.on_the_way}</b><span>Out for delivery</span></div><div><b id="kS">${naira(st.totals.sales)}</b><span id="kSl">Sales</span></div><div><b id="kO">${st.totals.orders}</b><span id="kOl">Orders</span></div></div>
+  <div class="stats"><div><b>${s.to_send}</b><span>Pending orders</span></div><div><b>${s.on_the_way}</b><span>Out for delivery</span></div><div><b id="kS">${naira(st.totals.sales)}</b><span id="kSl">Sales</span></div><div><b id="kO">${st.totals.orders}</b><span id="kOl">Orders</span></div></div>
   <div class="filters"><div class="seg" id="fDays">${[[7, '7 days'], [30, '30 days'], [90, '90 days'], [365, '12 months']].map(([v, n]) => `<button data-v="${v}" aria-pressed="${v === ov.days}">${n}</button>`).join('')}</div>
     <div class="seg" id="fMet">${Object.entries(METRICS).map(([k, [n]]) => `<button data-v="${k}" aria-pressed="${k === ov.metric}">${n}</button>`).join('')}</div></div>
   <div class="ccard" id="cMain"></div>
   <div class="cgrid"><div class="ccard" id="cTex"></div><div class="ccard" id="cShade"></div></div>
-  <div class="sub2"><h2>To send</h2><a class="link" href="#orders" style="margin-left:auto">All orders</a></div>
+  <div class="sub2"><h2>Pending orders</h2><a class="link" href="#orders" style="margin-left:auto">All orders</a></div>
   <div class="tbl"><table class="cards"><tbody>${d.orders.slice(0, 6).map(orderRow).join('')}</tbody></table>${d.orders.length ? '' : '<div class="empty">Nothing waiting to be sent</div>'}</div>`;
   let data = st;
   const draw = () => { const [mName, fmt] = METRICS[ov.metric], range = {7: 'last 7 days', 30: 'last 30 days', 90: 'last 90 days', 365: 'last 12 months'}[ov.days];
@@ -340,7 +339,7 @@ const preview = path => {
 
 // ---------- help: the handoff guide, page by page ----------
 const HELP = {
-  overview: ['Overview', ['The top row shows orders to send and orders out for delivery', 'Pick a period and choose Sales, Orders or Bundles to change the charts', 'Hover over a bar to see its figure', 'Select an order under To send to open it']],
+  overview: ['Overview', ['Pending orders are paid and waiting to be sent', 'Pick a period and choose Sales, Orders or Bundles to change the charts', 'Hover over a bar to see its figure', 'Select a pending order to open it']],
   orders: ['Orders', ['Select <b>Paid</b> to see orders waiting to be sent', 'Select an order to open it beside the list', 'Set the status to <b>Processing</b> when packing and select Save', 'Set <b>Out for delivery</b> when the rider collects it and add the rider\'s name as a note', 'Set <b>Delivered</b> once the customer has it', '<b>Awaiting payment</b> means checkout was not finished. Do not send these'], 'Status changes do not email the customer. Export downloads the list as a spreadsheet.'],
   customers: ['Customers', ['Search by name or email', 'Select a customer to see their details and orders', 'Select an order there to open it']],
   subscribers: ['Subscribers', ['Everyone on the mailing list with where they signed up', 'Export downloads everyone still subscribed', 'Newsletters are sent from Loops']],
