@@ -23,7 +23,7 @@ $('#collection').addEventListener('click', e => { const b = e.target.closest('.s
   const h = $('[data-wish]', c); h.dataset.wish = `${k}|${s}`; h.setAttribute('aria-pressed', TI.isWished(k, s)); $$('[data-add]', c).forEach(x => { const l = x.dataset.add.split('|')[2]; x.dataset.add = `${k}|${s}|${l}`; }); });
 
 // community: films and stills from different installs, captioned by style, each with the hair used
-const TILES = [['f','amara','Short boho braids','amara',1,'24″'],['s','g/amara-cam.jpg','Layered French curl braids','amara',0,'24″'],['f','moriah','Patewo','moriah',0,'26″'],['f','floor','Bone straight knotless braids','noa',3,'28″'],['f','noa','Bone straight knotless braids','noa',3,'28″']];
+const TILES = [['f','amara','Boho knotless','amara',1,'24″'],['s','g/amara-cam.jpg','Half-up with curly ends','amara',0,'24″'],['f','moriah','Cornrow updo with curls','moriah',0,'26″'],['f','floor','Floor-length knotless','noa',3,'28″'],['f','noa','Waist-length knotless','noa',3,'28″']];
 const cap = (n, k, i, l) => `<div class="film-cap"><b>${n}</b><button class="add" data-add="${k}|${P[k].shades[i]}|${l}">Add to cart<svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button></div>`;
 const films = $('#films');
 films.innerHTML = TILES.map(([t, src, n, k, i, l]) => t === 'f' ? `<div class="film"><div class="ph" tabindex="0" role="button" aria-label="Play film: ${n}">

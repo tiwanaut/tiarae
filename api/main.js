@@ -13,7 +13,7 @@ const unsubscribeUrl = email => `${L.site()}/api/unsubscribe?e=${encodeURICompon
 // add to the newsletter list; send the confirmation only to new subscribers
 const subscribe = async (email, source, first) => {
   const [row] = await sql()`insert into subscribers (email, source) values (${email}, ${source}) on conflict (email) do update set unsubscribed_at = null where subscribers.unsubscribed_at is not null returning (xmax = 0) as fresh, email`;
-  if (row) { const m = E.newsletter(first, unsubscribeUrl(email)); await L.mail(email, m.subject, m.html); }
+  if (row) { const m = E.newsletter(first, unsubscribeUrl(email), (await L.getSettings()).emails); await L.mail(email, m.subject, m.html); }
   return !!row;
 };
 
@@ -31,9 +31,13 @@ const settle = async reference => {
   return o;
 };
 
+// website wording from the admin panel: plain text only, {page: {original: replacement}}
+const cleanCopy = c => { const out = {}; for (const [pg, m] of Object.entries(c && typeof c === 'object' ? c : {})) { if (!/^[a-z]{2,12}$/.test(pg) || !m || typeof m !== 'object') continue;
+  for (const [o, v] of Object.entries(m)) { if (typeof v !== 'string' || o.length > 2000 || v.length > 2000 || v === o) continue; (out[pg] = out[pg] || {})[o] = v.replace(/\s+/g, ' ').trim(); } } return out; };
+
 const routes = {
   // ---------- storefront ----------
-  'GET config': async () => { const s = await L.getSettings(); return {prices: s.prices, free: s.free, fees: s.fees, soldOut: s.soldOut, publicKey: process.env.PAYSTACK_PUBLIC_KEY || ''}; },
+  'GET config': async () => { const s = await L.getSettings(); return {prices: s.prices, free: s.free, fees: s.fees, soldOut: s.soldOut, copy: s.copy, publicKey: process.env.PAYSTACK_PUBLIC_KEY || ''}; },
 
   'GET reviews': async () => { const s = await L.getSettings();
     const reviews = await sql()`select body, name, place, stars from reviews where visible order by sort, id`;
@@ -59,7 +63,7 @@ const routes = {
     if (pw.length < 8) throw fail(400, 'Please use at least 8 characters for your password.');
     const [u] = await sql()`insert into customers (email, first, last, pass_hash, newsletter) values (${email}, ${first}, ${last}, ${await L.hash(pw)}, ${!!body.news}) on conflict (email) do nothing returning id, email, first`;
     if (!u) throw fail(409, 'An account with this email already exists. Please sign in.');
-    const w = E.welcome(first); await L.mail(email, w.subject, w.html);
+    const w = E.welcome(first, (await L.getSettings()).emails); await L.mail(email, w.subject, w.html);
     if (body.news) await subscribe(email, 'register', first);
     L.setCookie(res, 'ti_s', L.token({uid: u.id}, 30), 30);
     return {user: {first: u.first, email: u.email}}; },
@@ -154,8 +158,10 @@ const routes = {
     if (body.id) await sql()`update reviews set ${sql()(r)} where id = ${+body.id}`; else await sql()`insert into reviews ${sql()(r)}`; return {ok: true}; },
   'POST admin/review-delete': async (req, res, body) => { await sql()`delete from reviews where id = ${+body.id}`; return {ok: true}; },
 
-  'GET admin/settings': async () => ({settings: await L.getSettings(), catalogue: L.CATALOGUE}),
-  'POST admin/settings': async (req, res, body) => { const allowed = ['prices', 'free', 'fees', 'soldOut', 'discounts', 'welcomeCode', 'reviewSummary'];
+  'GET admin/settings': async () => ({settings: await L.getSettings(), catalogue: L.CATALOGUE, emailDefaults: E.DEFAULT_EMAILS}),
+  'POST admin/settings': async (req, res, body) => { const allowed = ['prices', 'free', 'fees', 'soldOut', 'discounts', 'welcomeCode', 'reviewSummary', 'copy', 'emails'];
+    if ('copy' in body) body.copy = cleanCopy(body.copy);
+    if ('emails' in body) body.emails = Object.fromEntries(Object.keys(E.DEFAULT_EMAILS).filter(k => body.emails && body.emails[k]).map(k => [k, {subject: String(body.emails[k].subject || '').slice(0, 200), body: String(body.emails[k].body || '').slice(0, 5000)}]));
     for (const k of allowed) if (k in body) await L.setSetting(k, body[k]); return {ok: true}; },
 };
 

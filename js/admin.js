@@ -93,7 +93,7 @@ const settings = async () => { const {settings: s, catalogue: c} = await api('se
   view.innerHTML = `<h1>Prices and delivery</h1><div class="grid2">
   <div class="card"><h3>Prices per bundle (₦)</h3>${Object.entries(c).map(([k, p]) => `<div class="row">${p.lens.map(l => `<label>${esc(p.name)}, ${l.replace('″', ' inches')}<input class="input" type="number" min="0" data-price="${k}|${l}" value="${(s.prices[k] || {})[l] || ''}"></label>`).join('')}</div>`).join('')}</div>
   <div class="card"><h3>Delivery (₦)</h3><div class="row"><label>Lagos delivery fee<input class="input" type="number" min="0" id="feeL" value="${s.fees.lagos}"></label><label>Ibadan delivery fee<input class="input" type="number" min="0" id="feeI" value="${s.fees.ibadan}"></label></div>
-    <label>Free Lagos delivery on orders over<input class="input" type="number" min="0" id="free" value="${s.free}"></label><p class="hint">The banner at the top of the site and the Customer Care answers mention ₦100,000. If this figure changes, ask for that wording to be updated too.</p></div>
+    <label>Free Lagos delivery on orders over<input class="input" type="number" min="0" id="free" value="${s.free}"></label><p class="hint">The banner at the top of the site and the Customer Care answers mention ₦100,000. If this figure changes, update that wording in the Website copy tab too.</p></div>
   <div class="card"><h3>Sold out</h3><p class="hint" style="margin:0 0 12px">Ticked shades cannot be bought at checkout.</p>${Object.entries(c).map(([k, p]) => `<p style="margin:10px 0 6px">${esc(p.name)}</p><div class="shades">${p.shades.map(sh => `<label><input type="checkbox" data-so="${k}|${sh}"${s.soldOut.includes(`${k}|${sh}`) ? ' checked' : ''}> ${esc(sh)}</label>`).join('')}</div>`).join('')}</div>
   <div class="card"><h3>Discount codes</h3><p class="hint" style="margin:0 0 12px">One code per line, followed by the percentage off, for example WELCOME10 10.</p>
     <textarea class="input" id="codes" rows="5">${Object.entries(s.discounts).map(([k, v]) => `${k} ${v}`).join('\n')}</textarea>
@@ -108,6 +108,49 @@ const settings = async () => { const {settings: s, catalogue: c} = await api('se
     try { await api('settings', {prices, discounts, welcomeCode: wc, fees: {lagos: Math.round(+$('#feeL').value), ibadan: Math.round(+$('#feeI').value)}, free: Math.round(+$('#free').value), soldOut: $$('[data-so]:checked').map(i => i.dataset.so)});
       m.textContent = 'Saved. The shop shows the new values straight away.'; m.className = 'msg good'; } catch (err) { m.textContent = err.message; m.className = 'msg bad'; } }); };
 
-const VIEWS = {orders, customers, subscribers, reviews, settings};
+// ---------- website copy and emails ----------
+// Every piece of wording on the site is listed in /copy.json, page by page. Changes are saved as {page: {original: new wording}}.
+let copyState = {pg: 'index', q: ''};
+const copyTab = async () => { const [{settings: s, emailDefaults: ed}, man] = await Promise.all([api('settings'), fetch('/copy.json', {cache: 'no-store'}).then(r => r.json())]);
+  const copy = JSON.parse(JSON.stringify(s.copy || {})), emails = JSON.parse(JSON.stringify(s.emails || {}));
+  const pages = man.pages, opts = pages.map(g => [g.id, g.name]).concat([['emails', 'Emails']]);
+  const changed = () => pages.reduce((n, g) => n + Object.keys(copy[g.id] || {}).length, 0);
+  const rows = t => Math.max(1, Math.ceil(t.length / 90));
+  view.innerHTML = `<h1>Website copy</h1>
+  <p class="hint" style="margin:-8px 0 18px">Change any wording on the website. Pick a page, edit the text in its box and press <b>Save changes</b>. The site shows the new wording straight away.
+    The menu, footer and pop-ups are under <b>Every page</b>. Prices, delivery fees and reviews have their own tabs.</p>
+  <div class="bar"><select class="input" id="cPg">${opts.map(([v, n]) => `<option value="${v}"${v === copyState.pg ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>
+    <input class="input" id="cQ" placeholder="Find wording on this page" value="${esc(copyState.q)}"></div>
+  <div id="cList"></div>
+  <div class="save"><button class="btn" id="cSave">Save changes</button><span class="msg" id="cM"></span></div>`;
+  const list = $('#cList');
+  const draw = () => { const pg = copyState.pg, q = copyState.q.toLowerCase();
+    if (pg === 'emails') { list.innerHTML = Object.entries(ed).map(([k, d]) => { const w = emails[k] || {};
+      return `<div class="card copy-e" data-e="${k}"><h3>${k === 'welcome' ? 'Welcome email, sent when an account is created' : 'Newsletter email, sent when someone signs up'}</h3>
+        <label>Subject<input class="input" data-f="subject" value="${esc(w.subject || d.subject)}"></label>
+        <label>Message<textarea class="input" data-f="body" rows="16">${esc(w.body || d.body)}</textarea></label>
+        <p class="hint">Leave a blank line between paragraphs. {first name} is replaced with the customer's first name.</p>
+        <button class="btn o sm" type="button" data-er="${k}">Restore original</button></div>`; }).join(''); return; }
+    const g = pages.find(x => x.id === pg), mine = copy[pg] || {};
+    const items = g.items.filter(t => !q || t.toLowerCase().includes(q) || (mine[t] || '').toLowerCase().includes(q));
+    list.innerHTML = items.length ? items.map(t => { const v = t in mine ? mine[t] : t, ch = t in mine;
+      return `<div class="copy-i${ch ? ' ch' : ''}"><textarea class="input" rows="${rows(v)}" data-o="${esc(t)}">${esc(v)}</textarea>
+        <p class="copy-o"${ch ? '' : ' hidden'}>Original: ${esc(t)} <button type="button" class="lnk" data-r>Restore original</button></p></div>`; }).join('') : '<p>No wording matches.</p>'; };
+  draw();
+  $('#cPg').addEventListener('change', e => { copyState.pg = e.target.value; copyState.q = ''; $('#cQ').value = ''; $('#cQ').hidden = copyState.pg === 'emails'; draw(); });
+  $('#cQ').hidden = copyState.pg === 'emails';
+  $('#cQ').addEventListener('input', e => { copyState.q = e.target.value; draw(); });
+  list.addEventListener('input', e => { const ta = e.target;
+    if (ta.dataset.o != null) { const o = ta.dataset.o, v = ta.value.replace(/\s*\n\s*/g, ' '), m = copy[copyState.pg] = copy[copyState.pg] || {};
+      if (v === o) delete m[o]; else m[o] = v; const box = ta.closest('.copy-i'); box.classList.toggle('ch', v !== o); $('.copy-o', box).hidden = v === o; return; }
+    const c = ta.closest('[data-e]'); if (c) { const k = c.dataset.e; emails[k] = {subject: $('[data-f=subject]', c).value, body: $('[data-f=body]', c).value}; } });
+  list.addEventListener('click', e => { if (e.target.closest('[data-r]')) { const box = e.target.closest('.copy-i'), ta = $('textarea', box); ta.value = ta.dataset.o; ta.dispatchEvent(new Event('input', {bubbles: true})); }
+    const er = e.target.closest('[data-er]'); if (er) { delete emails[er.dataset.er]; draw(); } });
+  $('#cSave').addEventListener('click', async () => { const m = $('#cM');
+    for (const k of Object.keys(emails)) { const d = ed[k], w = emails[k]; if (w.subject.trim() === d.subject && w.body.trim() === d.body) delete emails[k]; }
+    try { await api('settings', {copy, emails}); m.textContent = `Saved. ${changed()} ${changed() === 1 ? 'piece' : 'pieces'} of wording changed from the original.`; m.className = 'msg good'; }
+    catch (err) { m.textContent = err.message; m.className = 'msg bad'; } }); };
+
+const VIEWS = {orders, customers, subscribers, reviews, settings, copy: copyTab};
 fetch('/api/admin/summary').then(r => r.ok ? signedIn() : signedOut()).catch(signedOut);
 })();

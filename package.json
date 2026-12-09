@@ -4,9 +4,12 @@
   "description": "TIARAE Hair storefront, API and admin panel",
   "scripts": {
     "build:pages": "python3 tools/build.py",
-    "db:setup": "node tools/db-setup.js"
+    "db:setup": "node tools/db-setup.js",
+    "copy": "node tools/copy.js"
   },
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
     "postgres": "^3.4.5"
   }

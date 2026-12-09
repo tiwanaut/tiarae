@@ -4,6 +4,33 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+// ---------- website copy: wording changed in the admin panel replaces the original text wherever it appears ----------
+// The admin panel stores {page: {original: replacement}}; "all" holds the header, footer and pop-ups.
+const PAGE = document.body.dataset.page;
+let COPY = (() => { try { return JSON.parse(localStorage.getItem('tiCopy')) || {}; } catch (e) { return {}; } })();
+const norm = t => t.replace(/\s+/g, ' ').trim();
+const SEEN = new WeakMap(); // node -> {o: original wording, v: what was written}
+const pick = t => { const a = (COPY[PAGE] || {})[t], b = (COPY.all || {})[t]; return a != null ? a : b != null ? b : t; };
+const skip = el => !el || el.closest('script,style,svg,textarea,#ticker');
+const swapNode = n => { const cur = n.nodeValue, s = SEEN.get(n), o = s && s.v === cur ? s.o : norm(cur); if (!o) return;
+  const v = pick(o); const next = v === o && !s ? cur : cur.replace(/\S(?:[\s\S]*\S)?/, v.replace(/\$/g, '$$$$')); if (next !== cur) n.nodeValue = next; SEEN.set(n, {o, v: n.nodeValue}); };
+const swapAttr = el => { const s = SEEN.get(el), cur = el.getAttribute('placeholder'), o = s && s.v === cur ? s.o : norm(cur || ''); if (!o) return;
+  const v = pick(o); if (v !== cur) el.setAttribute('placeholder', v); SEEN.set(el, {o, v}); };
+const swapIn = root => { if (root.nodeType === 3) { if (!skip(root.parentElement)) swapNode(root); return; } if (root.nodeType !== 1 || skip(root)) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {acceptNode: n => skip(n.parentElement) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT});
+  for (let n; (n = w.nextNode());) swapNode(n);
+  (root.matches('[placeholder]') ? [root] : []).concat([...root.querySelectorAll('[placeholder]')]).forEach(swapAttr); };
+let TT = {o: '', v: null};
+const swapAll = () => { swapIn(document.body); const o = document.title === TT.v ? TT.o : norm(document.title), t = pick(o); if (document.title !== t) document.title = t; TT = {o, v: document.title}; };
+const hasCopy = () => Object.keys(COPY).some(k => Object.keys(COPY[k] || {}).length);
+let watching = false;
+const watchCopy = () => { if (watching) return; watching = true; new MutationObserver(ms => { for (const m of ms) { if (m.type === 'characterData') swapIn(m.target); else m.addedNodes.forEach(swapIn); } })
+  .observe(document.body, {childList: true, subtree: true, characterData: true}); };
+if (hasCopy()) { swapAll(); watchCopy(); }
+const applyCopy = c => { if (!c || typeof c !== 'object') return; const was = JSON.stringify(COPY); COPY = c;
+  try { localStorage.setItem('tiCopy', JSON.stringify(c)); } catch (e) {}
+  if (JSON.stringify(c) !== was) { swapAll(); } if (hasCopy()) watchCopy(); };
+
 // ---------- data (prices and counts are placeholders for TIARAE to confirm) ----------
 const SWC = {Black:'#17120f','1B':'#1d1714','4':'#3b2519','27':'#b47b45','30':'#8b5029','33':'#5b2a1c','613':'#e5d1a0','350':'#a6432a',Burgundy:'#56152a'};
 const swBg = c => { const [a, b] = c.split('/'); return {a:SWC[a], b:b ? SWC[b] : null}; };
@@ -214,7 +241,7 @@ window.TI = {A, $, $$, P, KEYS, SH, TONE, PRICE, CFG, soldOut, naira, url, imgOf
   get cart() { return cart; }, clearCart() { cart = []; store.set('tiCart', cart); renderCart(); }, get lenis() { return lenis; }};
 renderCart();
 const naira0 = n => '₦' + n.toLocaleString('en-GB');
-const applyCfg = c => { if (!c) return; Object.assign(CFG, c);
+const applyCfg = c => { if (!c) return; applyCopy(c.copy || {}); delete c.copy; Object.assign(CFG, c);
   for (const k of KEYS) { const v = Object.values(CFG.prices[k] || {}); if (!v.length) continue; const lo = Math.min(...v); P[k].from = lo; P[k].price = (v.length > 1 ? 'From ' : '') + naira0(lo); }
   renderCart(); document.dispatchEvent(new CustomEvent('ti:config')); };
 fetch('/api/config').then(r => r.ok ? r.json() : null).then(applyCfg).catch(() => {});

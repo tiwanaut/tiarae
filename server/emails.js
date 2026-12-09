@@ -12,31 +12,51 @@ ${footer ? `<p style="max-width:560px;font-size:12px;color:#8a7a70;line-height:1
 const p = t => `<p style="margin:0 0 16px">${t}</p>`;
 const hello = name => `Hello${name ? ' ' + esc(name) : ''},`;
 
+// TIARAE's own wording for the welcome and newsletter emails, word for word. The admin panel can change it:
+// paragraphs are separated by a blank line, a single line break stays a line break, and {first name} is replaced.
+const DEFAULT_EMAILS = {
+  welcome: {
+    subject: "Welcome to TIARAEHAIR! We're Glad You're Here",
+    body: `Hello {first name},
+Welcome to TIARAEHAIR!
+
+We’re delighted to have you join our community. Your account has been successfully created, and we’re excited to make your hair shopping experience even more enjoyable.
+
+From beautifully defined curls to soft waves and sleek, straight finishes, there’s so much for you to explore.
+
+You can now browse our collections, save your favourite bundles, and conveniently keep track of your orders, all in one place.
+
+We look forward to being part of your next beautiful hairstyle!
+
+Warm regards,
+TIARAEHAIR.`,
+  },
+  newsletter: {
+    subject: "You're on the List! Here's What to Look Forward To",
+    body: `Hello {first name},
+
+We’re excited to have you on the TIARAEHAIR mailing list.
+
+You’re now among the first to hear about everything happening at TIARAEHAIR, from new collection launches and restock announcements to exclusive offers, special promotions, and exciting brand updates.
+
+There’s always something lovely happening, and we can’t wait to share it all with you.
+
+Thank you for choosing to stay connected with us. We look forward to keeping you in the loop!
+
+With love,
+TIARAEHAIR.`,
+  },
+};
+const words = (key, saved) => { const d = DEFAULT_EMAILS[key], s = (saved || {})[key] || {}; return {subject: (s.subject || '').trim() || d.subject, body: (s.body || '').trim() || d.body}; };
+const paragraphs = (body, first) => body.replace(/\r/g, '').split(/\n\s*\n/).map(t => t.trim()).filter(Boolean)
+  .map(t => p(esc(t).replace(/ ?\{first name\}/gi, first ? ' ' + esc(first) : '').replace(/\n/g, '<br>'))).join('');
+
 // CUSTOMER ACCOUNT REGISTRATION EMAIL
-const welcome = first => ({
-  subject: "Welcome to TIARAEHAIR! We're Glad You're Here",
-  html: frame([
-    p(hello(first) + '<br>Welcome to TIARAEHAIR!'),
-    p('We’re delighted to have you join our community. Your account has been successfully created, and we’re excited to make your hair shopping experience even more enjoyable.'),
-    p('From beautifully defined curls to soft waves and sleek, straight finishes, there’s so much for you to explore.'),
-    p('You can now browse our collections, save your favourite bundles, and conveniently keep track of your orders, all in one place.'),
-    p('We look forward to being part of your next beautiful hairstyle!'),
-    p('Warm regards,<br>TIARAEHAIR.'),
-  ].join('')),
-});
+const welcome = (first, saved) => { const w = words('welcome', saved); return {subject: w.subject, html: frame(paragraphs(w.body, first))}; };
 
 // Newsletter subscription confirmation email
-const newsletter = (first, unsubscribeUrl) => ({
-  subject: "You're on the List! Here's What to Look Forward To",
-  html: frame([
-    p(hello(first)),
-    p('We’re excited to have you on the TIARAEHAIR mailing list.'),
-    p('You’re now among the first to hear about everything happening at TIARAEHAIR, from new collection launches and restock announcements to exclusive offers, special promotions, and exciting brand updates.'),
-    p('There’s always something lovely happening, and we can’t wait to share it all with you.'),
-    p('Thank you for choosing to stay connected with us. We look forward to keeping you in the loop!'),
-    p('With love,<br>TIARAEHAIR.'),
-  ].join(''), `You are receiving this email because you signed up at TIARAEHAIR. <a href="${unsubscribeUrl}" style="color:#8a7a70">Unsubscribe</a>`),
-});
+const newsletter = (first, unsubscribeUrl, saved) => { const w = words('newsletter', saved); return {subject: w.subject,
+  html: frame(paragraphs(w.body, first), `You are receiving this email because you signed up at TIARAEHAIR. <a href="${unsubscribeUrl}" style="color:#8a7a70">Unsubscribe</a>`)}; };
 
 // Order confirmation, sent once Paystack confirms the payment
 const orderConfirmed = o => ({
@@ -67,4 +87,4 @@ const reset = (first, url) => ({
   ].join('')),
 });
 
-module.exports = {welcome, newsletter, orderConfirmed, reset, esc, naira};
+module.exports = {DEFAULT_EMAILS, welcome, newsletter, orderConfirmed, reset, esc, naira};

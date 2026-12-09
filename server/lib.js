@@ -22,6 +22,8 @@ const DEFAULTS = {
   discounts: {},
   welcomeCode: '',
   reviewSummary: {rating: '4.8', count: 104},
+  copy: {},   // website wording changed in the admin panel: {page: {original: replacement}}
+  emails: {}, // email wording changed in the admin panel: {welcome: {subject, body}, newsletter: {subject, body}}
 };
 const getSettings = async () => {
   const rows = await sql()`select key, value from settings`;
