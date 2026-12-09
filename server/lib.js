@@ -23,7 +23,6 @@ const DEFAULTS = {
   welcomeCode: '',
   reviewSummary: {rating: '4.8', count: 104},
   copy: {},   // website wording changed in the admin panel: {page: {original: replacement}}
-  emails: {}, // email wording changed in the admin panel: {welcome: {subject, body}, newsletter: {subject, body}}
 };
 const getSettings = async () => {
   const rows = await sql()`select key, value from settings`;
@@ -61,7 +60,8 @@ const check = (pw, stored) => new Promise(ok => { const [s, h] = String(stored).
 // ---------- account keys ----------
 // Each key is read from Vercel's environment variables first, then from the admin panel's Setup page,
 // where TIARAE pastes the keys of its own accounts. Keys saved there are encrypted with SESSION_SECRET.
-const KEYS = {paystackPublic: 'PAYSTACK_PUBLIC_KEY', paystackSecret: 'PAYSTACK_SECRET_KEY', resendKey: 'RESEND_API_KEY', emailFrom: 'EMAIL_FROM', loopsKey: 'LOOPS_API_KEY'};
+const KEYS = {paystackPublic: 'PAYSTACK_PUBLIC_KEY', paystackSecret: 'PAYSTACK_SECRET_KEY', loopsKey: 'LOOPS_API_KEY',
+  loopsOrder: 'LOOPS_ORDER_ID', loopsWelcome: 'LOOPS_WELCOME_ID', loopsSignup: 'LOOPS_SIGNUP_ID', loopsReset: 'LOOPS_RESET_ID'};
 const boxKey = () => crypto.createHash('sha256').update(secret() + ':keys').digest();
 const seal = v => { const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', boxKey(), iv), e = Buffer.concat([c.update(v, 'utf8'), c.final()]);
   return [iv, c.getAuthTag(), e].map(b => b.toString('base64url')).join('.'); };
@@ -81,16 +81,6 @@ const saveKeys = async (set, remove) => { const saved = await savedKeys();
   await setSetting('keys', saved); _keys = null; };
 const fromEnv = k => !!process.env[KEYS[k]];
 
-// ---------- email through Resend ----------
-const mail = async (to, subject, html) => {
-  const k = await keys();
-  if (!k.resendKey || !k.emailFrom) { console.warn('Email not sent: Resend is not connected.'); return false; }
-  const r = await fetch('https://api.resend.com/emails', {method: 'POST', headers: {Authorization: `Bearer ${k.resendKey}`, 'Content-Type': 'application/json'},
-    body: JSON.stringify({from: k.emailFrom, to: [to], subject, html})});
-  if (!r.ok) console.error('Resend error', r.status, await r.text());
-  return r.ok;
-};
-
 // ---------- Paystack ----------
 const paystack = async (path, body) => {
   const {paystackSecret} = await keys();
@@ -101,13 +91,19 @@ const paystack = async (path, body) => {
   return d.data;
 };
 
-// ---------- Loops: the mailing list TIARAE sends newsletters from ----------
+// ---------- Loops: the mailing list and every email the site sends ----------
 const loops = async (path, method = 'GET', body) => {
   const {loopsKey} = await keys(); if (!loopsKey) return null;
   try {
     const r = await fetch('https://app.loops.so/api/v1' + path, {method, headers: {Authorization: `Bearer ${loopsKey}`, 'Content-Type': 'application/json'}, body: body ? JSON.stringify(body) : undefined});
     const d = await r.json().catch(() => ({})); if (!r.ok) console.error('Loops error', r.status, d); return r.ok ? d : null;
   } catch (e) { console.error('Loops error', e.message); return null; }
+};
+// sends one of the four Loops transactional emails: Order, Welcome, Signup or Reset
+const mail = async (kind, email, dataVariables) => {
+  const k = await keys(), id = k['loops' + kind];
+  if (!k.loopsKey || !id) { console.warn(`Email not sent: the Loops ${kind} email is not connected.`); return false; }
+  return !!(await loops('/transactional', 'POST', {transactionalId: id, email, dataVariables}));
 };
 
 module.exports = {KEYS, keys, saveKeys, fromEnv, loops, crypto, sql, CATALOGUE, DEFAULTS, getSettings, setSetting, send, fail, rawBody, clean, isEmail, site, sign, token, readToken, cookies, setCookie, customer, isAdmin, hash, check, mail, paystack};

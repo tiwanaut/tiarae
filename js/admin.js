@@ -245,42 +245,33 @@ const prices = async () => { const {settings: s0, catalogue: c} = await api('set
   draw(s0);
 };
 
-// ---------- website copy and emails ----------
+// ---------- website copy ----------
 // /copy.json lists every piece of wording on the site, page by page. Changes are saved as {page: {original: new wording}}.
 let copyPg = 'index';
-const copyTab = async () => { const [{settings: s, emailDefaults: ed}, man] = await Promise.all([api('settings'), fetch('/copy.json', {cache: 'no-store'}).then(r => r.json())]);
+const copyTab = async () => { const [{settings: s}, man] = await Promise.all([api('settings'), fetch('/copy.json', {cache: 'no-store'}).then(r => r.json())]);
   const clone = o => JSON.parse(JSON.stringify(o || {}));
-  let copy = clone(s.copy), emails = clone(s.emails);
+  let copy = clone(s.copy);
   const pages = man.pages, count = id => Object.keys(copy[id] || {}).length;
   view.innerHTML = head('Website copy', 'Edit any wording on the site', '<button class="btn g" id="cPrev">Preview</button>') + '<div class="copy"><div class="pages" id="cPages"></div><div class="fields" id="cList"></div></div>';
   const list = $('#cList', view);
-  const nav = () => { $('#cPages', view).innerHTML = pages.map(g => [g.id, g.id === 'all' ? 'Every page' : g.name]).concat([['emails', 'Emails']])
-    .map(([id, n]) => `<button data-pg="${id}" aria-current="${id === copyPg}">${esc(n)}${id !== 'emails' && count(id) ? `<span class="n">${count(id)}</span>` : ''}</button>`).join(''); };
+  const nav = () => { $('#cPages', view).innerHTML = pages.map(g => [g.id, g.id === 'all' ? 'Every page' : g.name]).map(([id, n]) => `<button data-pg="${id}" aria-current="${id === copyPg}">${esc(n)}${count(id) ? `<span class="n">${count(id)}</span>` : ''}</button>`).join(''); };
   const draw = () => { nav();
-    if (copyPg === 'emails') list.innerHTML = Object.entries(ed).map(([k, d]) => { const w = emails[k] || {};
-      return `<div class="mail" data-e="${k}"><h3>${k === 'welcome' ? 'Welcome' : 'Newsletter'}</h3><p class="hint">${k === 'welcome' ? 'Sent when someone creates an account' : 'Sent when someone joins the mailing list'}</p>
-        <label class="f">Subject<input class="input" data-f="subject" value="${esc(w.subject || d.subject)}"></label>
-        <label class="f">Message<textarea class="input" data-f="body">${esc(w.body || d.body)}</textarea></label>
-        <p class="hint" style="margin-top:8px">{first name} becomes the customer's first name. <button class="link" data-er="${k}">Restore original</button></p></div>`; }).join('');
-    else { const g = pages.find(x => x.id === copyPg), mine = copy[copyPg] || {};
+    { const g = pages.find(x => x.id === copyPg), mine = copy[copyPg] || {};
       list.innerHTML = `<input class="input q" id="cQ" placeholder="Search ${esc(g.id === 'all' ? 'every page' : g.name)}">` + g.items.map(t => { const ch = t in mine;
         return `<div class="fld${ch ? ' ch' : ''}" data-s="${esc(t.toLowerCase())}"><textarea class="input" rows="1" data-o="${esc(t)}">${esc(ch ? mine[t] : t)}</textarea>
           <div class="was"${ch ? '' : ' hidden'}>Was: ${esc(t)} <button class="link" data-r>Restore</button></div></div>`; }).join('');
       $('#cQ', list).addEventListener('input', e => { const q = e.target.value.toLowerCase(); $$('.fld', list).forEach(f => f.hidden = !(f.dataset.s.includes(q) || $('textarea', f).value.toLowerCase().includes(q))); }); }
     $$('textarea', list).forEach(grow); };
-  const save = async () => { for (const k of Object.keys(emails)) { const d = ed[k], w = emails[k]; if (w.subject.trim() === d.subject && w.body.trim() === d.body) delete emails[k]; }
-    await api('settings', {copy, emails}); s.copy = clone(copy); s.emails = clone(emails); setDirty(false); toast('Copy saved'); };
-  const changed = () => { setDirty(true, save, () => { copy = clone(s.copy); emails = clone(s.emails); draw(); sendDraft(copy); }); sendDraft(copy); };
+  const save = async () => { await api('settings', {copy}); s.copy = clone(copy); setDirty(false); toast('Copy saved'); };
+  const changed = () => { setDirty(true, save, () => { copy = clone(s.copy); draw(); sendDraft(copy); }); sendDraft(copy); };
   draw(); draft = () => copy;
   $('#cPrev', view).addEventListener('click', () => preview(PREVIEW_PATH[copyPg] || '/'));
   $('#cPages', view).addEventListener('click', e => { const b = e.target.closest('[data-pg]'); if (!b) return; copyPg = b.dataset.pg; draw(); scrollTo({top: 0, behavior: 'smooth'}); if (panel === 'preview' && PREVIEW_PATH[copyPg]) preview(PREVIEW_PATH[copyPg]); });
   list.addEventListener('input', e => { const ta = e.target;
     if (ta.dataset.o != null) { const o = ta.dataset.o, v = ta.value.replace(/\s*\n\s*/g, ' '), m = copy[copyPg] = copy[copyPg] || {};
-      if (v === o) delete m[o]; else m[o] = v; const f = ta.closest('.fld'); f.classList.toggle('ch', v !== o); $('.was', f).hidden = v === o; nav(); changed(); return; }
-    const c = ta.closest('[data-e]'); if (c) { emails[c.dataset.e] = {subject: $('[data-f=subject]', c).value, body: $('[data-f=body]', c).value}; changed(); } });
+      if (v === o) delete m[o]; else m[o] = v; const f = ta.closest('.fld'); f.classList.toggle('ch', v !== o); $('.was', f).hidden = v === o; nav(); changed(); } });
   list.addEventListener('click', e => {
-    if (e.target.closest('[data-r]')) { const ta = $('textarea', e.target.closest('.fld')); ta.value = ta.dataset.o; ta.dispatchEvent(new Event('input', {bubbles: true})); grow(ta); }
-    const er = e.target.closest('[data-er]'); if (er) { delete emails[er.dataset.er]; draw(); changed(); } });
+    if (e.target.closest('[data-r]')) { const ta = $('textarea', e.target.closest('.fld')); ta.value = ta.dataset.o; ta.dispatchEvent(new Event('input', {bubbles: true})); grow(ta); } });
 };
 
 // ---------- setup: TIARAE's own accounts ----------
@@ -288,21 +279,18 @@ const SERVICES = {
   paystack: {name: 'Paystack', what: 'Takes payments at checkout', link: 'https://dashboard.paystack.com/#/settings/developers',
     steps: ['Sign in to Paystack and open <b>Settings</b> then <b>API Keys & Webhooks</b>', 'Copy the public key and the secret key into the boxes above', 'Copy the webhook link into Paystack\'s <b>Live Webhook URL</b> box and save', 'Test keys take trial payments and live keys take real ones'],
     fields: [['paystackPublic', 'Public key', 'pk_live_…'], ['paystackSecret', 'Secret key', 'sk_live_…']]},
-  resend: {name: 'Resend', what: 'Sends order and account emails', link: 'https://resend.com/domains',
-    steps: ['Create a Resend account', 'Under <b>Domains</b> add the shop\'s domain and copy the records Resend shows into the domain\'s DNS', 'Wait until the domain shows <b>Verified</b>', 'Under <b>API Keys</b> create a key with sending access and paste it above', 'Enter the address emails come from'],
-    fields: [['resendKey', 'API key', 're_…'], ['emailFrom', 'Send from', 'TIARAEHAIR <hello@tiaraehair.com>']]},
-  loops: {name: 'Loops', what: 'Mailing list for newsletters', link: 'https://app.loops.so/settings?page=api',
-    steps: ['Create a Loops account', 'Open <b>Settings</b> then <b>API</b> and generate a key', 'Paste it above and save', 'New subscribers now go to Loops and newsletters are sent from there'],
-    fields: [['loopsKey', 'API key', 'Paste the key']]},
+  loops: {name: 'Loops', what: 'Sends every email and holds the mailing list', link: 'https://app.loops.so/transactional',
+    steps: ['Create a Loops account and verify the shop\'s domain under <b>Settings</b> then <b>Domain</b>', 'Open <b>Settings</b> then <b>API</b> and generate a key', 'Under <b>Transactional</b> create the four emails from the handoff guide', 'Publish each one and copy its ID into the matching box', 'Paste the key and select Save'],
+    fields: [['loopsKey', 'API key', 'Paste the key'], ['loopsOrder', 'Order confirmed email ID', 'Transactional ID'], ['loopsWelcome', 'Welcome email ID', 'Transactional ID'], ['loopsSignup', 'Mailing list email ID', 'Transactional ID'], ['loopsReset', 'Password reset email ID', 'Transactional ID']]},
 };
 const setup = async () => { const d = await api('setup');
   const state = (ok, txt) => ok === null ? '<span class="state">Not connected</span>' : ok ? `<span class="state on">${txt}</span>` : '<span class="state bad">Check the keys</span>';
   const card = (id, sv) => { const m = SERVICES[id];
-    const note = id === 'paystack' ? (sv.mode === 'live' ? 'Live' : 'Test mode') : id === 'resend' && sv.domain ? `${esc(sv.domain.name)}${sv.domain.verified === false ? ' not verified' : ''}` : id === 'loops' ? esc(sv.team) : '';
+    const note = id === 'paystack' ? (sv.mode === 'live' ? 'Live' : 'Test mode') : id === 'loops' ? [esc(sv.team), sv.emails < 4 ? `${sv.emails} of 4 emails` : ''].filter(Boolean).join(' · ') : '';
     const fs = m.fields.map(([k]) => sv.fields[k]);
     return `<div class="card" data-svc="${id}"><div class="top"><div><h3>${m.name}</h3><p>${m.what}</p></div>${state(sv.ok, `Connected${note ? ' · ' + note : ''}`)}</div>
       <div class="grid">${m.fields.map(([k, label, ph]) => { const f = sv.fields[k];
-        return `<label class="f">${label}<input class="input" data-k="${k}" ${k === 'emailFrom' || k === 'paystackPublic' ? '' : 'type="password" autocomplete="off"'} placeholder="${esc(f.set ? f.hint : ph)}"${f.env ? ' disabled title="Set in Vercel"' : ''}></label>`; }).join('')}</div>
+        return `<label class="f">${label}<input class="input" data-k="${k}" ${k === 'paystackSecret' || k === 'loopsKey' ? 'type="password" autocomplete="off"' : ''} placeholder="${esc(f.set ? f.hint : ph)}"${f.env ? ' disabled title="Set in Vercel"' : ''}></label>`; }).join('')}</div>
       ${id === 'paystack' ? `<div class="copyrow"><input class="input" readonly value="${esc(d.webhook)}"><button class="btn g" data-copy="${esc(d.webhook)}">Copy webhook link</button></div>` : ''}
       <div class="foot"><button class="btn" data-save>Save</button>${fs.some(f => f.set && !f.env) ? '<button class="btn g" data-remove>Disconnect</button>' : ''}
         ${id === 'loops' && sv.ok ? '<button class="btn g" data-sync>Send current subscribers</button>' : ''}<a class="link" href="${m.link}" target="_blank" rel="noopener" style="margin-left:auto">Open ${m.name}</a></div>
@@ -345,15 +333,14 @@ const HELP = {
   subscribers: ['Subscribers', ['Everyone on the mailing list with where they signed up', 'Export downloads everyone still subscribed', 'Newsletters are sent from Loops']],
   reviews: ['Reviews', ['Select <b>Add review</b> and fill in the review, name, place and stars', 'Select a review to edit or delete it', 'Use the switch to hide a review without deleting it', 'Headline sets the rating and count beside the stars'], 'Only add reviews customers have genuinely given.'],
   prices: ['Prices', ['Change a price or fee and select <b>Save</b> in the bar at the bottom', 'Tap a shade under Sold out to stop it being bought. Tap again to restock', 'Select <b>Add code</b> for a discount code and enter the percentage off', 'Choose a sign-up code to show new subscribers'], 'If the free delivery amount changes also update the banner and FAQs in Website copy.'],
-  copy: ['Website copy', ['Choose a page on the left. Menu, footer and pop-ups are under Every page', 'Edit any box. A dot marks each change', 'Select <b>Preview</b> to see the page beside your edits', 'Select <b>Save</b> in the bar at the bottom to publish', 'Select <b>Restore</b> under a box to undo a change'], 'Emails holds the welcome and newsletter emails. {first name} becomes the customer\'s name.'],
+  copy: ['Website copy', ['Choose a page on the left. Menu, footer and pop-ups are under Every page', 'Edit any box. A dot marks each change', 'Select <b>Preview</b> to see the page beside your edits', 'Select <b>Save</b> in the bar at the bottom to publish', 'Select <b>Restore</b> under a box to undo a change'], 'Email wording is edited in Loops under Transactional.'],
   setup: ['Setup', ['Each card shows whether an account is connected', 'Paste a new key and select Save to replace one', 'Open How to connect on a card for the steps'], 'Keys are stored encrypted and never shown in full.'],
 };
 const ACCOUNTS = [
   ['Neon', 'Database', 'https://console.neon.tech', ['Holds orders, customers, reviews and settings', 'Sign in to Neon to see usage or restore a backup under <b>Branches</b>', 'The connection string lives in Vercel as DATABASE_URL. Change it only with the website manager']],
   ['Paystack', 'Payments', 'https://dashboard.paystack.com', ['Payments and refunds are under <b>Transactions</b>', 'Keys are under <b>Settings</b> then <b>API Keys & Webhooks</b>', 'If a key changes paste the new one in Setup', 'The webhook link in Setup must match Paystack\'s Live Webhook URL']],
-  ['Resend', 'Emails', 'https://resend.com', ['Sends order, welcome, newsletter and password emails', '<b>Emails</b> shows every email sent and whether it arrived', 'The domain under <b>Domains</b> must show Verified', 'If the key changes paste the new one in Setup']],
   ['Vercel', 'Hosting', 'https://vercel.com/dashboard', ['Hosts the shop and this admin panel', '<b>Deployments</b> shows each update to the site', '<b>Settings</b> then <b>Domains</b> holds the shop and admin addresses', '<b>Settings</b> then <b>Environment Variables</b> holds the admin password', 'Redeploy after changing a variable']],
-  ['Loops', 'Newsletters', 'https://app.loops.so', ['New subscribers arrive automatically', 'Write and send newsletters under <b>Campaigns</b>', 'Unsubscribes from either side are respected', 'If the key changes paste the new one in Setup']],
+  ['Loops', 'Emails and newsletters', 'https://app.loops.so', ['Sends the order, welcome, mailing list and password emails', 'Edit their wording under <b>Transactional</b> and publish', 'Write and send newsletters under <b>Campaigns</b>', 'New subscribers arrive automatically and unsubscribes are respected', 'If the key changes paste the new one in Setup']],
 ];
 const help = () => { const cur = HELP[current] ? current : 'overview';
   const topic = (k, [t, steps, note]) => `<details${k === cur ? ' open' : ''}><summary>${t}</summary><ol>${steps.map(x => `<li>${x}</li>`).join('')}</ol>${note ? `<p>${note}</p>` : ''}</details>`;
