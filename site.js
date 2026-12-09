@@ -14,14 +14,14 @@ const WORDS = {Black:'black jet','1B':'black off-black natural','4':'brown dark 
 const TONE = {Black:'dark','1B':'dark','4':'dark','33':'dark','27':'light','613':'light','27/613':'light','30':'warm','30/33':'warm','27/30':'warm','30/350':'warm',Burgundy:'warm'};
 
 const P = {
-  amara:{name:'Amara Curls',first:'Amara',last:'Curls',price:'From ₦7,500',from:7500,len:'12″ and 24″',lens:['12″','24″'],line:'Soft, bouncy curls',best:'Boho and French curls',img:'amara-b4.jpg',
-    shades:['Black','30/33','33','27/613','30','27/30','4'],imgs:['amara-b4.jpg','amara-b2.jpg','amara-b7.jpg','amara-b1.jpg','amara-b5.jpg','amara-b3.jpg','amara-b6.jpg'],rate:'4.8',rev:44,
+  amara:{name:'Amara Curls',first:'Amara',last:'Curls',price:'From ₦7,500',from:7500,len:'12″ and 24″',lens:['12″','24″'],line:'Soft, bouncy curls',best:'Boho and French curls',img:'p/amara-black.jpg',
+    shades:['Black','30/33','33','27/613','30','27/30','4'],imgs:['p/amara-black.jpg','p/amara-30-33.jpg','p/amara-33.jpg','p/amara-27-613.jpg','p/amara-30.jpg','p/amara-27-30.jpg','p/amara-4.jpg'],rate:'4.8',rev:44,
     desc:'Full, defined curls with plenty of volume. Choose 12 inches for a neater curl or 24 inches for a longer, fuller look.'},
-  noa:{name:'Noa Straight',first:'Noa',last:'Straight',price:'₦14,500',from:14500,len:'28″',lens:['28″'],line:'Sleek and polished',best:'Knotless and straight-backs',img:'noa-b5.jpg',
-    shades:['Black','27','30','4','33','Burgundy'],imgs:['noa-b2.jpg','noa-b5.jpg','noa-b4.jpg','noa-b3.jpg','noa-b1.jpg','noa-b6.jpg'],rate:'4.8',rev:35,
+  noa:{name:'Noa Straight',first:'Noa',last:'Straight',price:'₦14,500',from:14500,len:'28″',lens:['28″'],line:'Sleek and polished',best:'Knotless and straight-backs',img:'p/noa-black.jpg',
+    shades:['Black','27','30','4','33','Burgundy'],imgs:['p/noa-black.jpg','p/noa-27.jpg','p/noa-30.jpg','p/noa-4.jpg','p/noa-33.jpg','p/noa-burgundy.jpg'],rate:'4.8',rev:35,
     desc:'Smooth, straight hair for clean and neat braids. At 28 inches it is the longest bundle, so there is plenty to work with.'},
-  moriah:{name:'Moriah Wave',first:'Moriah',last:'Wave',price:'₦16,500',from:16500,len:'26″',lens:['26″'],line:'Full, easy movement',best:'Goddess and boho waves',img:'moriah-b1.jpg',
-    shades:['1B','33','613','30','30/350'],imgs:['moriah-b2.jpg','moriah-b1.jpg','moriah-b5.jpg','moriah-b3.jpg','moriah-b6.jpg'],rate:'4.7',rev:25,
+  moriah:{name:'Moriah Wave',first:'Moriah',last:'Wave',price:'₦16,500',from:16500,len:'26″',lens:['26″'],line:'Full, easy movement',best:'Goddess and boho waves',img:'p/moriah-1b.jpg',
+    shades:['1B','33','613','30','30/350'],imgs:['p/moriah-1b.jpg','p/moriah-33.jpg','p/moriah-613.jpg','p/moriah-30.jpg','p/moriah-30-350.jpg'],rate:'4.7',rev:25,
     desc:'A soft body wave with a full look and a loose finish. At 26 inches it gives braids movement without looking messy.'}
 };
 const KEYS = ['amara','noa','moriah'];

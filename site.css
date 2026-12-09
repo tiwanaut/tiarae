@@ -862,3 +862,9 @@ html{scroll-behavior:smooth}
 .reset-w{max-width:440px;margin:0 auto 96px}
 .co .code{margin-top:4px}#codeMsg{margin:6px 0 10px}
 @media (max-width:760px){.cards3.cards2{grid-template-columns:1fr}.modal.notice{padding:52px 24px 28px}.ab-figs div:last-child b{font-size:26px;line-height:2}}
+/* product photographs are full-frame shots on branded paper */
+.ph img.prod,.pc .ph img.prod,.sc .ph img.prod{object-fit:cover;padding:0;mix-blend-mode:normal}
+.pc:hover .ph img.prod,.sc:hover .ph img.prod{animation:none}
+.tile span img.prod,.tex span img{object-fit:cover;padding:0;mix-blend-mode:normal}
+.g-main img,.g-alt img{object-fit:cover;padding:0;mix-blend-mode:normal}
+.g-cap{background:rgba(255,255,255,.92);padding:4px 10px;border-radius:6px;color:var(--ink)}
