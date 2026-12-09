@@ -69,11 +69,11 @@ create table if not exists resets (
 insert into reviews (body, name, place, stars, sort)
 select * from (values
   ('Yes, I have received the order! Everything arrived safely, and the attachment looks good. Thank you so much for the excellent service and smooth delivery. I really appreciate your help! 😊', 'Loveth', 'Ajah', 5, 1),
-  ('My braider asked where I got it. No tangling at all, and the curls held for six weeks.', 'Ada', 'Lekki', 5, 2),
+  ('My braider asked where I got it. No tangling at all, and the curls held for six weeks.', 'Ada', 'Lekki', 4, 2),
   ('Heyy! Just wanted to let you know that I’ve received my order; I’m soo happy with the hair!', 'Emily', 'United Kingdom', 5, 3),
   ('Exactly the shade in the photos, which is the first time that has happened to me online.', 'Tolu', 'Yaba', 5, 4),
   ('Thank you so much, love the quality and the color combination ❤️❤️❤️', 'Mosope', 'Ajah', 5, 5),
-  ('I have reordered three times and the quality is the same every time.', 'Funmi', 'Gbagada', 5, 6),
+  ('I have reordered three times and the quality is the same every time.', 'Funmi', 'Gbagada', 4, 6),
   ('Such beautiful bundles, gorgeous colour and great quality! My hairstylist mentioned these were the best french curl bundles she’d worked with and even had to place an order for herself; I’ll definitely be repurchasing! ❤️', 'Moyin', 'United Kingdom', 5, 7)
 ) as v(body, name, place, stars, sort)
 where not exists (select 1 from reviews);

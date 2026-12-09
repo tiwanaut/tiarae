@@ -43,11 +43,11 @@ $$('.films-nav .arr').forEach(b => b.addEventListener('click', () => films.scrol
 
 // reviews: the words, a first name, a place and the stars; the admin panel replaces this list when the site is connected
 const REV = [['Yes, I have received the order! Everything arrived safely, and the attachment looks good. Thank you so much for the excellent service and smooth delivery. I really appreciate your help! 😊','Loveth','Ajah',5],
-  ['My braider asked where I got it. No tangling at all, and the curls held for six weeks.','Ada','Lekki',5],
+  ['My braider asked where I got it. No tangling at all, and the curls held for six weeks.','Ada','Lekki',4],
   ['Heyy! Just wanted to let you know that I’ve received my order; I’m soo happy with the hair!','Emily','United Kingdom',5],
   ['Exactly the shade in the photos, which is the first time that has happened to me online.','Tolu','Yaba',5],
   ['Thank you so much, love the quality and the color combination ❤️❤️❤️','Mosope','Ajah',5],
-  ['I have reordered three times and the quality is the same every time.','Funmi','Gbagada',5],
+  ['I have reordered three times and the quality is the same every time.','Funmi','Gbagada',4],
   ['Such beautiful bundles, gorgeous colour and great quality! My hairstylist mentioned these were the best french curl bundles she’d worked with and even had to place an order for herself; I’ll definitely be repurchasing! ❤️','Moyin','United Kingdom',5]];
 const rc = (r, hide) => `<figure class="rc glow"${hide ? ' aria-hidden="true"' : ''}>${stars(`${r[3] || 5} out of 5`, r[3] || 5)}<blockquote>${r[0]}</blockquote><figcaption><b class="serif">${r[1]}</b><span>${r[2]}</span></figcaption></figure>`;
 const drawReviews = list => { $('#ticker').innerHTML = list.map(r => rc(r)).join('') + list.map(r => rc(r, 1)).join(''); };
