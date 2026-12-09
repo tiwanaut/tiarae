@@ -848,3 +848,17 @@ html{scroll-behavior:smooth}
 /* About figures: spread evenly across the card, with room between each numeral and its label */
 .ab-figs{display:grid;grid-template-columns:repeat(3,1fr);align-content:center;align-items:start;gap:24px}
 .ab-figs b{margin-bottom:12px}
+
+/* ---------- owner feedback, December 2026 ---------- */
+.modal.notice{width:min(560px,calc(100% - 32px));padding:56px 52px 40px}
+.modal.notice h2{margin-bottom:18px}.modal.notice p{color:var(--mocha);margin-bottom:14px}.modal.notice .btn{margin-top:14px}
+.tag-m{display:inline-block;margin-left:8px;font-size:11px;letter-spacing:.04em;text-transform:uppercase;background:var(--cocoa);color:#fff;padding:2px 10px;border-radius:10px;vertical-align:2px;white-space:nowrap}
+.dd-c li span{flex:1}
+.cards3.cards2{grid-template-columns:repeat(2,1fr);max-width:860px;margin-left:auto;margin-right:auto}
+.ab-figs div:last-child b{font-size:clamp(28px,2.6vw,40px);line-height:1.8;white-space:nowrap}
+.ab-story p+p{margin-top:14px}
+.stars .off{display:inline-flex;gap:inherit;opacity:.25}
+#acctMe .lab{margin:24px 0 8px}#acctMe .ord{padding:10px 0;border-top:1px solid var(--sand);font-size:14px}#acctMe .ord small{display:block;color:var(--mocha);font-size:12px}#acctMe .ord span:last-child{text-align:right}#acctMe .btn{margin-top:24px}
+.reset-w{max-width:440px;margin:0 auto 96px}
+.co .code{margin-top:4px}#codeMsg{margin:6px 0 10px}
+@media (max-width:760px){.cards3.cards2{grid-template-columns:1fr}.modal.notice{padding:52px 24px 28px}.ab-figs div:last-child b{font-size:26px;line-height:2}}

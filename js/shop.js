@@ -14,5 +14,5 @@ $$('#shopTex [data-v]').forEach(b => { b.setAttribute('aria-selected', b.dataset
 $$('#shopTone [data-v]').forEach(b => b.addEventListener('click', () => { st.tone = b.dataset.v; $$('#shopTone [data-v]').forEach(x => x.setAttribute('aria-pressed', x === b)); render(); }));
 $('#shopSort').addEventListener('change', e => { st.sort = e.target.value; render(); });
 grid.addEventListener('click', e => { if (e.target.id !== 'shopReset') return; st.tex = 'all'; st.tone = 'all'; $$('#shopTex [data-v]').forEach(x => x.setAttribute('aria-selected', x.dataset.v === 'all')); $$('#shopTone [data-v]').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === 'all')); render(); });
-render();
+render(); document.addEventListener('ti:config', render);
 })();

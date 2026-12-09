@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Admin | TIARAE Hair</title>
+<link rel="icon" href="assets/monogram-cocoa.png">
+<style>
+@font-face{font-family:'Cormorant Garamond';font-style:normal;font-weight:300;font-display:swap;src:url(assets/fonts/cormorant-300.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Cormorant Garamond';font-style:normal;font-weight:400;font-display:swap;src:url(assets/fonts/cormorant-300.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Cormorant Garamond';font-style:normal;font-weight:300;font-display:swap;src:url(assets/fonts/cormorant-naira.woff2) format('woff2');unicode-range:U+20A6}
+@font-face{font-family:'Cormorant Garamond';font-style:normal;font-weight:400;font-display:swap;src:url(assets/fonts/cormorant-naira.woff2) format('woff2');unicode-range:U+20A6}
+@font-face{font-family:'Poppins';font-style:normal;font-weight:300;font-display:swap;src:url(assets/fonts/poppins-300.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Poppins';font-style:normal;font-weight:400;font-display:swap;src:url(assets/fonts/poppins-400.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+:root{
+  --cocoa:#584738;--ivory:#F4F1EC;--mocha:#716052;--taupe:#A9A59D;--champ:#D8C8AF;
+  --sand:#E4DCD0;--tint:#ECE6DD;--ink:#3A2E26;
+  --ease:cubic-bezier(.22,.61,.36,1);--m:64px;
+  --r:12px;--sh:0 1px 2px rgba(58,46,38,.05),0 12px 32px rgba(58,46,38,.07);--sh2:0 2px 4px rgba(58,46,38,.06),0 24px 56px rgba(58,46,38,.13);
+  --edge:max(var(--m),calc((100vw - 1408px)/2 + var(--m)));
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--ivory);color:var(--ink);font:300 15px/1.6 Poppins,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+[hidden]{display:none!important}
+.serif{font-family:'Cormorant Garamond',Georgia,serif;font-weight:300}
+.btn{background:var(--cocoa);color:#fff;border-radius:24px;padding:10px 22px;font-size:14px}
+.btn.o{background:#fff;color:var(--cocoa);box-shadow:inset 0 0 0 1px var(--sand)}
+.btn.sm{padding:6px 14px;font-size:13px}
+.input{width:100%;background:#fff;border:1px solid var(--sand);border-radius:8px;padding:9px 12px}
+textarea.input{min-height:80px;resize:vertical}
+label{display:block;font-size:13px;color:var(--mocha)}
+label .input{margin-top:4px}
+.login{max-width:360px;margin:16vh auto;background:#fff;border-radius:16px;padding:40px;box-shadow:var(--sh);text-align:center}
+.login img{width:140px;margin:0 auto 20px;display:block}
+.login form{display:grid;gap:14px;margin-top:20px;text-align:left}
+.msg{font-size:13px;min-height:20px;color:var(--mocha)}.msg.bad{color:#a33a2a}.msg.good{color:#3d6b3f}
+header{background:#fff;border-bottom:1px solid var(--sand);display:flex;align-items:center;gap:28px;padding:14px 32px;position:sticky;top:0;z-index:5}
+header img{height:22px}
+nav{display:flex;gap:4px;flex:1;overflow-x:auto}
+nav button{padding:8px 14px;border-radius:20px;font-size:14px;white-space:nowrap}
+nav button[aria-selected=true]{background:var(--ivory);color:var(--cocoa);font-weight:400}
+main{max-width:1280px;margin:0 auto;padding:32px}
+h1{font-size:40px;margin-bottom:20px}
+h2{font-size:28px;margin:28px 0 12px}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:28px}
+.kpi{background:#fff;border-radius:var(--r);padding:18px 20px;box-shadow:var(--sh)}
+.kpi b{display:block;font-family:'Cormorant Garamond',serif;font-weight:300;font-size:34px;line-height:1.1}
+.kpi span{font-size:12px;color:var(--mocha)}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.bar .input{width:auto;min-width:220px}
+.tbl{background:#fff;border-radius:var(--r);box-shadow:var(--sh);overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:400;font-size:12px;color:var(--mocha);padding:12px 14px;border-bottom:1px solid var(--sand);white-space:nowrap}
+td{padding:12px 14px;border-bottom:1px solid var(--tint);vertical-align:top}
+tr:last-child td{border-bottom:0}
+tr.open td{background:var(--ivory)}
+td small{display:block;color:var(--mocha);font-size:12px}
+.pill{display:inline-block;font-size:12px;padding:3px 10px;border-radius:12px;background:var(--tint);white-space:nowrap}
+.pill.Paid,.pill.Processing{background:#f3e3c3}.pill[class*="Out"]{background:#dbe6f2}.pill.Delivered{background:#d9ead7}.pill.Cancelled,.pill[class*="Awaiting"]{background:#eee;color:#888}
+.detail{display:grid;grid-template-columns:2fr 1fr;gap:24px;padding:6px 0}
+.detail ul{list-style:none}.detail li{padding:3px 0}
+.detail .acts{display:grid;gap:10px;align-content:start}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.card{background:#fff;border-radius:var(--r);box-shadow:var(--sh);padding:24px}
+.card h3{font-family:'Cormorant Garamond',serif;font-weight:300;font-size:24px;margin-bottom:12px}
+.card .row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.hint{font-size:12px;color:var(--mocha);margin-top:6px}
+.shades{display:flex;flex-wrap:wrap;gap:8px}
+.shades label{display:flex;align-items:center;gap:6px;background:var(--ivory);padding:6px 10px;border-radius:16px;font-size:13px;color:var(--ink)}
+.stars{color:var(--cocoa);letter-spacing:2px}
+.save{position:sticky;bottom:0;background:var(--ivory);padding:16px 0;display:flex;gap:14px;align-items:center}
+@media (max-width:800px){main{padding:20px}.kpis{grid-template-columns:1fr 1fr}.grid2,.detail{grid-template-columns:1fr}header{padding:12px 16px;gap:12px}}
+</style>
+</head>
+<body>
+
+<section class="login" id="login" hidden>
+  <img src="assets/wordmark-cocoa.png" alt="TIARAE">
+  <p>Admin panel</p>
+  <form id="loginF"><label>Password<input class="input" type="password" name="password" autocomplete="current-password" required></label><button class="btn" type="submit">Sign in</button><p class="msg" id="loginMsg"></p></form>
+</section>
+
+<div id="app" hidden>
+  <header><img src="assets/wordmark-cocoa.png" alt="TIARAE"><nav role="tablist">
+    <button role="tab" data-v="orders" aria-selected="true">Orders</button><button role="tab" data-v="customers">Customers</button><button role="tab" data-v="subscribers">Subscribers</button><button role="tab" data-v="reviews">Reviews</button><button role="tab" data-v="settings">Prices and delivery</button>
+  </nav><button class="btn o sm" id="out">Sign out</button></header>
+  <main id="view"></main>
+</div>
+
+<script src="js/admin.js"></script>
+</body>
+</html>

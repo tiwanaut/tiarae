@@ -15,24 +15,26 @@ const TONE = {Black:'dark','1B':'dark','4':'dark','33':'dark','27':'light','613'
 
 const P = {
   amara:{name:'Amara Curls',first:'Amara',last:'Curls',price:'From ₦7,500',from:7500,len:'12″ and 24″',lens:['12″','24″'],line:'Soft, bouncy curls',best:'Boho and French curls',img:'amara-b4.jpg',
-    shades:['Black','30/33','33','27/613','30','27/30','4'],imgs:['amara-b4.jpg','amara-b2.jpg','amara-b7.jpg','amara-b1.jpg','amara-b5.jpg','amara-b3.jpg','amara-b6.jpg'],rate:'4.9',rev:128,
+    shades:['Black','30/33','33','27/613','30','27/30','4'],imgs:['amara-b4.jpg','amara-b2.jpg','amara-b7.jpg','amara-b1.jpg','amara-b5.jpg','amara-b3.jpg','amara-b6.jpg'],rate:'4.8',rev:44,
     desc:'Full, defined curls with plenty of volume. Choose 12 inches for a neater curl or 24 inches for a longer, fuller look.'},
   noa:{name:'Noa Straight',first:'Noa',last:'Straight',price:'₦14,500',from:14500,len:'28″',lens:['28″'],line:'Sleek and polished',best:'Knotless and straight-backs',img:'noa-b5.jpg',
-    shades:['Black','27','30','4','33','Burgundy'],imgs:['noa-b2.jpg','noa-b5.jpg','noa-b4.jpg','noa-b3.jpg','noa-b1.jpg','noa-b6.jpg'],rate:'4.8',rev:94,
+    shades:['Black','27','30','4','33','Burgundy'],imgs:['noa-b2.jpg','noa-b5.jpg','noa-b4.jpg','noa-b3.jpg','noa-b1.jpg','noa-b6.jpg'],rate:'4.8',rev:35,
     desc:'Smooth, straight hair for clean and neat braids. At 28 inches it is the longest bundle, so there is plenty to work with.'},
   moriah:{name:'Moriah Wave',first:'Moriah',last:'Wave',price:'₦16,500',from:16500,len:'26″',lens:['26″'],line:'Full, easy movement',best:'Goddess and boho waves',img:'moriah-b1.jpg',
-    shades:['1B','33','613','30','30/350'],imgs:['moriah-b2.jpg','moriah-b1.jpg','moriah-b5.jpg','moriah-b3.jpg','moriah-b6.jpg'],rate:'5.0',rev:61,
+    shades:['1B','33','613','30','30/350'],imgs:['moriah-b2.jpg','moriah-b1.jpg','moriah-b5.jpg','moriah-b3.jpg','moriah-b6.jpg'],rate:'4.7',rev:25,
     desc:'A soft body wave with a full look and a loose finish. At 26 inches it gives braids movement without looking messy.'}
 };
 const KEYS = ['amara','noa','moriah'];
 const SH = []; for (const k of KEYS) P[k].shades.forEach((s, i) => SH.push({k, s, i, img:P[k].imgs[i]}));
-const PRICE = (k, l) => k === 'amara' ? (l === '12″' ? 7500 : 9000) : k === 'noa' ? 14500 : 16500;
+// prices, delivery fees and sold-out shades; /api/config replaces these with the values set in the admin panel
+const CFG = {prices:{amara:{'12″':7500, '24″':9000}, noa:{'28″':14500}, moriah:{'26″':16500}}, free:100000, fees:{lagos:2500, ibadan:4500}, soldOut:[]};
+const PRICE = (k, l) => (CFG.prices[k] || {})[l] || 0;
 const naira = n => '₦' + Math.round(n).toLocaleString('en-GB');
 const url = (k, i = 0) => `product.html?k=${k}${i ? '&s=' + i : ''}`;
 const imgOf = (k, s) => P[k].imgs[Math.max(0, P[k].shades.indexOf(s))];
 const heartSvg = '<svg viewBox="0 0 24 24"><path d="M12 19.5s-7-4.4-7-9.6A4 4 0 0 1 12 7.7a4 4 0 0 1 7 2.2c0 5.2-7 9.6-7 9.6z"/></svg>';
 const STAR = '<svg viewBox="0 0 12 12"><path d="M6 .8l1.55 3.3 3.6.45-2.65 2.5.68 3.57L6 8.85 2.82 10.62l.68-3.57L.85 4.55l3.6-.45z"/></svg>';
-const stars = (label = '5 out of 5') => `<span class="stars" role="img" aria-label="${label}">${STAR.repeat(5)}</span>`;
+const stars = (label = '5 out of 5', n = 5) => `<span class="stars" role="img" aria-label="${label}">${STAR.repeat(n)}${n < 5 ? `<span class="off">${STAR.repeat(5 - n)}</span>` : ''}</span>`;
 
 // one card per shade, used by the shop, search and the product page
 const shadeCard = (x, cls = '') => { const p = P[x.k]; return `<article class="sc ${cls}">
@@ -48,7 +50,7 @@ let cart = store.get('tiCart'), wish = store.get('tiWish');
 const isWished = (k, s) => wish.some(w => w.k === k && w.s === s);
 const cartCount = () => cart.reduce((n, x) => n + x.q, 0);
 const subtotal = () => cart.reduce((n, x) => n + PRICE(x.k, x.l) * x.q, 0);
-const FREE = 30000;
+const free = () => CFG.free;
 
 // ---------- header ----------
 let lastY = 0; const hdr = $('#hdr');
@@ -92,8 +94,8 @@ const renderCart = () => { const n = cartCount(), sub = subtotal();
   $('#dcN').textContent = n; $('#dwN').textContent = wish.length;
   $('#drCart').innerHTML = cart.length ? cart.map(line).join('') : `<div class="dr-empty"><p class="serif d3">Your cart is empty</p><p class="muted">Most full looks use four to six bundles.</p><a class="btn" href="shop.html">Shop the collection</a></div>`;
   $('#drWish').innerHTML = wish.length ? wish.map((w, i) => `<div class="cl"><a class="cl-img" href="${url(w.k, P[w.k].shades.indexOf(w.s))}"><img src="${A(imgOf(w.k, w.s))}" alt=""></a><div class="cl-b"><div class="row jb"><a class="serif cl-n" href="${url(w.k, P[w.k].shades.indexOf(w.s))}">${P[w.k].name}</a><span>${P[w.k].price}</span></div><div class="cl-m">${dot(w.s)}${shadeName(w.s)}</div><div class="row jb ac"><button class="add" data-add="${w.k}|${w.s}|${P[w.k].lens[P[w.k].lens.length - 1]}">Add to cart<svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button><button class="lk muted sm" data-unwish="${i}">Remove</button></div></div></div>`).join('') : `<div class="dr-empty"><p class="serif d3">Nothing saved yet</p><p class="muted">Tap the heart on any shade to keep it here.</p><a class="btn o" href="shop.html">Browse shades</a></div>`;
-  const left = Math.max(0, FREE - sub);
-  $('#drFoot').innerHTML = `<div class="free"><span>${left ? `${naira(left)} away from free delivery in Lagos` : 'You have free delivery in Lagos'}</span><i><b style="width:${Math.min(100, sub / FREE * 100)}%"></b></i></div>
+  const left = Math.max(0, free() - sub);
+  $('#drFoot').innerHTML = `<div class="free"><span>${left ? `${naira(left)} away from free delivery in Lagos` : 'You have free delivery in Lagos'}</span><i><b style="width:${Math.min(100, sub / free() * 100)}%"></b></i></div>
     <div class="row jb tot"><span>Subtotal</span><span>${naira(sub)}</span></div><p class="fine">Delivery is worked out at checkout.</p><a class="btn w" href="checkout.html">Checkout</a>`;
   if (open && open.id === 'm-cart') $('#drFoot').hidden = $('#drCart').hidden || !cart.length;
   $$('[data-wish]').forEach(h => { const [k, s] = h.dataset.wish.split('|'); h.setAttribute('aria-pressed', isWished(k, s)); });
@@ -113,7 +115,9 @@ const fly = () => { const host = lastTap && lastTap.closest('.pc, .sc, .pdp, .fi
   const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
   g.animate([{transform: 'translate(0,0) scale(1) rotate(0)', opacity: 1, borderRadius: '12px'}, {transform: `translate(${dx * .55}px,${dy * .55 - 90}px) scale(.45) rotate(-8deg)`, opacity: 1, offset: .55}, {transform: `translate(${dx}px,${dy}px) scale(.08) rotate(-14deg)`, opacity: .2, borderRadius: '50%'}], {duration: 760, easing: 'cubic-bezier(.45,0,.2,1)'}).onfinish = () => { g.remove(); cartBtn.classList.remove('bump'); void cartBtn.offsetWidth; cartBtn.classList.add('bump'); };
   return 900; };
-const addToCart = (k, s, l, q = 1) => { const x = cart.find(c => c.k === k && c.s === s && c.l === l); x ? x.q += q : cart.push({k, s, l, q}); store.set('tiCart', cart); renderCart(); const wait = fly(); setTimeout(() => { show('cart', 'cart');
+let pendingMoriah = null;
+const soldOut = (k, s) => CFG.soldOut.includes(`${k}|${s}`);
+const addToCart = (k, s, l, q = 1, ok) => { if (soldOut(k, s)) { toast(imgOf(k, s), 'Sold out', `${P[k].name} in ${shadeName(s)} is sold out for now`); return; } if (k === 'moriah' && !ok) { pendingMoriah = [k, s, l, q]; show('moriah'); return; } const x = cart.find(c => c.k === k && c.s === s && c.l === l); x ? x.q += q : cart.push({k, s, l, q}); store.set('tiCart', cart); renderCart(); const wait = fly(); setTimeout(() => { show('cart', 'cart');
   const row = $(`#drCart .cl[data-i="${cart.findIndex(c => c.k === k && c.s === s && c.l === l)}"]`); row && row.classList.add('new'); }, wait); };
 document.addEventListener('click', e => {
   const h = e.target.closest('[data-wish]'); if (h) { e.preventDefault(); const [k, s] = h.dataset.wish.split('|'); const i = wish.findIndex(w => w.k === k && w.s === s);
@@ -121,10 +125,24 @@ document.addEventListener('click', e => {
     store.set('tiWish', wish); renderCart(); if (i === -1) toast(imgOf(k, s), 'Saved to your wishlist', `${P[k].name} in ${shadeName(s)}`); return; }
   const a = e.target.closest('[data-add]'); if (a) { e.preventDefault(); const [k, s, l, q] = a.dataset.add.split('|'); addToCart(k, s, l, +(q || 1)); } });
 
+$('#moriahOk').addEventListener('click', () => { const a = pendingMoriah; pendingMoriah = null; hide(true); if (a) addToCart(a[0], a[1], a[2], a[3], true); });
+
 // account: sign in and register
 $$('[data-acct]').forEach(b => b.addEventListener('click', () => { const up = b.dataset.acct === 'up'; $$('[data-acct]').forEach(x => x.setAttribute('aria-selected', x === b));
-  $('[data-form=signin]').hidden = up; $('[data-form=register]').hidden = !up; $('#acctT').innerHTML = $('#acctT').dataset[up ? 'tUp' : 'tIn']; $('#acctS').textContent = up ? 'Save your wishlist and check out faster.' : 'Sign in to see your orders and wishlist.'; $('#m-account [data-msg]').textContent = ''; }));
+  $('[data-form=signin]').hidden = up; $('[data-form=register]').hidden = !up; $('#acctT').innerHTML = $('#acctT').dataset[up ? 'tUp' : 'tIn']; $('#acctS').textContent = up ? 'Save your wishlist and check out faster.' : 'Sign in to see your orders and wishlist.'; $('[data-form=forgot]').hidden = true; $('#m-account [data-msg]').textContent = ''; }));
 $$('.eye').forEach(b => b.addEventListener('click', () => { const i = b.previousElementSibling; i.type = i.type === 'password' ? 'text' : 'password'; b.setAttribute('aria-label', i.type === 'password' ? 'Show password' : 'Hide password'); }));
+
+// account: signed-in view with recent orders
+let me = null;
+const acctForms = () => $$('#m-account form[data-form]');
+const resetAcct = () => { acctForms().forEach(f => { f.reset && f.reset(); }); $('[data-form=signin]').hidden = false; $('[data-form=register]').hidden = true; $('[data-form=forgot]').hidden = true; $('#m-account [data-msg]').textContent = ''; $('#m-account [data-msg]').className = 'fine c'; };
+fetch('/api/me').then(r => r.ok ? r.json() : null).then(d => { if (d && d.user) me = d.user; }).catch(() => {});
+document.addEventListener('click', async e => { if (!e.target.closest('[data-open="account"]') || !me) return;
+  const box = $('#acctMe'); $$('#m-account > :not(.x):not(#acctMe)').forEach(x => x.hidden = true); box.hidden = false;
+  box.innerHTML = `<h2 class="serif d3">Hello, ${me.first || 'there'}</h2><p class="sub">${me.email}</p><h3 class="lab">Your orders</h3><div id="acctOrders"><p class="muted">Loading</p></div><button class="btn o w" id="acctOut">Sign out</button>`;
+  try { const d = await (await fetch('/api/me?orders=1')).json(); $('#acctOrders').innerHTML = d.orders && d.orders.length ? d.orders.map(o => `<div class="row jb ord"><span><b>${o.number}</b><small>${new Date(o.created_at).toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'})}</small></span><span>${naira(o.total)}<small>${o.status}</small></span></div>`).join('') : '<p class="muted">No orders yet.</p>'; } catch (err) {} });
+document.addEventListener('click', async e => { if (!e.target.closest('#acctOut')) return; await fetch('/api/logout', {method:'POST'}).catch(() => {}); me = null; $('#acctMe').hidden = true; $$('#m-account > :not(#acctMe)').forEach(x => x.hidden = false); resetAcct(); hide(); });
+$('#acctForgot').addEventListener('click', e => { e.preventDefault(); $('[data-form=signin]').hidden = true; $('[data-form=forgot]').hidden = false; $('#acctT').textContent = 'Reset your password'; $('#acctS').textContent = 'Enter your email and we will send you a reset link.'; });
 
 // newsletter pop-up: 8 s into the first visit, or on exit intent; once per session here (30 days on the live site)
 if ($('#m-news') && !['checkout'].includes(document.body.dataset.page)) {
@@ -132,20 +150,28 @@ if ($('#m-news') && !['checkout'].includes(document.body.dataset.page)) {
   setTimeout(popNews, 8000); document.addEventListener('mouseout', e => { if (!e.relatedTarget && e.clientY < 8) popNews(); }); }
 
 // forms: inline validation and a confirmation in place (sending is wired up by the TIARAE team)
-const DONE = {news:'Thank you. You are on the list.', pop:'Thank you. Your 10% code is on its way to your inbox.', list:'Sent. Your bundle list and code are on their way.', signin:'Welcome back. You are signed in.', register:'Welcome to TIARAE. Your account is ready.', contact:'Thank you. We will reply within a working day.'};
+const DONE = {news:'Thank you. You are on the list.', pop:'Thank you. You are on the list.', list:'Thank you. You are on the list.', signin:'Welcome back. You are signed in.', register:'Welcome to TIARAE. Your account is ready.', forgot:'If that email has an account, a reset link is on its way.'};
+const ROUTE = {news:'subscribe', pop:'subscribe', list:'subscribe', signin:'login', register:'register', forgot:'forgot'};
 const bindForm = f => { const em = $('input[type=email]', f), msg = f.parentElement.querySelector('[data-msg]'), base = msg ? msg.textContent : '';
   $$('input', f).forEach(i => i.addEventListener('input', () => { f.classList.remove('err'); i.removeAttribute('aria-invalid'); if (msg) { msg.textContent = base; msg.classList.remove('bad'); } }));
-  f.addEventListener('submit', e => { e.preventDefault();
+  f.addEventListener('submit', async e => { e.preventDefault();
     const bad = $$('input[required], textarea[required]', f).find(i => !i.value.trim() || !i.checkValidity());
-    if (bad) { f.classList.add('err'); bad.setAttribute('aria-invalid', 'true'); if (msg) { msg.textContent = bad.type === 'email' ? 'Please enter a valid email address.' : 'Please fill in this field.'; msg.classList.add('bad'); } bad.focus(); return; }
+    if (bad) { f.classList.add('err'); bad.setAttribute('aria-invalid', 'true'); if (msg) { msg.textContent = bad.type === 'email' ? 'Please enter a valid email address.' : bad.minLength > 0 && bad.value.length < bad.minLength ? `Please use at least ${bad.minLength} characters.` : 'Please fill in this field.'; msg.classList.add('bad'); } bad.focus(); return; }
+    const kind = f.dataset.form, body = {source:kind}; $$('input', f).forEach(i => { if (i.name) body[i.name] = i.type === 'checkbox' ? i.checked : i.value.trim(); });
     const btn = $('button[type=submit]', f); btn.classList.add('busy');
-    setTimeout(() => { btn.classList.remove('busy'); f.hidden = true; if (msg) { msg.textContent = DONE[f.dataset.form]; msg.classList.add('good'); } if (f.closest('#m-account')) setTimeout(hide, 1400); }, 600); }); };
+    try {
+      const r = await fetch('/api/' + ROUTE[kind], {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+      const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Something went wrong. Please try again.');
+      btn.classList.remove('busy'); f.hidden = true;
+      if (msg) { msg.textContent = DONE[kind] + (d.code ? ` Your 10% code is ${d.code}.` : ''); msg.classList.remove('bad'); msg.classList.add('good'); }
+      if (kind === 'signin' || kind === 'register') { me = d.user; setTimeout(() => { hide(); resetAcct(); }, 1600); }
+    } catch (err) { btn.classList.remove('busy'); if (msg) { msg.textContent = err.message === 'Failed to fetch' ? 'We could not reach the server. Please try again.' : err.message; msg.classList.add('bad'); } } }); };
 $$('form[data-form]').forEach(bindForm);
 
 // bundle finder (counts are placeholders for TIARAE to confirm)
-const STY = ['Boho knotless','French curls','Knotless','Straight-back','Goddess braids'], LEN = ['Shoulder','Mid-back','Waist','Bum'];
-const BASE = {Shoulder:3, 'Mid-back':4, Waist:5, Bum:6}, ADJ = {'Boho knotless':0, 'French curls':0, Knotless:1, 'Straight-back':-1, 'Goddess braids':0};
-const F = {style:'Boho knotless', len:'Waist', tex:'amara'};
+const STY = ['Boho french curls','Layered french curls','Boho body wave','Buss down bone straight braids'], LEN = ['Shoulder','Mid-back','Waist','Bum'];
+const BASE = {Shoulder:3, 'Mid-back':4, Waist:5, Bum:6}, ADJ = {'Boho french curls':0, 'Layered french curls':0, 'Boho body wave':0, 'Buss down bone straight braids':1};
+const F = {style:'Boho french curls', len:'Waist', tex:'amara'};
 $('[data-g=style]').innerHTML = STY.map(x => `<button class="chip" aria-pressed="${x === F.style}" data-v="${x}">${x}</button>`).join('');
 $('[data-g=len]').innerHTML = LEN.map(x => `<button class="chip" aria-pressed="${x === F.len}" data-v="${x}">${x}</button>`).join('');
 $('[data-g=tex]').innerHTML = KEYS.map(k => `<button class="tex" aria-pressed="${k === F.tex}" data-v="${k}"><span><img src="${A(P[k].img)}" alt=""></span>${P[k].name}</button>`).join('');
@@ -184,9 +210,14 @@ document.addEventListener('click', e => { const b = e.target.closest('.acc-b'); 
 // a soft light follows the pointer over cards
 document.addEventListener('pointermove', e => { const el = e.target.closest && e.target.closest('.glow'); if (!el) return; const r = el.getBoundingClientRect(); el.style.setProperty('--mx', (e.clientX - r.left) + 'px'); el.style.setProperty('--my', (e.clientY - r.top) + 'px'); }, {passive:true});
 
-window.TI = {A, $, $$, P, KEYS, SH, TONE, PRICE, naira, url, imgOf, shadeName, dot, swBtn, stars, STAR, heartSvg, shadeCard, isWished, addToCart, reveal, scrollHooks, show, hide, reduce, store, bindForm,
+window.TI = {A, $, $$, P, KEYS, SH, TONE, PRICE, CFG, soldOut, naira, url, imgOf, shadeName, dot, swBtn, stars, STAR, heartSvg, shadeCard, isWished, addToCart, reveal, scrollHooks, show, hide, reduce, store, bindForm,
   get cart() { return cart; }, clearCart() { cart = []; store.set('tiCart', cart); renderCart(); }, get lenis() { return lenis; }};
 renderCart();
+const naira0 = n => '₦' + n.toLocaleString('en-GB');
+const applyCfg = c => { if (!c) return; Object.assign(CFG, c);
+  for (const k of KEYS) { const v = Object.values(CFG.prices[k] || {}); if (!v.length) continue; const lo = Math.min(...v); P[k].from = lo; P[k].price = (v.length > 1 ? 'From ' : '') + naira0(lo); }
+  renderCart(); document.dispatchEvent(new CustomEvent('ti:config')); };
+fetch('/api/config').then(r => r.ok ? r.json() : null).then(applyCfg).catch(() => {});
 document.addEventListener('DOMContentLoaded', () => reveal());
 if (document.readyState !== 'loading') setTimeout(() => reveal(), 0);
 requestAnimationFrame(() => document.body.classList.add('ready'));

@@ -8,13 +8,14 @@ const hps = $$('.hp');
 scrollHooks.push(y => { if (reduce || innerWidth < 1000 || y > innerHeight * 1.4) return; hps.forEach((h, i) => { h.firstElementChild.style.translate = `0 ${Math.min(y * [0.07, 0.04, 0.07][i], 60)}px`; }); });
 
 // collection: one card per texture; a shade swaps the photograph
-$('#collection').innerHTML = KEYS.map(k => { const p = P[k]; return `<article class="pc glow" data-k="${k}">
+const drawCol = () => { $('#collection').innerHTML = KEYS.map(k => { const p = P[k]; return `<article class="pc glow" data-k="${k}">
   <div class="ph"><a href="${url(k)}" tabindex="-1" aria-hidden="true"><img class="prod" src="${A(p.imgs[0])}" alt="" loading="lazy"></a>
     <button class="heart" aria-pressed="${TI.isWished(k, p.shades[0])}" aria-label="Save ${p.name} to wishlist" data-wish="${k}|${p.shades[0]}">${heartSvg}</button>
     <div class="quick"><span>Add to cart</span>${p.lens.map(l => `<button data-add="${k}|${p.shades[0]}|${l}">${l}</button>`).join('')}</div></div>
   <div class="pc-h"><h3 class="serif"><a href="${url(k)}">${p.name}</a></h3><span>${p.price}</span></div>
   <p class="pc-l">${p.line}, ${p.len}</p>
-  <div class="pc-sw"><div role="radiogroup" aria-label="${p.name} shade">${p.shades.map((s, i) => swBtn(s, i, i === 0)).join('')}</div><span class="pc-n" aria-live="polite">${shadeName(p.shades[0])}</span></div></article>`; }).join('');
+  <div class="pc-sw"><div role="radiogroup" aria-label="${p.name} shade">${p.shades.map((s, i) => swBtn(s, i, i === 0)).join('')}</div><span class="pc-n" aria-live="polite">${shadeName(p.shades[0])}</span></div></article>`; }).join(''); };
+drawCol(); document.addEventListener('ti:config', drawCol);
 $('#collection').addEventListener('click', e => { const b = e.target.closest('.sw'); if (!b) return; const c = b.closest('.pc'), k = c.dataset.k, p = P[k], i = +b.dataset.i, s = p.shades[i];
   $$('.sw', c).forEach(x => x.setAttribute('aria-checked', x === b)); $('.pc-n', c).textContent = shadeName(s);
   const img = $('img.prod', c); img.style.opacity = 0; img.style.scale = '.96'; setTimeout(() => { img.onload = () => { img.style.opacity = 1; img.style.scale = '1'; }; img.src = A(p.imgs[i]); }, 180);
@@ -22,7 +23,7 @@ $('#collection').addEventListener('click', e => { const b = e.target.closest('.s
   const h = $('[data-wish]', c); h.dataset.wish = `${k}|${s}`; h.setAttribute('aria-pressed', TI.isWished(k, s)); $$('[data-add]', c).forEach(x => { const l = x.dataset.add.split('|')[2]; x.dataset.add = `${k}|${s}|${l}`; }); });
 
 // community: films and stills from different installs, captioned by style, each with the hair used
-const TILES = [['f','amara','Boho knotless','amara',1,'24″'],['s','g/amara-cam.jpg','Half-up with curly ends','amara',0,'24″'],['f','moriah','Cornrow updo with curls','moriah',0,'26″'],['s','g/girl3-5.jpg','Floor-length knotless','noa',3,'28″'],['f','noa','Waist-length knotless','noa',3,'28″']];
+const TILES = [['f','amara','Short boho braids','amara',1,'24″'],['s','g/amara-cam.jpg','Layered French curl braids','amara',0,'24″'],['f','moriah','Patewo','moriah',0,'26″'],['f','floor','Bone straight knotless braids','noa',3,'28″'],['f','noa','Bone straight knotless braids','noa',3,'28″']];
 const cap = (n, k, i, l) => `<div class="film-cap"><b>${n}</b><button class="add" data-add="${k}|${P[k].shades[i]}|${l}">Add to cart<svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button></div>`;
 const films = $('#films');
 films.innerHTML = TILES.map(([t, src, n, k, i, l]) => t === 'f' ? `<div class="film"><div class="ph" tabindex="0" role="button" aria-label="Play film: ${n}">
@@ -40,8 +41,19 @@ const fBar = $('#filmsBar'); const fSync = () => { const m = films.scrollWidth -
 films.addEventListener('scroll', fSync, {passive:true}); addEventListener('resize', fSync); fSync();
 $$('.films-nav .arr').forEach(b => b.addEventListener('click', () => films.scrollBy({left:+b.dataset.dir * ($('.film, .still', films).offsetWidth + 20), behavior:'smooth'})));
 
-// reviews: the words, a first name and a place (placeholders for TIARAE to replace)
-const REV = [['My braider asked where I got it. No tangling at all, and the curls held for six weeks.','Ada','Lekki'],['Exactly the shade in the photos, which is the first time that has happened to me online.','Tolu','Yaba'],['Light on my head, and it still looked fresh at week five.','Chioma','Ikeja'],['It arrived the next morning, just in time for my appointment.','Bisi','Surulere'],['So easy to work with that my braider finished an hour early.','Ngozi','Ajah'],['I have reordered three times and the quality is the same every time.','Funmi','Gbagada']];
-const rc = (r, hide) => `<figure class="rc glow"${hide ? ' aria-hidden="true"' : ''}>${stars()}<blockquote>${r[0]}</blockquote><figcaption><b class="serif">${r[1]}</b><span>${r[2]}</span></figcaption></figure>`;
-$('#ticker').innerHTML = REV.map(r => rc(r)).join('') + REV.map(r => rc(r, 1)).join('');
+// reviews: the words, a first name, a place and the stars; the admin panel replaces this list when the site is connected
+const REV = [['Yes, I have received the order! Everything arrived safely, and the attachment looks good. Thank you so much for the excellent service and smooth delivery. I really appreciate your help! 😊','Loveth','Ajah',5],
+  ['My braider asked where I got it. No tangling at all, and the curls held for six weeks.','Ada','Lekki',5],
+  ['Heyy! Just wanted to let you know that I’ve received my order; I’m soo happy with the hair!','Emily','United Kingdom',5],
+  ['Exactly the shade in the photos, which is the first time that has happened to me online.','Tolu','Yaba',5],
+  ['Thank you so much, love the quality and the color combination ❤️❤️❤️','Mosope','Ajah',5],
+  ['I have reordered three times and the quality is the same every time.','Funmi','Gbagada',5],
+  ['Such beautiful bundles, gorgeous colour and great quality! My hairstylist mentioned these were the best french curl bundles she’d worked with and even had to place an order for herself; I’ll definitely be repurchasing! ❤️','Moyin','United Kingdom',5]];
+const rc = (r, hide) => `<figure class="rc glow"${hide ? ' aria-hidden="true"' : ''}>${stars(`${r[3] || 5} out of 5`, r[3] || 5)}<blockquote>${r[0]}</blockquote><figcaption><b class="serif">${r[1]}</b><span>${r[2]}</span></figcaption></figure>`;
+const drawReviews = list => { $('#ticker').innerHTML = list.map(r => rc(r)).join('') + list.map(r => rc(r, 1)).join(''); };
+drawReviews(REV);
+// live reviews and the headline figure from the admin panel, when the site is connected
+fetch('/api/reviews').then(r => r.ok ? r.json() : null).then(d => { if (!d || !d.reviews || !d.reviews.length) return;
+  drawReviews(d.reviews.map(x => [x.body, x.name, x.place, x.stars]));
+  if (d.summary) $('#revSum').textContent = `${d.summary.rating} out of 5 from ${d.summary.count} reviews`; }).catch(() => {});
 })();

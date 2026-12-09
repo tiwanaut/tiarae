@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    { "source": "/api/:route((?!main$).*)", "destination": "/api/main?route=:route" }
+  ],
+  "headers": [
+    { "source": "/admin.html", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }] }
+  ]
+}

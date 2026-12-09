@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reset your password | TIARAE Hair</title>
+<meta name="description" content="Choose a new password for your TIARAE account.">
+<meta name="theme-color" content="#FFFFFF">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="TIARAE Hair">
+<meta property="og:title" content="Reset your password | TIARAE Hair">
+<meta property="og:description" content="Choose a new password for your TIARAE account.">
+<meta property="og:url" content="https://tiarae.vercel.app/reset.html">
+<meta property="og:image" content="https://tiarae.vercel.app/assets/og-wordmark.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="TIARAE Hair">
+<meta property="og:locale" content="en_NG">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Reset your password | TIARAE Hair">
+<meta name="twitter:description" content="Choose a new password for your TIARAE account.">
+<meta name="twitter:image" content="https://tiarae.vercel.app/assets/og-wordmark.jpg">
+<link rel="apple-touch-icon" href="assets/touch-icon.png">
+<link rel="icon" href="assets/monogram-cocoa.png">
+<link rel="preload" href="assets/fonts/cormorant-300.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="assets/fonts/poppins-300.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+</head>
+<body data-page="reset">
+
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="bar"><span>Free delivery in Lagos on orders over ₦100,000</span><span class="hide-s">Delivery in Lagos and Ibadan</span></div>
+
+<header class="hdr" id="hdr">
+  <div class="hdr-top wrap">
+    <div class="hdr-l"><button class="icon" data-open="search" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg></button></div>
+    <a href="index.html" class="logo" aria-label="TIARAE Hair home"><img src="assets/wordmark-cocoa.png" alt="TIARAE"></a>
+    <div class="hdr-r">
+      <button class="icon hide-s" data-open="account" aria-label="Account"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.4-3.6 4.2-5.4 7.5-5.4s6.1 1.8 7.5 5.4"/></svg></button>
+      <button class="icon" data-open="cart" data-tab="wish" aria-label="Wishlist"><svg viewBox="0 0 24 24"><path d="M12 19.5s-7-4.4-7-9.6A4 4 0 0 1 12 7.7a4 4 0 0 1 7 2.2c0 5.2-7 9.6-7 9.6z"/></svg><i class="count" id="wishCount" hidden>0</i></button>
+      <button class="icon" data-open="cart" data-tab="cart" aria-label="Cart"><svg viewBox="0 0 24 24"><path d="M3.5 4.5h2.2l2.1 10.2h10.4l1.8-7.2H7"/><circle cx="9.5" cy="19" r="1.3"/><circle cx="17" cy="19" r="1.3"/></svg><i class="count" id="cartCount" hidden>0</i></button>
+    </div>
+  </div>
+  <nav class="nav" aria-label="Main">
+    <a href="index.html" data-p="index">Home</a><a href="shop.html" data-p="shop">Shop</a><a href="about.html" data-p="about">About</a><a href="guide.html" data-p="guide">Hair Guide</a><a href="care.html" data-p="care">Customer Care</a>
+  </nav>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden>
+    <div class="toast-img"><img id="toastImg" alt=""></div>
+    <div><div class="toast-t"><svg viewBox="0 0 24 24"><path d="M5.5 12.5l4 4 9-9"/></svg><span id="toastT">Saved to your wishlist</span></div><div class="toast-s" id="toastS"></div><button class="lk" data-open="cart" data-tab="wish" id="toastL">View wishlist</button></div>
+  </div>
+</header>
+
+<main id="main">
+<section class="page-h c">
+  <h1 class="serif d1">Choose a new password</h1>
+  <p class="sub">Use at least 8 characters.</p>
+</section>
+<section class="wrap reset-w">
+  <form class="acct-f" id="resetF" novalidate>
+    <label class="fld"><span>New password</span><input class="input" type="password" name="password" autocomplete="new-password" minlength="8" required></label>
+    <button class="btn w" type="submit">Save password</button>
+    <p class="fine c" id="resetMsg"></p>
+  </form>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div class="foot-brand"><img src="assets/wordmark-cocoa.png" alt="TIARAE"><p>Premium synthetic braiding hair, delivered in Lagos and Ibadan.</p>
+      <div class="social">
+        <a href="https://www.instagram.com/tiaraehairco/" target="_blank" rel="noopener" aria-label="TIARAE on Instagram"><svg viewBox="0 0 24 24" class="fill"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg></a>
+      </div>
+    </div>
+    <div class="foot-cols">
+      <div><h3>Shop</h3><a href="shop.html">Shop all</a><a href="product.html?k=amara">Amara Curls</a><a href="product.html?k=noa">Noa Straight</a><a href="product.html?k=moriah">Moriah Wave</a></div>
+      <div><h3>Help</h3><a href="care.html">Customer care</a><a href="care.html#faqs">FAQs</a><a href="care.html#delivery">Delivery</a><a href="care.html#returns">Returns</a></div>
+      <div><h3>TIARAE</h3><a href="about.html">About</a><a href="guide.html">Hair guide</a><a href="https://www.instagram.com/tiaraehairco/" target="_blank" rel="noopener">Instagram</a><button data-open="account">My account</button></div>
+    </div>
+  </div>
+  <div class="wrap foot-b">
+    <span class="copy">© 2026 TIARAE Hair</span>
+    <div class="pay" aria-label="Payment methods">
+      <span class="pb"><img src="assets/pay/visa.svg" alt="Visa"></span>
+      <span class="pb"><img src="assets/pay/mastercard.svg" alt="Mastercard"></span>
+      <span class="pb verve" aria-label="Verve">Verve</span>
+      <span class="pay-note">Secure checkout with Paystack</span>
+    </div>
+    <span class="legal"><a href="care.html#privacy">Privacy</a><a href="care.html#terms">Terms</a></span>
+  </div>
+</footer>
+
+<!-- MODALS -->
+<div class="scrim" id="scrim" hidden></div>
+
+<div class="modal" id="m-news" role="dialog" aria-modal="true" aria-labelledby="newsT" hidden>
+  <button class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="c">
+    <h2 class="serif d2" id="newsT">10% off your first order</h2>
+    <p class="sub">Sign up for restocks and offers.</p>
+    <form class="pop-form" data-form="pop" novalidate><label class="vh" for="popEmail">Email address</label><input class="input" id="popEmail" name="email" type="email" placeholder="Email address" autocomplete="email" required><button class="btn w" type="submit">Sign up</button></form>
+    <p class="fine" data-msg></p>
+    <button class="lk muted" data-close>No thanks, I'll miss out</button>
+  </div>
+</div>
+
+<div class="modal notice" id="m-moriah" role="dialog" aria-modal="true" aria-labelledby="moriahT" hidden>
+  <button class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="c">
+    <h2 class="serif d3" id="moriahT">Before you order Moriah Wave</h2>
+    <p>Please note that this hair is synthetic and requires careful handling and maintenance, including during installation, to keep it looking good and minimise tangling.</p>
+    <p>As a brand, we value transparency and want every girl to have the best possible TIARAE experience. We just wanted to make sure you’re aware of these details before placing your order.</p>
+    <button class="btn w" id="moriahOk">Add to basket</button>
+    <button class="lk muted" data-close>Cancel</button>
+  </div>
+</div>
+
+<div class="modal wide" id="m-finder" role="dialog" aria-modal="true" aria-labelledby="finderT" hidden>
+  <button class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="step" id="fs1">
+    <h2 class="serif d3" id="finderT">How many bundles do I need?</h2>
+    <p class="sub">Fill in the details below to see how many bundles you need.</p>
+    <fieldset><legend>Style</legend><div class="chips" data-g="style"></div></fieldset>
+    <fieldset><legend>Length</legend><div class="chips" data-g="len"></div></fieldset>
+    <fieldset><legend>Texture</legend><div class="texs" data-g="tex"></div></fieldset>
+    <button class="btn w" id="fGo">Submit</button>
+  </div>
+  <div class="step" id="fs2" hidden>
+    <button class="back" id="fBack"><svg viewBox="0 0 24 24"><path d="M14 7l-5 5 5 5"/></svg>Back</button>
+    <div class="res">
+      <div class="res-img"><img id="rImg" alt=""></div>
+      <div><div class="muted" id="rFor"></div><div class="serif big" id="rN"></div><div id="rLine"></div><div class="sws sm-sw" id="rSw"></div></div>
+    </div>
+    <button class="btn w" id="rAdd">Add to cart</button>
+    <div class="res-mail"><form data-form="list" novalidate><label for="listEmail">Sign up for 10% off your first order</label><div class="row g8"><input class="input" id="listEmail" name="email" type="email" placeholder="Email address" autocomplete="email" required><button class="btn o" type="submit">Send</button></div></form><p class="fine" data-msg></p></div>
+  </div>
+</div>
+
+
+<div class="modal acct" id="m-account" role="dialog" aria-modal="true" aria-labelledby="acctT" hidden>
+  <button class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="c acct-h"><img src="assets/monogram-cocoa.png" alt="" class="acct-mono"><h2 class="serif d3" id="acctT" data-t-in="Welcome back" data-t-up="Create an account">Welcome back</h2><p class="sub" id="acctS">Sign in to see your orders and wishlist.</p></div>
+  <div class="seg" role="tablist"><button role="tab" aria-selected="true" data-acct="in">Sign in</button><button role="tab" aria-selected="false" data-acct="up">Register</button></div>
+  <form class="acct-f" data-form="signin" novalidate>
+    <label class="fld"><span>Email address</span><input class="input" type="email" name="email" autocomplete="email" required></label>
+    <label class="fld"><span class="row jb">Password<a class="lk sm" href="#" id="acctForgot">Forgot password?</a></span><span class="pw"><input class="input" type="password" name="password" autocomplete="current-password" required><button type="button" class="eye" aria-label="Show password"><svg viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>
+    <button class="btn w" type="submit">Sign in</button>
+  </form>
+  <form class="acct-f" data-form="register" novalidate hidden>
+    <div class="fld2"><label class="fld"><span>First name</span><input class="input" name="first" autocomplete="given-name"></label><label class="fld"><span>Last name</span><input class="input" name="last" autocomplete="family-name"></label></div>
+    <label class="fld"><span>Email address</span><input class="input" type="email" name="email" autocomplete="email" required></label>
+    <label class="fld"><span class="row jb">Password<small>At least 8 characters</small></span><span class="pw"><input class="input" type="password" name="password" autocomplete="new-password" minlength="8" required><button type="button" class="eye" aria-label="Show password"><svg viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>
+    <label class="check"><input type="checkbox" name="news" checked><span></span>Send me restocks and offers</label>
+    <button class="btn w" type="submit">Create account</button>
+  </form>
+  <form class="acct-f" data-form="forgot" novalidate hidden>
+    <label class="fld"><span>Email address</span><input class="input" type="email" name="email" autocomplete="email" required></label>
+    <button class="btn w" type="submit">Send reset link</button>
+  </form>
+  <p class="fine c" data-msg></p>
+  <div id="acctMe" hidden></div>
+  <div class="or"><span>or</span></div>
+  <a class="btn o w" href="checkout.html">Continue as a guest</a>
+  <p class="fine c">By continuing you agree to our <a href="care.html#terms">Terms</a> and <a href="care.html#privacy">Privacy policy</a>.</p>
+</div>
+
+<aside class="drawer" id="m-cart" role="dialog" aria-modal="true" aria-label="Cart and wishlist" hidden>
+  <div class="dr-h"><div class="dr-tabs" role="tablist"><button role="tab" data-tab="cart" aria-selected="true">Cart <i id="dcN">0</i></button><button role="tab" data-tab="wish" aria-selected="false">Wishlist <i id="dwN">0</i></button></div><button class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="dr-b" id="drCart"></div>
+  <div class="dr-b" id="drWish" hidden></div>
+  <div class="dr-f" id="drFoot"></div>
+</aside>
+
+<div class="search" id="m-search" role="dialog" aria-modal="true" aria-label="Search" hidden>
+  <div class="wrap">
+    <div class="s-line"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg><input id="q" type="search" placeholder="Search for a texture or a colour, such as brown" autocomplete="off"><button class="lk muted" data-close>Close</button></div>
+    <div class="s-body"><div class="s-side"><div class="muted" id="sHead">Popular</div><div id="sList"></div></div><div class="s-res" id="sRes"></div></div>
+  </div>
+</div>
+
+<script src="site.js"></script><script src="js/reset.js"></script>
+</body>
+</html>

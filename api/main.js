@@ -1,0 +1,179 @@
+// One function serves every /api route (vercel.json rewrites /api/<route> here), which keeps the site
+// inside Vercel's function limit on the Hobby plan.
+const L = require('../server/lib');
+const E = require('../server/emails');
+const {sql, send, fail, clean, isEmail} = L;
+
+const STATUSES = ['Awaiting payment', 'Paid', 'Processing', 'Out for delivery', 'Delivered', 'Cancelled'];
+const orderNumber = id => 'TH-' + (10000 + id);
+const publicOrder = o => ({number: o.number, reference: o.reference, email: o.email, name: o.name, address: o.address, area: o.area, city: o.city, to: o.deliver_to,
+  items: o.items, subtotal: o.subtotal, discount: o.discount, delivery: o.delivery, total: o.total, status: o.status, paid_at: o.paid_at, created_at: o.created_at});
+const unsubscribeUrl = email => `${L.site()}/api/unsubscribe?e=${encodeURIComponent(email)}&t=${L.sign('unsub:' + email.toLowerCase())}`;
+
+// add to the newsletter list; send the confirmation only to new subscribers
+const subscribe = async (email, source, first) => {
+  const [row] = await sql()`insert into subscribers (email, source) values (${email}, ${source}) on conflict (email) do update set unsubscribed_at = null where subscribers.unsubscribed_at is not null returning (xmax = 0) as fresh, email`;
+  if (row) { const m = E.newsletter(first, unsubscribeUrl(email)); await L.mail(email, m.subject, m.html); }
+  return !!row;
+};
+
+// marks an order paid once Paystack confirms the exact amount; sends the confirmation email once
+const settle = async reference => {
+  const [o] = await sql()`select * from orders where reference = ${reference}`;
+  if (!o) throw fail(404, 'Order not found.');
+  if (o.status === 'Awaiting payment') {
+    const t = await L.paystack('/transaction/verify/' + encodeURIComponent(reference));
+    if (t.status !== 'success' || t.amount !== o.total * 100 || t.currency !== 'NGN') throw fail(402, 'Payment has not been confirmed.');
+    const [u] = await sql()`update orders set status = 'Paid', paid_at = now() where id = ${o.id} and status = 'Awaiting payment' returning *`;
+    if (u) { const m = E.orderConfirmed(u); await L.mail(u.email, m.subject, m.html); return u; }
+    return (await sql()`select * from orders where id = ${o.id}`)[0];
+  }
+  return o;
+};
+
+const routes = {
+  // ---------- storefront ----------
+  'GET config': async () => { const s = await L.getSettings(); return {prices: s.prices, free: s.free, fees: s.fees, soldOut: s.soldOut, publicKey: process.env.PAYSTACK_PUBLIC_KEY || ''}; },
+
+  'GET reviews': async () => { const s = await L.getSettings();
+    const reviews = await sql()`select body, name, place, stars from reviews where visible order by sort, id`;
+    return {reviews, summary: s.reviewSummary}; },
+
+  'GET discount': async req => { const s = await L.getSettings(); const pct = s.discounts[clean(req.query.code, 40).toUpperCase()];
+    if (!pct) throw fail(404, 'That code is not valid.'); return {percent: pct}; },
+
+  'POST subscribe': async (req, res, body) => { const email = clean(body.email, 200).toLowerCase(); if (!isEmail(email)) throw fail(400, 'Please enter a valid email address.');
+    await subscribe(email, clean(body.source, 30) || 'site'); const s = await L.getSettings(); return {ok: true, code: s.welcomeCode || undefined}; },
+
+  'GET unsubscribe': async (req, res) => { const email = clean(req.query.e, 200).toLowerCase();
+    if (req.query.t !== L.sign('unsub:' + email)) throw fail(400, 'This link is not valid.');
+    await sql()`update subscribers set unsubscribed_at = now() where email = ${email}`; await sql()`update customers set newsletter = false where email = ${email}`;
+    res.statusCode = 200; res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.end('<!DOCTYPE html><meta name="viewport" content="width=device-width"><title>Unsubscribed</title><body style="font-family:Helvetica,Arial,sans-serif;text-align:center;padding:80px 24px;color:#2b211c"><h1 style="font-family:Georgia,serif;font-weight:400">You have been unsubscribed</h1><p>You will no longer receive restock alerts and offers from TIARAEHAIR.</p><p><a href="/" style="color:#5a3e2e">Back to the shop</a></p>');
+    return null; },
+
+  // ---------- customer accounts ----------
+  'POST register': async (req, res, body) => {
+    const email = clean(body.email, 200).toLowerCase(), first = clean(body.first, 60), last = clean(body.last, 60), pw = String(body.password || '');
+    if (!isEmail(email)) throw fail(400, 'Please enter a valid email address.');
+    if (pw.length < 8) throw fail(400, 'Please use at least 8 characters for your password.');
+    const [u] = await sql()`insert into customers (email, first, last, pass_hash, newsletter) values (${email}, ${first}, ${last}, ${await L.hash(pw)}, ${!!body.news}) on conflict (email) do nothing returning id, email, first`;
+    if (!u) throw fail(409, 'An account with this email already exists. Please sign in.');
+    const w = E.welcome(first); await L.mail(email, w.subject, w.html);
+    if (body.news) await subscribe(email, 'register', first);
+    L.setCookie(res, 'ti_s', L.token({uid: u.id}, 30), 30);
+    return {user: {first: u.first, email: u.email}}; },
+
+  'POST login': async (req, res, body) => { const email = clean(body.email, 200).toLowerCase();
+    const [u] = await sql()`select id, email, first, pass_hash from customers where email = ${email}`;
+    if (!u || !(await L.check(String(body.password || ''), u.pass_hash))) throw fail(401, 'The email or password is not right.');
+    L.setCookie(res, 'ti_s', L.token({uid: u.id}, 30), 30); return {user: {first: u.first, email: u.email}}; },
+
+  'POST logout': async (req, res) => { L.setCookie(res, 'ti_s', '', 0); return {ok: true}; },
+
+  'GET me': async req => { const s = L.customer(req); if (!s) return {user: null};
+    const [u] = await sql()`select id, email, first from customers where id = ${s.uid}`; if (!u) return {user: null};
+    const orders = req.query.orders ? await sql()`select number, total, status, created_at from orders where (customer_id = ${u.id} or lower(email) = ${u.email}) and status <> 'Awaiting payment' order by created_at desc limit 20` : undefined;
+    return {user: {first: u.first, email: u.email}, orders}; },
+
+  'POST forgot': async (req, res, body) => { const email = clean(body.email, 200).toLowerCase();
+    const [u] = await sql()`select id, first from customers where email = ${email}`;
+    if (u) { const raw = L.crypto.randomBytes(24).toString('base64url'), h = L.crypto.createHash('sha256').update(raw).digest('hex');
+      await sql()`insert into resets (token_hash, customer_id, expires_at) values (${h}, ${u.id}, now() + interval '1 hour')`;
+      const m = E.reset(u.first, `${L.site()}/reset.html?t=${raw}`); await L.mail(email, m.subject, m.html); }
+    return {ok: true}; },
+
+  'POST reset': async (req, res, body) => { const pw = String(body.password || ''); if (pw.length < 8) throw fail(400, 'Please use at least 8 characters for your password.');
+    const h = L.crypto.createHash('sha256').update(String(body.token || '')).digest('hex');
+    const [r] = await sql()`update resets set used = true where token_hash = ${h} and not used and expires_at > now() returning customer_id`;
+    if (!r) throw fail(400, 'This reset link has expired. Please request a new one.');
+    await sql()`update customers set pass_hash = ${await L.hash(pw)} where id = ${r.customer_id}`; return {ok: true}; },
+
+  // ---------- checkout with Paystack ----------
+  'POST checkout': async (req, res, body) => {
+    const s = await L.getSettings();
+    const city = body.city === 'ibadan' ? 'ibadan' : body.city === 'lagos' ? 'lagos' : null; if (!city) throw fail(400, 'We deliver to Lagos and Ibadan only for now.');
+    const email = clean(body.email, 200).toLowerCase(); if (!isEmail(email)) throw fail(400, 'Please enter a valid email address.');
+    const f = {phone: clean(body.phone, 30), name: clean(body.name, 120), address: clean(body.address, 300), area: clean(body.area, 120)};
+    if (Object.values(f).some(v => !v)) throw fail(400, 'Please complete the delivery details.');
+    const items = (Array.isArray(body.items) ? body.items : []).slice(0, 30).map(x => {
+      const c = L.CATALOGUE[x.k], q = Math.floor(+x.q), price = c && (s.prices[x.k] || {})[x.l];
+      if (!c || !c.shades.includes(x.s) || !c.lens.includes(x.l) || !(q >= 1 && q <= 50) || !price) throw fail(400, 'Something in your cart is no longer available. Please check your cart.');
+      if (s.soldOut.includes(`${x.k}|${x.s}`)) throw fail(409, `${c.name} in ${x.s} has just sold out. Please remove it from your cart.`);
+      return {k: x.k, name: c.name, s: x.s, l: x.l, q, price}; });
+    if (!items.length) throw fail(400, 'Your cart is empty.');
+    const subtotal = items.reduce((n, x) => n + x.price * x.q, 0);
+    const code = clean(body.code, 40).toUpperCase(), pct = code && s.discounts[code] || 0, discount = Math.round(subtotal * pct / 100);
+    const delivery = city === 'lagos' && subtotal >= s.free ? 0 : s.fees[city];
+    const total = subtotal - discount + delivery, reference = 'TH' + Date.now().toString(36) + L.crypto.randomBytes(3).toString('hex');
+    const who = L.customer(req);
+    const [o] = await sql()`insert into orders (reference, email, phone, name, address, area, city, deliver_to, items, subtotal, discount, code, delivery, total, customer_id)
+      values (${reference}, ${email}, ${f.phone}, ${f.name}, ${f.address}, ${f.area}, ${city}, ${body.to === 'braider' ? 'braider' : 'me'}, ${sql().json(items)}, ${subtotal}, ${discount}, ${pct ? code : null}, ${delivery}, ${total}, ${who ? who.uid : null}) returning id`;
+    const number = orderNumber(o.id); await sql()`update orders set number = ${number} where id = ${o.id}`;
+    const t = await L.paystack('/transaction/initialize', {email, amount: total * 100, currency: 'NGN', reference, callback_url: `${L.site()}/checkout.html`,
+      metadata: {order: number, custom_fields: [{display_name: 'Order', variable_name: 'order', value: number}, {display_name: 'Phone', variable_name: 'phone', value: f.phone}]}});
+    return {access_code: t.access_code, reference, number}; },
+
+  'GET verify': async req => publicOrder(await settle(clean(req.query.reference, 80))),
+
+  'POST paystack-webhook': async (req, res, body, raw) => {
+    const sig = L.crypto.createHmac('sha512', process.env.PAYSTACK_SECRET_KEY || '').update(raw).digest('hex');
+    if (!process.env.PAYSTACK_SECRET_KEY || sig !== req.headers['x-paystack-signature']) throw fail(401, 'Bad signature.');
+    if (body.event === 'charge.success' && body.data && body.data.reference) await settle(body.data.reference).catch(e => console.error('webhook settle', e.message));
+    return {ok: true}; },
+
+  // ---------- admin panel ----------
+  'POST admin/login': async (req, res, body) => {
+    const want = process.env.ADMIN_PASSWORD; if (!want) throw fail(503, 'ADMIN_PASSWORD is not set.');
+    const a = Buffer.from(String(body.password || '')), b = Buffer.from(want);
+    if (a.length !== b.length || !L.crypto.timingSafeEqual(a, b)) { await new Promise(r => setTimeout(r, 800)); throw fail(401, 'That password is not right.'); }
+    L.setCookie(res, 'ti_a', L.token({admin: true}, 0.5), 0.5); return {ok: true}; },
+  'POST admin/logout': async (req, res) => { L.setCookie(res, 'ti_a', '', 0); return {ok: true}; },
+
+  'GET admin/summary': async () => { const [t] = await sql()`select
+      count(*) filter (where status not in ('Awaiting payment','Cancelled')) as orders,
+      coalesce(sum(total) filter (where status not in ('Awaiting payment','Cancelled')), 0) as revenue,
+      count(*) filter (where status in ('Paid','Processing')) as to_send,
+      count(*) filter (where status = 'Out for delivery') as on_the_way from orders where created_at > now() - interval '30 days'`;
+    const [c] = await sql()`select (select count(*) from customers) as customers, (select count(*) from subscribers where unsubscribed_at is null) as subscribers`;
+    return {...t, ...c}; },
+
+  'GET admin/orders': async req => { const st = clean(req.query.status, 30), q = '%' + clean(req.query.q, 80).toLowerCase() + '%';
+    return {orders: await sql()`select * from orders where (${st} = '' or status = ${st}) and (lower(email) like ${q} or lower(name) like ${q} or lower(coalesce(number,'')) like ${q} or phone like ${q}) order by created_at desc limit 200`, statuses: STATUSES}; },
+  'POST admin/order-status': async (req, res, body) => { if (!STATUSES.includes(body.status)) throw fail(400, 'Unknown status.');
+    const [o] = await sql()`update orders set status = ${body.status}, notes = coalesce(${body.notes == null ? null : clean(body.notes, 1000)}, notes) where number = ${clean(body.number, 20)} returning number, status`;
+    if (!o) throw fail(404, 'Order not found.'); return o; },
+
+  'GET admin/customers': async () => ({customers: await sql()`select c.email, c.first, c.last, c.newsletter, c.created_at, count(o.id) filter (where o.status not in ('Awaiting payment','Cancelled')) as orders,
+      coalesce(sum(o.total) filter (where o.status not in ('Awaiting payment','Cancelled')), 0) as spent from customers c left join orders o on o.customer_id = c.id group by c.id order by c.created_at desc limit 1000`}),
+  'GET admin/subscribers': async () => ({subscribers: await sql()`select email, source, created_at, unsubscribed_at from subscribers order by created_at desc limit 5000`}),
+
+  'GET admin/reviews': async () => ({reviews: await sql()`select * from reviews order by sort, id`}),
+  'POST admin/review': async (req, res, body) => { const r = {body: clean(body.body, 1000), name: clean(body.name, 60), place: clean(body.place, 60), stars: Math.min(5, Math.max(1, Math.round(+body.stars || 5))), visible: body.visible !== false, sort: Math.round(+body.sort || 0)};
+    if (!r.body || !r.name) throw fail(400, 'A review needs its words and a first name.');
+    if (body.id) await sql()`update reviews set ${sql()(r)} where id = ${+body.id}`; else await sql()`insert into reviews ${sql()(r)}`; return {ok: true}; },
+  'POST admin/review-delete': async (req, res, body) => { await sql()`delete from reviews where id = ${+body.id}`; return {ok: true}; },
+
+  'GET admin/settings': async () => ({settings: await L.getSettings(), catalogue: L.CATALOGUE}),
+  'POST admin/settings': async (req, res, body) => { const allowed = ['prices', 'free', 'fees', 'soldOut', 'discounts', 'welcomeCode', 'reviewSummary'];
+    for (const k of allowed) if (k in body) await L.setSetting(k, body[k]); return {ok: true}; },
+};
+
+module.exports = async (req, res) => {
+  try {
+    const url = new URL(req.url, 'http://x');
+    const route = (req.query && req.query.route) || url.pathname.replace(/^\/api\//, '');
+    req.query = Object.fromEntries(url.searchParams);
+    const key = `${req.method} ${String(route).replace(/\/$/, '')}`, fn = routes[key];
+    if (!fn) return send(res, 404, {error: 'Not found.'});
+    if (key.includes(' admin/') && key !== 'POST admin/login' && !L.isAdmin(req)) return send(res, 401, {error: 'Please sign in to the admin panel.'});
+    const raw = req.method === 'POST' ? await L.rawBody(req) : Buffer.alloc(0);
+    let body = {}; if (raw.length) { try { body = JSON.parse(raw.toString()); } catch (e) { return send(res, 400, {error: 'Bad request.'}); } }
+    const out = await fn(req, res, body, raw);
+    if (out !== null) send(res, 200, out);
+  } catch (e) {
+    if (!e.status) console.error(e);
+    send(res, e.status || 500, {error: e.status ? e.message : 'Something went wrong. Please try again.'});
+  }
+};
+module.exports.config = {api: {bodyParser: false}};

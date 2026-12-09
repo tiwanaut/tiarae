@@ -1,5 +1,5 @@
 (() => {
-const {A, $, $$, P, KEYS, PRICE, naira, shadeName, stars, heartSvg, isWished, addToCart, reveal} = TI;
+const {A, $, $$, P, KEYS, PRICE, soldOut, naira, shadeName, stars, heartSvg, isWished, addToCart, reveal} = TI;
 const qs = new URLSearchParams(location.search);
 const k = KEYS.includes(qs.get('k')) ? qs.get('k') : 'amara', p = P[k];
 let si = Math.min(+qs.get('s') || 0, p.shades.length - 1), li = p.lens.length - 1, qty = 4;
@@ -24,13 +24,13 @@ const info = () => { const price = PRICE(k, p.lens[li]); $('#pdpI').innerHTML = 
   <div class="lens" role="radiogroup" aria-label="Length">${p.lens.map((l, i) => `<button class="len" role="radio" aria-checked="${i === li}" data-l="${i}"><b>${l}</b><span>${naira(PRICE(k, l))}</span></button>`).join('')}</div>
   <div class="opt-h"><span>Quantity</span><small>Most full looks use four to six bundles. <button class="lk sm" data-open="finder">Work it out</button></small></div>
   <div class="buy"><div class="qty big" role="group" aria-label="Quantity"><button data-dq="-1" aria-label="One fewer">–</button><span id="pq">${qty}</span><button data-dq="1" aria-label="One more">+</button></div>
-    <button class="btn" id="pAdd">Add to cart<span class="sep"></span>${naira(price * qty)}</button>
+    ${soldOut(k, p.shades[si]) ? '<button class="btn" id="pAdd" disabled>Sold out</button>' : `<button class="btn" id="pAdd">Add to cart<span class="sep"></span>${naira(price * qty)}</button>`}
     <button class="heart sq" aria-pressed="${isWished(k, p.shades[si])}" aria-label="Save to wishlist" data-wish="${k}|${p.shades[si]}">${heartSvg}</button></div>
-  <div class="perks"><span>${ic('truck')}Next day in Lagos</span><span>${ic('lock')}Secure payment</span><span>${ic('ret')}Easy returns</span></div>
+  <div class="perks"><span>${ic('truck')}24 to 48 hours in Lagos</span><span>${ic('lock')}Secure payment</span></div>
   <div class="accs">
-    <div class="acc"><button class="acc-b" aria-expanded="false">Details</button><div class="acc-p"><div><ul><li>Texture: ${p.line.toLowerCase()}</li><li>Best for: ${p.best.toLowerCase()}</li><li>Length: ${p.len.replace(/″/g, ' inches')}</li><li>Pre-stretched and ready to braid</li></ul></div></div></div>
+    <div class="acc"><button class="acc-b" aria-expanded="false">Details</button><div class="acc-p"><div><ul><li>Texture: ${p.line.toLowerCase()}</li><li>Best for: ${p.best.toLowerCase()}</li><li>Length: ${p.len.replace(/″/g, ' inches')}</li></ul></div></div></div>
     <div class="acc"><button class="acc-b" aria-expanded="false">Hair care</button><div class="acc-p"><div><p>Mist lightly with water and apply oil sheen before braiding. Wrap your braids in satin at night. The full routine is in the <a class="lk" href="guide.html">hair guide</a>.</p></div></div></div>
-    <div class="acc"><button class="acc-b" aria-expanded="false">Delivery and returns</button><div class="acc-p"><div><p>Next-day delivery in Lagos, free on orders over ₦30,000. Nationwide in two to five working days. Unopened bundles can be returned within seven days. <a class="lk" href="care.html#returns">Read more</a></p></div></div></div>
+    <div class="acc"><button class="acc-b" aria-expanded="false">Delivery and returns</button><div class="acc-p"><div><p>Lagos orders arrive within 24 to 48 hours, and delivery in Lagos is free on orders over ₦100,000. Orders to Ibadan take 2 to 5 working days. Because hair is a hygiene-sensitive product, all sales are final. <a class="lk" href="care.html#returns">Read more</a></p></div></div></div>
   </div>`; };
 
 const render = () => { gallery(); info(); history.replaceState(null, '', `product.html?k=${k}${si ? '&s=' + si : ''}`); };
@@ -40,7 +40,7 @@ document.addEventListener('click', e => {
   const l = e.target.closest('[data-l]'); if (l) { li = +l.dataset.l; info(); return; }
   const d = e.target.closest('[data-dq]'); if (d) { qty = Math.max(1, Math.min(12, qty + +d.dataset.dq)); $('#pq').textContent = qty; $('#pAdd').innerHTML = `Add to cart<span class="sep"></span>${naira(PRICE(k, p.lens[li]) * qty)}`; return; }
   if (e.target.closest('#pAdd')) addToCart(k, p.shades[si], p.lens[li], qty); });
-render();
+render(); document.addEventListener('ti:config', info);
 
 // reviews for this texture (placeholders for TIARAE to replace)
 const R = {amara:[['The curls held for six weeks with no tangling at all.','Ada','Lekki'],['Exactly the shade in the photos, which never happens to me.','Tolu','Yaba'],['Light, soft and so easy for my braider to work with.','Ngozi','Ajah']],

@@ -1,41 +1,68 @@
 (() => {
-const {A, $, $$, P, PRICE, naira, shadeName, dot, imgOf, reveal} = TI;
-const STATES = ['Lagos','Abia','Abuja (FCT)','Adamawa','Akwa Ibom','Anambra','Bauchi','Bayelsa','Benue','Borno','Cross River','Delta','Ebonyi','Edo','Ekiti','Enugu','Gombe','Imo','Jigawa','Kaduna','Kano','Katsina','Kebbi','Kogi','Kwara','Nasarawa','Niger','Ogun','Ondo','Osun','Oyo','Plateau','Rivers','Sokoto','Taraba','Yobe','Zamfara'];
-$('#coState').innerHTML = STATES.map(s => `<option>${s}</option>`).join('');
-const st = {to:'me', ship:'lagos'};
+const {A, $, $$, P, PRICE, CFG, naira, shadeName, dot, imgOf, reveal} = TI;
+
+// delivery: Lagos and Ibadan only, for now
+const CITIES = [['lagos', 'Lagos', 'Lagos', 'Within 24 to 48 hours'], ['ibadan', 'Ibadan', 'Ibadan', '2 to 5 working days']];
+$('#coState').innerHTML = CITIES.map(([v, n]) => `<option value="${v}">${n}</option>`).join('');
+const st = {to:'me', ship:'lagos', code:'', pct:0};
 const sub = () => TI.cart.reduce((n, x) => n + PRICE(x.k, x.l) * x.q, 0);
-const fee = () => st.ship === 'lagos' ? (sub() >= 30000 ? 0 : 2500) : 4500;
-const ships = () => { const lagos = $('#coState').value === 'Lagos'; if (!lagos) st.ship = 'nation'; else if (st.ship === 'nation') st.ship = 'lagos';
-  $('#coShip').innerHTML = (lagos ? [['lagos', 'Lagos next day', 'Order before 2pm', sub() >= 30000 ? 'Free' : naira(2500)]] : [['nation', 'Nationwide', 'Two to five working days', naira(4500)]])
-    .map(([v, t, s, pr]) => `<label class="opt on"><span class="rd"></span><div><b>${t}</b><small>${s}</small></div><span>${pr}</span></label>`).join(''); };
+const off = () => Math.round(sub() * st.pct / 100);
+const fee = () => st.ship === 'lagos' && sub() >= CFG.free ? 0 : CFG.fees[st.ship];
+const ships = () => { st.ship = $('#coState').value; const c = CITIES.find(x => x[0] === st.ship);
+  $('#coShip').innerHTML = `<label class="opt on"><span class="rd"></span><div><b>${c[2]} delivery</b><small>${c[3]}</small></div><span>${fee() ? naira(fee()) : 'Free'}</span></label>`; };
 const summary = () => { const c = TI.cart;
   if (!c.length) { $('#co').classList.add('empty-co'); $('#coSum').innerHTML = ''; $('.co-f').innerHTML = `<div class="dr-empty"><h1 class="serif d2">Your cart is empty</h1><p class="muted">Add a few bundles and come back here to check out.</p><a class="btn" href="shop.html">Shop the collection</a></div>`; return; }
   $('#coSum').innerHTML = `<h2 class="lab">Order summary</h2>${c.map(x => `<div class="sl"><span class="sl-img"><img src="${A(imgOf(x.k, x.s))}" alt=""><i>${x.q}</i></span><div><b>${P[x.k].name}</b><small>${dot(x.s)}${shadeName(x.s)}, ${x.l.replace('″', ' inches')}</small></div><span>${naira(PRICE(x.k, x.l) * x.q)}</span></div>`).join('')}
-    <div class="code"><input class="input" placeholder="Discount code" aria-label="Discount code"><button class="btn o" type="button">Apply</button></div>
-    <div class="row jb"><span>Subtotal</span><span>${naira(sub())}</span></div><div class="row jb"><span>Delivery</span><span>${fee() ? naira(fee()) : 'Free'}</span></div><div class="row jb tot"><span>Total</span><span>${naira(sub() + fee())}</span></div>`;
-  $('#coPay').textContent = `Pay ${naira(sub() + fee())}`; };
-$('#coState').addEventListener('change', () => { ships(); summary(); });
+    <div class="code"><input class="input" id="coCode" placeholder="Discount code" aria-label="Discount code" value="${st.code}"><button class="btn o" type="button" id="coApply">Apply</button></div><p class="fine" id="codeMsg">${st.pct ? `${st.code} applied: ${st.pct}% off` : ''}</p>
+    <div class="row jb"><span>Subtotal</span><span>${naira(sub())}</span></div>${st.pct ? `<div class="row jb"><span>Discount</span><span>–${naira(off())}</span></div>` : ''}<div class="row jb"><span>Delivery</span><span>${fee() ? naira(fee()) : 'Free'}</span></div><div class="row jb tot"><span>Total</span><span>${naira(sub() - off() + fee())}</span></div>`;
+  $('#coPay').textContent = `Pay ${naira(sub() - off() + fee())}`; };
+const refresh = () => { ships(); summary(); };
+$('#coSum').addEventListener('click', async e => { if (!e.target.closest('#coApply')) return; const code = $('#coCode').value.trim().toUpperCase(); if (!code) return;
+  try { const r = await fetch('/api/discount?code=' + encodeURIComponent(code)); const d = await r.json(); if (!r.ok || !d.percent) throw 0; st.code = code; st.pct = d.percent; summary(); }
+  catch (err) { $('#codeMsg').textContent = 'That code is not valid.'; } });
+$('#coState').addEventListener('change', refresh);
 $$('[data-to]').forEach(b => b.addEventListener('click', () => { st.to = b.dataset.to; $$('[data-to]').forEach(x => x.setAttribute('aria-checked', x === b)); $('#nmL').textContent = st.to === 'me' ? 'Full name' : "Braider's full name"; }));
-document.addEventListener('ti:cart', () => { ships(); summary(); });
-ships(); summary();
+document.addEventListener('ti:cart', refresh); document.addEventListener('ti:config', refresh);
+refresh();
+
+// Paystack's pop-up, loaded only when a customer pays
+let popLoad;
+const loadPop = () => popLoad = popLoad || new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://js.paystack.co/v2/inline.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+const say = (t, cls = 'fine bad') => { $('#coMsg').textContent = t; $('#coMsg').className = cls; };
+const api = (u, body) => fetch(u, body ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)} : {}).then(async r => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Something went wrong. Please try again.'); return d; });
 
 const f = $('#coForm');
+const btn = $('#coPay');
+const idle = () => { btn.classList.remove('busy'); summary(); };
 f && f.addEventListener('input', e => { e.target.removeAttribute('aria-invalid'); if (!$$('[aria-invalid=true]', f).length) $('#coMsg').textContent = ''; });
-f && f.addEventListener('submit', e => { e.preventDefault(); if (!TI.cart.length) return;
+f && f.addEventListener('submit', async e => { e.preventDefault(); if (!TI.cart.length) return;
   const bads = $$('input[required]', f).filter(i => !i.value.trim() || !i.checkValidity()), bad = bads[0];
-  if (bad) { bads.forEach(i => i.setAttribute('aria-invalid', 'true')); const n = bads.length; $('#coMsg').textContent = n > 1 ? `Please complete the ${n} highlighted fields.` : bad.type === 'email' && bad.value ? 'Please enter a valid email address.' : 'Please complete the highlighted field.'; $('#coMsg').className = 'fine bad'; bad.focus(); return; }
-  const btn = $('#coPay'); btn.classList.add('busy'); btn.textContent = 'Processing';
-  setTimeout(() => {
-    const v = n => f.elements[n].value.trim(), first = v('name').split(' ')[0], now = new Date(), lagos = st.ship === 'lagos';
-    const day = d => d.toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long'}); const tmr = new Date(now); tmr.setDate(now.getDate() + (lagos ? 1 : 3));
-    $('#dNo').textContent = `Order TH-${10480 + Math.floor(Math.random() * 900)}`;
-    $('#dT').innerHTML = `Thank you, ${st.to === 'me' ? first : 'for your order'}`;
-    $('#dS').textContent = `Your order is confirmed. A receipt and tracking link are on their way to ${v('email')}.`;
-    $('#dEta').textContent = lagos ? 'Arrives tomorrow' : `Arrives by ${day(tmr)}`;
-    $('#dAt').textContent = `Today, ${now.toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'})}`; $('#dOut').textContent = lagos ? 'Tomorrow morning' : 'In one to two days'; $('#dDel').textContent = lagos ? 'Tomorrow' : day(tmr);
-    $('#dItems').innerHTML = TI.cart.map(x => `<div class="sl"><span class="sl-img"><img src="${A(imgOf(x.k, x.s))}" alt=""><i>${x.q}</i></span><div><b>${P[x.k].name}</b><small>${shadeName(x.s)}, ${x.l.replace('″', ' inches')}</small></div><span>${naira(PRICE(x.k, x.l) * x.q)}</span></div>`).join('') + `<div class="row jb tot"><span>Total paid</span><span>${naira(sub() + fee())}</span></div>`;
-    $('#dAddr').innerHTML = `<b>${v('name')}</b><small>${v('address')}, ${v('area')}, ${$('#coState').value}</small>`;
-    $('#dShip').innerHTML = `<b>${lagos ? 'Lagos next day' : 'Nationwide'}</b><small>Paid with Paystack</small>`;
-    TI.clearCart(); $('#co').hidden = true; $('#done').hidden = false; scrollTo(0, 0); TI.lenis && TI.lenis.scrollTo(0, {immediate:true}); reveal($('#done'));
-    requestAnimationFrame(() => $('#done').classList.add('in')); }, 900); });
+  if (bad) { bads.forEach(i => i.setAttribute('aria-invalid', 'true')); const n = bads.length; say(n > 1 ? `Please complete the ${n} highlighted fields.` : bad.type === 'email' && bad.value ? 'Please enter a valid email address.' : 'Please complete the highlighted field.'); bad.focus(); return; }
+  const v = n => f.elements[n].value.trim();
+  btn.classList.add('busy'); btn.textContent = 'Processing'; say('', 'fine');
+  try {
+    const order = await api('/api/checkout', {email:v('email'), phone:v('phone'), name:v('name'), address:v('address'), area:v('area'), city:st.ship, to:st.to, code:st.code,
+      items:TI.cart.map(x => ({k:x.k, s:x.s, l:x.l, q:x.q}))});
+    await loadPop();
+    new window.PaystackPop().resumeTransaction(order.access_code, {
+      onSuccess: async t => { btn.textContent = 'Confirming payment';
+        try { done(await api('/api/verify?reference=' + encodeURIComponent(t.reference || order.reference))); }
+        catch (err) { idle(); say(`Your payment went through, but we could not confirm it here. Please keep your reference, ${order.reference}, and message us on Instagram.`); } },
+      onCancel: () => { idle(); say('Payment was cancelled. Your cart is still here.'); },
+      onError: () => { idle(); say('Paystack could not start the payment. Please try again.'); } });
+  } catch (err) { idle(); say(err.message); } });
+
+// confirmation, from the order the server saved
+const done = o => { const lagos = o.city === 'lagos', first = o.name.split(' ')[0];
+  $('#dNo').textContent = `Order ${o.number}`;
+  $('#dT').innerHTML = `Thank you, ${o.to === 'me' ? first : 'for your order'}`;
+  $('#dS').textContent = `Your order is confirmed. A confirmation email is on its way to ${o.email}.`;
+  $('#dEta').textContent = lagos ? 'Arrives within 24 to 48 hours' : 'Arrives in 2 to 5 working days';
+  $('#dAt').textContent = new Date(o.paid_at || Date.now()).toLocaleString('en-GB', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
+  $('#dOut').textContent = lagos ? 'Within 24 to 48 hours' : 'Within 2 to 5 working days'; $('#dDel').textContent = '';
+  $('#dItems').innerHTML = o.items.map(x => `<div class="sl"><span class="sl-img"><img src="${A(imgOf(x.k, x.s))}" alt=""><i>${x.q}</i></span><div><b>${P[x.k].name}</b><small>${shadeName(x.s)}, ${x.l.replace('″', ' inches')}</small></div><span>${naira(x.price * x.q)}</span></div>`).join('') + (o.discount ? `<div class="row jb"><span>Discount</span><span>–${naira(o.discount)}</span></div>` : '') + `<div class="row jb tot"><span>Total paid</span><span>${naira(o.total)}</span></div>`;
+  $('#dAddr').innerHTML = `<b>${o.name}</b><small>${o.address}, ${o.area}, ${lagos ? 'Lagos' : 'Ibadan'}</small>`;
+  $('#dShip').innerHTML = `<b>${lagos ? 'Lagos' : 'Ibadan'} delivery</b><small>Paid with Paystack</small>`;
+  TI.clearCart(); $('#co').hidden = true; $('#done').hidden = false; scrollTo(0, 0); reveal($('#done'));
+  requestAnimationFrame(() => $('#done').classList.add('in')); };
 })();
