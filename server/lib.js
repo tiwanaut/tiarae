@@ -28,7 +28,7 @@ const DEFAULTS = {
 const getSettings = async () => {
   const rows = await sql()`select key, value from settings`;
   const out = JSON.parse(JSON.stringify(DEFAULTS));
-  for (const r of rows) out[r.key] = r.value;
+  for (const r of rows) if (r.key !== 'keys') out[r.key] = r.value;
   return out;
 };
 const setSetting = (key, value) => sql()`insert into settings (key, value) values (${key}, ${sql().json(value)}) on conflict (key) do update set value = excluded.value`;
@@ -58,22 +58,56 @@ const hash = pw => new Promise((ok, no) => { const salt = crypto.randomBytes(16)
 const check = (pw, stored) => new Promise(ok => { const [s, h] = String(stored).split(':'); if (!s || !h) return ok(false);
   crypto.scrypt(pw, Buffer.from(s, 'hex'), 64, (e, k) => ok(!e && crypto.timingSafeEqual(k, Buffer.from(h, 'hex')))); });
 
+// ---------- account keys ----------
+// Each key is read from Vercel's environment variables first, then from the admin panel's Setup page,
+// where TIARAE pastes the keys of its own accounts. Keys saved there are encrypted with SESSION_SECRET.
+const KEYS = {paystackPublic: 'PAYSTACK_PUBLIC_KEY', paystackSecret: 'PAYSTACK_SECRET_KEY', resendKey: 'RESEND_API_KEY', emailFrom: 'EMAIL_FROM', loopsKey: 'LOOPS_API_KEY'};
+const boxKey = () => crypto.createHash('sha256').update(secret() + ':keys').digest();
+const seal = v => { const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', boxKey(), iv), e = Buffer.concat([c.update(v, 'utf8'), c.final()]);
+  return [iv, c.getAuthTag(), e].map(b => b.toString('base64url')).join('.'); };
+const unseal = v => { try { const [iv, tag, e] = v.split('.').map(x => Buffer.from(x, 'base64url')), d = crypto.createDecipheriv('aes-256-gcm', boxKey(), iv); d.setAuthTag(tag);
+  return Buffer.concat([d.update(e), d.final()]).toString('utf8'); } catch (err) { return ''; } };
+const savedKeys = async () => { if (!process.env.DATABASE_URL) return {}; const [r] = await sql()`select value from settings where key = 'keys'`; return r ? r.value : {}; };
+let _keys = null, _keysAt = 0;
+const keys = async () => {
+  if (_keys && Date.now() - _keysAt < 30000) return _keys;
+  const saved = await savedKeys().catch(() => ({})), out = {};
+  for (const [k, env] of Object.entries(KEYS)) out[k] = process.env[env] || (saved[k] ? unseal(saved[k]) : '');
+  _keys = out; _keysAt = Date.now(); return out;
+};
+const saveKeys = async (set, remove) => { const saved = await savedKeys();
+  for (const [k, v] of Object.entries(set || {})) if (KEYS[k] && v) saved[k] = seal(v);
+  for (const k of remove || []) delete saved[k];
+  await setSetting('keys', saved); _keys = null; };
+const fromEnv = k => !!process.env[KEYS[k]];
+
 // ---------- email through Resend ----------
 const mail = async (to, subject, html) => {
-  if (!process.env.RESEND_API_KEY || !process.env.EMAIL_FROM) { console.warn('Email not sent: RESEND_API_KEY or EMAIL_FROM is missing.'); return false; }
-  const r = await fetch('https://api.resend.com/emails', {method: 'POST', headers: {Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json'},
-    body: JSON.stringify({from: process.env.EMAIL_FROM, to: [to], subject, html})});
+  const k = await keys();
+  if (!k.resendKey || !k.emailFrom) { console.warn('Email not sent: Resend is not connected.'); return false; }
+  const r = await fetch('https://api.resend.com/emails', {method: 'POST', headers: {Authorization: `Bearer ${k.resendKey}`, 'Content-Type': 'application/json'},
+    body: JSON.stringify({from: k.emailFrom, to: [to], subject, html})});
   if (!r.ok) console.error('Resend error', r.status, await r.text());
   return r.ok;
 };
 
 // ---------- Paystack ----------
 const paystack = async (path, body) => {
-  if (!process.env.PAYSTACK_SECRET_KEY) throw fail(503, 'Payments are not connected yet.');
-  const r = await fetch('https://api.paystack.co' + path, {method: body ? 'POST' : 'GET', headers: {Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}`, 'Content-Type': 'application/json'}, body: body ? JSON.stringify(body) : undefined});
+  const {paystackSecret} = await keys();
+  if (!paystackSecret) throw fail(503, 'Payments are not connected yet.');
+  const r = await fetch('https://api.paystack.co' + path, {method: body ? 'POST' : 'GET', headers: {Authorization: `Bearer ${paystackSecret}`, 'Content-Type': 'application/json'}, body: body ? JSON.stringify(body) : undefined});
   const d = await r.json().catch(() => ({}));
   if (!r.ok || !d.status) throw fail(502, d.message || 'Paystack could not be reached.');
   return d.data;
 };
 
-module.exports = {crypto, sql, CATALOGUE, DEFAULTS, getSettings, setSetting, send, fail, rawBody, clean, isEmail, site, sign, token, readToken, cookies, setCookie, customer, isAdmin, hash, check, mail, paystack};
+// ---------- Loops: the mailing list TIARAE sends newsletters from ----------
+const loops = async (path, method = 'GET', body) => {
+  const {loopsKey} = await keys(); if (!loopsKey) return null;
+  try {
+    const r = await fetch('https://app.loops.so/api/v1' + path, {method, headers: {Authorization: `Bearer ${loopsKey}`, 'Content-Type': 'application/json'}, body: body ? JSON.stringify(body) : undefined});
+    const d = await r.json().catch(() => ({})); if (!r.ok) console.error('Loops error', r.status, d); return r.ok ? d : null;
+  } catch (e) { console.error('Loops error', e.message); return null; }
+};
+
+module.exports = {KEYS, keys, saveKeys, fromEnv, loops, crypto, sql, CATALOGUE, DEFAULTS, getSettings, setSetting, send, fail, rawBody, clean, isEmail, site, sign, token, readToken, cookies, setCookie, customer, isAdmin, hash, check, mail, paystack};

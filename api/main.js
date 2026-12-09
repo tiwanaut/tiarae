@@ -13,6 +13,7 @@ const unsubscribeUrl = email => `${L.site()}/api/unsubscribe?e=${encodeURICompon
 // add to the newsletter list; send the confirmation only to new subscribers
 const subscribe = async (email, source, first) => {
   const [row] = await sql()`insert into subscribers (email, source) values (${email}, ${source}) on conflict (email) do update set unsubscribed_at = null where subscribers.unsubscribed_at is not null returning (xmax = 0) as fresh, email`;
+  await L.loops('/contacts/update', 'PUT', {email, ...(first ? {firstName: first} : {}), source: 'Website', userGroup: source, subscribed: true});
   if (row) { const m = E.newsletter(first, unsubscribeUrl(email), (await L.getSettings()).emails); await L.mail(email, m.subject, m.html); }
   return !!row;
 };
@@ -37,7 +38,7 @@ const cleanCopy = c => { const out = {}; for (const [pg, m] of Object.entries(c 
 
 const routes = {
   // ---------- storefront ----------
-  'GET config': async () => { const s = await L.getSettings(); return {prices: s.prices, free: s.free, fees: s.fees, soldOut: s.soldOut, copy: s.copy, publicKey: process.env.PAYSTACK_PUBLIC_KEY || ''}; },
+  'GET config': async () => { const s = await L.getSettings(); return {prices: s.prices, free: s.free, fees: s.fees, soldOut: s.soldOut, copy: s.copy, publicKey: (await L.keys()).paystackPublic}; },
 
   'GET reviews': async () => { const s = await L.getSettings();
     const reviews = await sql()`select body, name, place, stars from reviews where visible order by sort, id`;
@@ -52,6 +53,7 @@ const routes = {
   'GET unsubscribe': async (req, res) => { const email = clean(req.query.e, 200).toLowerCase();
     if (req.query.t !== L.sign('unsub:' + email)) throw fail(400, 'This link is not valid.');
     await sql()`update subscribers set unsubscribed_at = now() where email = ${email}`; await sql()`update customers set newsletter = false where email = ${email}`;
+    await L.loops('/contacts/update', 'PUT', {email, subscribed: false});
     res.statusCode = 200; res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.end('<!DOCTYPE html><meta name="viewport" content="width=device-width"><title>Unsubscribed</title><body style="font-family:Helvetica,Arial,sans-serif;text-align:center;padding:80px 24px;color:#2b211c"><h1 style="font-family:Georgia,serif;font-weight:400">You have been unsubscribed</h1><p>You will no longer receive restock alerts and offers from TIARAEHAIR.</p><p><a href="/" style="color:#5a3e2e">Back to the shop</a></p>');
     return null; },
@@ -121,8 +123,8 @@ const routes = {
   'GET verify': async req => publicOrder(await settle(clean(req.query.reference, 80))),
 
   'POST paystack-webhook': async (req, res, body, raw) => {
-    const sig = L.crypto.createHmac('sha512', process.env.PAYSTACK_SECRET_KEY || '').update(raw).digest('hex');
-    if (!process.env.PAYSTACK_SECRET_KEY || sig !== req.headers['x-paystack-signature']) throw fail(401, 'Bad signature.');
+    const {paystackSecret} = await L.keys(), sig = L.crypto.createHmac('sha512', paystackSecret || '').update(raw).digest('hex');
+    if (!paystackSecret || sig !== req.headers['x-paystack-signature']) throw fail(401, 'Bad signature.');
     if (body.event === 'charge.success' && body.data && body.data.reference) await settle(body.data.reference).catch(e => console.error('webhook settle', e.message));
     return {ok: true}; },
 
@@ -157,6 +159,37 @@ const routes = {
     if (!r.body || !r.name) throw fail(400, 'A review needs its words and a first name.');
     if (body.id) await sql()`update reviews set ${sql()(r)} where id = ${+body.id}`; else await sql()`insert into reviews ${sql()(r)}`; return {ok: true}; },
   'POST admin/review-delete': async (req, res, body) => { await sql()`delete from reviews where id = ${+body.id}`; return {ok: true}; },
+
+  // ---------- setup: TIARAE's own accounts ----------
+  'GET admin/setup': async () => {
+    const k = await L.keys(); let database = false; try { await sql()`select 1`; database = true; } catch (e) {}
+    const field = n => ({set: !!k[n], env: L.fromEnv(n), hint: !k[n] ? '' : n === 'emailFrom' || n === 'paystackPublic' ? k[n] : '•••• ' + k[n].slice(-4)});
+    const get = (url, key) => fetch(url, {headers: {Authorization: `Bearer ${key}`}}).then(async r => ({ok: r.ok, status: r.status, d: await r.json().catch(() => ({}))})).catch(() => ({ok: false, d: {}}));
+    const [ps, rs, lp] = await Promise.all([
+      k.paystackSecret ? get('https://api.paystack.co/balance', k.paystackSecret) : null,
+      k.resendKey ? get('https://api.resend.com/domains', k.resendKey) : null,
+      k.loopsKey ? get('https://app.loops.so/api/v1/api-key', k.loopsKey) : null]);
+    const host = (k.emailFrom.match(/@([^>\s]+)/) || [])[1] || '';
+    const dom = rs && rs.ok ? (rs.d.data || []).find(x => x.name === host) : null;
+    const resendOk = rs ? rs.ok || rs.d.name === 'restricted_api_key' : null; // a sending-only key cannot list domains
+    return {database, site: L.site(), webhook: `${L.site()}/api/paystack-webhook`, services: {
+      paystack: {ok: ps ? ps.ok && !!k.paystackPublic : null, mode: /^sk_live_/.test(k.paystackSecret) ? 'live' : k.paystackSecret ? 'test' : '', fields: {paystackPublic: field('paystackPublic'), paystackSecret: field('paystackSecret')}},
+      resend: {ok: resendOk === null ? null : resendOk && !!k.emailFrom, domain: dom ? {name: dom.name, verified: dom.status === 'verified'} : host ? {name: host, verified: rs && rs.ok ? false : null} : null, fields: {resendKey: field('resendKey'), emailFrom: field('emailFrom')}},
+      loops: {ok: lp ? lp.ok : null, team: lp && lp.ok ? lp.d.teamName : '', fields: {loopsKey: field('loopsKey')}}}};
+  },
+  'POST admin/setup': async (req, res, body) => {
+    const set = {}, remove = [];
+    for (const n of Object.keys(L.KEYS)) { const v = clean(body.set && body.set[n], 300); if (v) set[n] = v; if ((body.remove || []).includes(n)) remove.push(n); }
+    if (set.paystackPublic && !/^pk_(test|live)_\w+$/.test(set.paystackPublic)) throw fail(400, 'The public key starts with pk_live_ or pk_test_.');
+    if (set.paystackSecret && !/^sk_(test|live)_\w+$/.test(set.paystackSecret)) throw fail(400, 'The secret key starts with sk_live_ or sk_test_.');
+    if (set.resendKey && !/^re_\w+$/.test(set.resendKey)) throw fail(400, 'The Resend key starts with re_.');
+    if (set.emailFrom && !isEmail((set.emailFrom.match(/<([^>]+)>/) || [])[1] || set.emailFrom)) throw fail(400, 'Enter a sender such as TIARAEHAIR <hello@tiaraehair.com>.');
+    await L.saveKeys(set, remove); return {ok: true}; },
+  'POST admin/loops-sync': async (req, res, body) => { const from = Math.max(0, Math.round(+body.from || 0));
+    const rows = await sql()`select email, source from subscribers where unsubscribed_at is null order by created_at, email limit 25 offset ${from}`;
+    const [{n}] = await sql()`select count(*)::int as n from subscribers where unsubscribed_at is null`;
+    for (const r of rows) await L.loops('/contacts/update', 'PUT', {email: r.email, source: 'Website', userGroup: r.source});
+    return {done: from + rows.length, total: n}; },
 
   'GET admin/settings': async () => ({settings: await L.getSettings(), catalogue: L.CATALOGUE, emailDefaults: E.DEFAULT_EMAILS}),
   'POST admin/settings': async (req, res, body) => { const allowed = ['prices', 'free', 'fees', 'soldOut', 'discounts', 'welcomeCode', 'reviewSummary', 'copy', 'emails'];
