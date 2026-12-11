@@ -193,7 +193,7 @@ const subscribers = async () => { const d = await api('subscribers'), live = d.s
 // ---------- reviews ----------
 const starRow = n => `<span class="stars">${'★'.repeat(n)}<i>${'★'.repeat(5 - n)}</i></span>`;
 const reviews = async () => { const [d, s] = await Promise.all([api('reviews'), api('settings')]), sum = s.settings.reviewSummary;
-  view.innerHTML = head('Reviews', 'Shown along the bottom of the home page', '<button class="btn" id="rAdd">Add review</button>') + `
+  view.innerHTML = head('Reviews', 'Reviews shown at the bottom of the home page', '<button class="btn" id="rAdd">Add review</button>') + `
   <div class="sec"><div><h2>Headline</h2><p>Shown beside the stars</p></div><div class="grid hl">
     <label class="f">Rating<input class="input" id="rsR" value="${esc(sum.rating)}"></label><label class="f">Reviews<input class="input" id="rsN" type="number" value="${esc(sum.count)}"></label>
     <div><button class="btn g" id="rsSave">Save</button></div></div></div>
@@ -223,7 +223,7 @@ const editReview = r => {
 const codeRow = (k, v) => `<div class="row"><input class="input" data-code value="${esc(k)}" placeholder="WELCOME10"><input class="input" data-pct type="number" min="1" max="90" value="${esc(v)}" placeholder="% off"><button class="x" data-rm aria-label="Remove"><svg class="i" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>`;
 const prices = async () => { const {settings: s0, catalogue: c} = await api('settings'); let saved = s0;
   const draw = s => { const codes = Object.entries(s.discounts);
-    view.innerHTML = head('Prices', 'Changes show on the shop once saved') + `
+    view.innerHTML = head('Prices', 'Changes appear on the shop once saved') + `
     <div class="sec"><div><h2>Bundles</h2><p>Price per bundle</p></div><div class="grid">${Object.entries(c).flatMap(([k, p]) => p.lens.map(l => `<label class="f">${esc(p.name)} ${inches(l)}<span class="money"><input class="input" type="number" min="0" data-price="${k}|${l}" value="${(s.prices[k] || {})[l] || ''}"></span></label>`)).join('')}</div></div>
     <div class="sec"><div><h2>Delivery</h2><p>Fees charged at checkout</p></div><div class="grid">
       <label class="f">Lagos<span class="money"><input class="input" type="number" min="0" id="feeL" value="${s.fees.lagos}"></span></label>
@@ -258,7 +258,7 @@ const copyTab = async () => { const [{settings: s}, man] = await Promise.all([ap
   const clone = o => JSON.parse(JSON.stringify(o || {}));
   let copy = clone(s.copy);
   const pages = man.pages, count = id => Object.keys(copy[id] || {}).length;
-  view.innerHTML = head('Copy', 'Edit any wording on the site', '<button class="btn g" id="cPrev">Preview</button>') + '<div class="copy"><div class="pages" id="cPages"></div><div class="fields" id="cList"></div></div>';
+  view.innerHTML = head('Copy', 'Wording across every page of the website', '<button class="btn g" id="cPrev">Preview</button>') + '<div class="copy"><div class="pages" id="cPages"></div><div class="fields" id="cList"></div></div>';
   const list = $('#cList', view);
   const nav = () => { $('#cPages', view).innerHTML = pages.map(g => [g.id, g.id === 'all' ? 'All pages' : g.name]).map(([id, n]) => `<button data-pg="${id}" aria-current="${id === copyPg}">${esc(n)}${count(id) ? `<span class="n">${count(id)}</span>` : ''}</button>`).join(''); };
   const draw = () => { nav();
@@ -301,7 +301,7 @@ const pv = (d, vals) => `<div class="mailpv"><div class="mp-h"><b>${render(d.sub
 
 const emails = async () => { await loadMail();
   const n = k => k === 'sent' ? mail.log.length : mail.drafts.filter(d => d.type === k).length;
-  view.innerHTML = head('Emails', 'Drafts written in TIARAE’s voice. Edit and send them from here', '<button class="btn" id="eNew">New draft</button>') +
+  view.innerHTML = head('Emails', 'Emails in TIARAE’s voice, ready to edit and send', '<button class="btn" id="eNew">New draft</button>') +
     (mail.connected ? '' : '<div class="card notice">Emails send once Loops is connected. Drafts can still be edited.</div>') + `
     <div class="tools"><div class="chips" id="eKinds">${KINDS.map(([k, t]) => `<button class="chip" data-k="${k}" aria-pressed="${k === mailTab}">${t} <span class="cn">${n(k)}</span></button>`).join('')}</div>
       <input class="input" id="q" placeholder="Search"></div><div id="eList"></div>`;
@@ -355,7 +355,7 @@ const openDraft = async (d, ctx = {}) => { if (!mail) await loadMail();
         <label class="f">When<select class="input" id="eWhen"><option value="">Now</option><option value="later">Later</option></select></label>
         <input class="input" type="datetime-local" id="eAt" hidden style="margin-top:8px">
         <div class="copyrow" style="margin-top:16px"><input class="input" id="eTest" type="email" placeholder="Send a test to"><button class="btn g" id="eTestB">Send test</button></div>` : ''}
-      <p class="hint" style="margin:18px 0 8px">${list ? 'Preview. Each subscriber sees their own name' : 'Preview'}</p><div id="ePv"></div>`;
+      <p class="hint" style="margin:18px 0 8px">${list ? 'Preview, with each subscriber’s own name' : 'Preview'}</p><div id="ePv"></div>`;
     $('#dFoot').innerHTML = `<span class="hint" id="eLeft"></span><button class="btn" id="eSend">${list ? 'Send all' : 'Send'}</button>`;
     const refresh = () => { $$('[data-v]').forEach(i => vals[i.dataset.v] = i.value.trim()); const shown = list ? {...vals, 'first name': 'Ada'} : vals;
       $('#ePv').innerHTML = pv(d, shown); const left = ask.filter(f => !vals[f] && f !== 'first name').length;
@@ -379,7 +379,7 @@ const openDraft = async (d, ctx = {}) => { if (!mail) await loadMail();
 
 // from an order: choose which email to send
 const emailCustomer = async o => { if (!mail) await loadMail();
-  drawer(`Email ${o.name.split(' ')[0]}`, `<p class="hint" style="margin-bottom:12px">Choose an email. The order details fill in for you.</p>
+  drawer(`Email ${o.name.split(' ')[0]}`, `<p class="hint" style="margin-bottom:12px">Choose an email and the order details are added automatically</p>
     <div class="picks">${mail.drafts.filter(d => d.type === 'customer').map(d => `<button data-id="${esc(d.id)}"><b>${esc(d.name)}</b><span>${esc(d.when)}</span></button>`).join('')}</div>`, '', {wide: true});
   $$('.picks button').forEach(b => b.addEventListener('click', () => openDraft(mail.drafts.find(d => d.id === b.dataset.id), {order: o, tab: 'send'}))); };
 
@@ -390,13 +390,13 @@ const setup = async () => { const d = await api('setup');
   const card = (name, what, ok, note, extra, link, site, btn = '') => `<div class="card"><div class="top"><div><h3>${name}</h3><p>${what}</p></div>${state(ok, `Connected${note ? ' · ' + note : ''}`)}</div>${extra}
     <div class="foot">${btn}<a class="link" href="${link}" target="_blank" rel="noopener" style="margin-left:auto">Open ${site}</a></div></div>`;
   const ps = d.services.paystack, lp = d.services.loops;
-  view.innerHTML = head('Status', 'Accounts the website runs on.') +
+  view.innerHTML = head('Status', 'The website uses the providers below') +
     card('Database', 'Orders and accounts', d.database, '', '', 'https://supabase.com/dashboard', 'Supabase') +
     card(...SERVICES.paystack.slice(0, 2), ps.ok, ps.mode === 'live' ? 'Live' : ps.mode ? 'Test mode' : '', '', SERVICES.paystack[2], 'Paystack') +
     card(...SERVICES.loops.slice(0, 2), lp.ok, esc(lp.team),
       lp.ok && lp.sending === false ? '<p class="hint" style="margin-top:12px">Loops accepted the key but not email sending. Ask Loops support to turn on API access to emails.</p>' : '',
       SERVICES.loops[2], 'Loops', lp.ok ? '<button class="btn g" data-sync>Sync list</button>' : '') +
-    '<p class="hint">Keys are held in Vercel by the website manager.</p>';
+    '<p class="hint">Keys are held in Vercel by the website manager</p>';
   const sy = $('[data-sync]', view); sy && sy.addEventListener('click', e => run(e.currentTarget, async () => { let from = 0, total = 1;
     while (from < total) { const r = await api('loops-sync', {from}); total = r.total; if (r.done === from) break; from = r.done; sy.textContent = `${from} of ${total}`; }
     sy.textContent = 'Sync list'; }, 'Subscribers sent to Loops'));
