@@ -5,7 +5,7 @@ const postgres = require('postgres');
 let _sql;
 const sql = () => {
   if (!process.env.DATABASE_URL) throw Object.assign(new Error('The database is not connected yet.'), {status: 503});
-  return _sql || (_sql = postgres(process.env.DATABASE_URL, {ssl: process.env.DATABASE_SSL === 'off' ? false : 'require', max: 1, idle_timeout: 20}));
+  return _sql || (_sql = postgres(process.env.DATABASE_URL, {ssl: process.env.DATABASE_SSL === 'off' ? false : 'require', max: 1, idle_timeout: 20, prepare: false}));
 };
 
 // ---------- catalogue: what can be bought, used to check every order on the server ----------

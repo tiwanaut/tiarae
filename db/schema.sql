@@ -77,3 +77,12 @@ select * from (values
   ('Such beautiful bundles, gorgeous colour and great quality! My hairstylist mentioned these were the best french curl bundles she’d worked with and even had to place an order for herself; I’ll definitely be repurchasing! ❤️', 'Moyin', 'United Kingdom', 5, 7)
 ) as v(body, name, place, stars, sort)
 where not exists (select 1 from reviews);
+
+-- The website reads the database directly. Row level security with no policies keeps
+-- every table closed to Supabase's public Data API.
+alter table customers enable row level security;
+alter table subscribers enable row level security;
+alter table orders enable row level security;
+alter table reviews enable row level security;
+alter table settings enable row level security;
+alter table resets enable row level security;
