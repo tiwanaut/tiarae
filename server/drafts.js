@@ -1,4 +1,4 @@
-// Email drafts in TIARAE's own voice, taken from Titi's welcome and mailing list emails and the wording on the site.
+// Email drafts in TIARAE's own voice.
 // type: auto (sent by the website), customer (sent to one person from the admin panel), list (sent to the mailing list).
 // Words in curly brackets are filled in when the email is sent. These fill themselves in:
 //   first name, order number, items, discount, delivery, total, address, delivery time, shop link, reset link, unsubscribe link

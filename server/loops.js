@@ -72,7 +72,7 @@ const campaign = async (draft, vars, {test, list, when}) => {
   await L.loopsApi(`/email-messages/${c.emailMessageId}`, 'POST', {expectedRevisionId: c.emailMessageContentRevisionId, ...await sender(),
     subject: fill(draft.subject, f => f === 'first name' ? '{firstName}' : vars[f]), previewText: fill(draft.preview || '', f => vars[f] || ''),
     emailFormat: 'styled', lmx: lmx(draft.body, put), contactPropertiesFallbacks: {firstName: 'there'}});
-  if (test) { await L.loopsApi(`/email-messages/${c.emailMessageId}/preview`, 'POST', {emails: [test], contactProperties: {firstName: 'Titi'}});
+  if (test) { await L.loopsApi(`/email-messages/${c.emailMessageId}/preview`, 'POST', {emails: [test], contactProperties: {firstName: 'there'}});
     return {test: true, url: c.url}; }
   const u = await L.loopsApi(`/campaigns/${c.id}`, 'POST', {scheduling: when ? {method: 'schedule', timestamp: when} : {method: 'now'}});
   await log({draft: draft.id, name: draft.name, to: 'Mailing list', subject: fill(draft.subject, f => vars[f] || ''), by: 'admin', status: u.status, url: c.url});
