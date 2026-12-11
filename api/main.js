@@ -127,6 +127,9 @@ const routes = {
     const {paystackSecret} = await L.keys(), sig = L.crypto.createHmac('sha512', paystackSecret || '').update(raw).digest('hex');
     if (!paystackSecret || sig !== req.headers['x-paystack-signature']) throw fail(401, 'Bad signature.');
     if (body.event === 'charge.success' && body.data && body.data.reference) await settle(body.data.reference).catch(e => console.error('webhook settle', e.message));
+    // a declined attempt: the order stays Awaiting payment and the reason is noted for the team, who can send the Payment pending email
+    if (body.event === 'charge.failed' && body.data && body.data.reference) { const why = clean(body.data.gateway_response || 'declined', 120);
+      await sql()`update orders set notes = concat_ws(E'\n', nullif(notes, ''), ${'Payment failed: ' + why}::text) where reference = ${clean(body.data.reference, 80)} and status = 'Awaiting payment'`.catch(e => console.error('webhook failed', e.message)); }
     return {ok: true}; },
 
   // ---------- admin panel ----------
