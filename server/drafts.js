@@ -31,7 +31,7 @@ ${HELP}
 ${SIGN}`),
 
   d('auto', 'welcome', 'Welcome', 'Sent when someone creates an account',
-    'Welcome to TIARAEHAIR! We’re Glad You’re Here', 'Your account has been successfully created.', `
+    'Welcome to TIARAEHAIR! We’re glad you’re here', 'Your account has been successfully created.', `
 Hello {first name},
 Welcome to TIARAEHAIR!
 
@@ -46,7 +46,7 @@ We look forward to being part of your next beautiful hairstyle!
 ${SIGN}`),
 
   d('auto', 'signup', 'Mailing list', 'Sent when someone joins the mailing list',
-    'You’re on the List! Here’s What to Look Forward To', 'Thank you for joining the TIARAEHAIR mailing list.', `
+    'You’re on the list! Here’s what to look forward to', 'Thank you for joining the TIARAEHAIR mailing list.', `
 Hello {first name},
 
 We’re excited to have you on the TIARAEHAIR mailing list.
@@ -74,8 +74,8 @@ If you did not request this, you can ignore this email and your password will st
 ${SIGN}`),
 
   // ---------- to one customer ----------
-  d('customer', 'on-its-way', 'Order on its way', 'When the rider collects an order',
-    'Your TIARAEHAIR Order Is on Its Way!', 'Your bundles have left us and are heading to you.', `
+  d('customer', 'on-its-way', 'On its way', 'When the rider collects an order',
+    'Your TIARAEHAIR order is on its way!', 'Your bundles will be with you soon.', `
 Hello {first name},
 
 Good news! Your order {order number} has left us and is on its way to you.
@@ -90,8 +90,8 @@ ${HELP}
 
 ${SIGN}`),
 
-  d('customer', 'to-braider', 'On its way to the braider', 'When an order is being delivered to the customer’s braider',
-    'Your TIARAEHAIR Order Is on Its Way to Your Braider', 'Everything will be ready for your appointment.', `
+  d('customer', 'to-braider', 'To braider', 'When an order is being delivered to the customer’s braider',
+    'Your TIARAEHAIR order is on its way to your braider', 'Everything will be ready for your appointment.', `
 Hello {first name},
 
 Your order {order number} is on its way to your braider at {address}.
@@ -102,17 +102,17 @@ We can’t wait to see the finished look! Once your install is done, tag @tiarae
 
 ${SIGN}`),
 
-  d('customer', 'delivered', 'Order delivered', 'Once an order has arrived',
-    'Your TIARAEHAIR Order Has Arrived!', 'A few tips to keep your braids looking their best.', `
+  d('customer', 'delivered', 'Delivered', 'Once an order has arrived',
+    'Your TIARAEHAIR order has arrived!', 'A few tips to keep your braids looking their best.', `
 Hello {first name},
 
 Your order {order number} has been delivered, and we hope you love it!
 
 Here are a few tips to help your braids look as good weeks later as they do on install day:
-Mist the hair lightly with water and apply oil sheen before braiding.
-Section the bundles as you install, to make the process smoother.
-Wrap your braids in a satin scarf and bonnet at night.
-Avoid heavy or greasy products that cause build-up.
+• Mist the hair lightly with water and apply oil sheen before braiding.
+• Section the bundles as you install, to make the process smoother.
+• Wrap your braids in a satin scarf and bonnet at night.
+• Avoid heavy or greasy products that cause build-up.
 
 You’ll find the full routine in our hair guide at {shop link}/guide.html.
 
@@ -120,8 +120,8 @@ Once your install is done, we’d love to see it! Tag @tiaraehairco on Instagram
 
 ${SIGN}`),
 
-  d('customer', 'review', 'Ask for a review', 'A few weeks after delivery',
-    'How Are Your Braids Holding Up?', 'We’d love to hear what you think.', `
+  d('customer', 'review', 'Review request', 'A few weeks after delivery',
+    'How are your braids holding up?', 'We’d love to hear what you think.', `
 Hello {first name},
 
 It’s been a few weeks since your TIARAEHAIR order arrived, and we’d love to know how your braids are holding up.
@@ -135,7 +135,7 @@ Thank you for being part of the TIARAEHAIR community!
 ${SIGN}`),
 
   d('customer', 'delay', 'Delivery delay', 'When an order will arrive later than promised',
-    'An Update on Your TIARAEHAIR Order', 'Your order is taking a little longer than expected.', `
+    'An update on your TIARAEHAIR order', 'Your order is taking a little longer than expected.', `
 Hello {first name},
 
 We’re so sorry, but your order {order number} is taking a little longer than expected to reach you. {reason}
@@ -148,16 +148,16 @@ Thank you so much for your patience and understanding.
 
 ${SIGN}`),
 
-  d('customer', 'out-of-stock', 'Shade out of stock after ordering', 'When an ordered shade has run out',
-    'About Your TIARAEHAIR Order {order number}', 'Please let us know how you’d like us to proceed.', `
+  d('customer', 'out-of-stock', 'Out of stock', 'When an ordered shade has run out',
+    'About your TIARAEHAIR order {order number}', 'Please let us know how you’d like us to proceed.', `
 Hello {first name},
 
 Thank you for your order. We’re so sorry, but {texture} in {shade} has sold out faster than we expected, and we don’t have enough to complete your order.
 
 We’d love to make this right, so here are your options:
-Choose another shade, and we’ll send it straight away.
-Wait for the restock, which we expect around {restock date}.
-Receive a full refund for the item.
+• Choose another shade, and we’ll send it straight away.
+• Wait for the restock, which we expect around {restock date}.
+• Receive a full refund for the item.
 
 Simply reply to this email or message us on Instagram at @tiaraehairco to let us know what you’d prefer. If you’d like help choosing a similar shade, we’ll happily help.
 
@@ -165,8 +165,8 @@ We truly appreciate your patience.
 
 ${SIGN}`),
 
-  d('customer', 'awaiting-payment', 'Payment not finished', 'When checkout was started but not paid',
-    'Your TIARAEHAIR Bundles Are Waiting for You', 'It looks like your payment wasn’t completed.', `
+  d('customer', 'awaiting-payment', 'Payment pending', 'When checkout was started but not paid',
+    'Your TIARAEHAIR bundles are waiting for you', 'It looks like your payment wasn’t completed.', `
 Hello {first name},
 
 We noticed you started an order with us, but the payment wasn’t completed.
@@ -177,8 +177,8 @@ If something went wrong at checkout, or you have a question about your shade or 
 
 ${SIGN}`),
 
-  d('customer', 'confirm-details', 'Confirm delivery details', 'When an address or phone number needs checking',
-    'Please Confirm Your Delivery Details', 'We need a quick check before we send your order.', `
+  d('customer', 'confirm-details', 'Confirm details', 'When an address or phone number needs checking',
+    'Please confirm your delivery details', 'We need a quick check before we send your order.', `
 Hello {first name},
 
 We’re getting your order {order number} ready, and we just need to confirm a few details before it goes out.
@@ -191,8 +191,8 @@ Thank you!
 
 ${SIGN}`),
 
-  d('customer', 'issue-received', 'Problem with an order', 'When a customer reports a damaged or wrong item',
-    'We’re Sorry About Your Order', 'We’ll put this right for you.', `
+  d('customer', 'issue-received', 'Order issue', 'When a customer reports a damaged or wrong item',
+    'We’re sorry about your order', 'We’ll put this right for you.', `
 Hello {first name},
 
 Thank you for letting us know, and we’re so sorry about the problem with your order {order number}. We’ll put it right.
@@ -204,7 +204,7 @@ Once we’ve checked everything, you can choose an exchange or a refund, whichev
 ${SIGN}`),
 
   d('customer', 'exchange', 'Exchange confirmed', 'When a replacement is being sent',
-    'Your Exchange Is Confirmed', 'Your replacement is on its way.', `
+    'Your exchange is confirmed', 'Your replacement is on its way.', `
 Hello {first name},
 
 Thank you for your patience. We’ve checked your order {order number}, and we’re sending you a replacement: {replacement}.
@@ -216,7 +216,7 @@ We’re sorry again for the trouble, and we hope you love your new bundles.
 ${SIGN}`),
 
   d('customer', 'refund', 'Refund processed', 'Once a refund has been made in Paystack',
-    'Your TIARAEHAIR Refund Has Been Processed', 'Your refund is on its way back to you.', `
+    'Your TIARAEHAIR refund has been processed', 'Your refund is on its way back to you.', `
 Hello {first name},
 
 We’ve processed a refund of {refund amount} for your order {order number}. It will be returned to the card or account you paid with.
@@ -227,8 +227,8 @@ We’re sorry this order didn’t work out, and we hope to see you again soon.
 
 ${SIGN}`),
 
-  d('customer', 'cancelled', 'Order cancelled', 'When an order is cancelled',
-    'Your TIARAEHAIR Order {order number} Has Been Cancelled', 'Your order has been cancelled.', `
+  d('customer', 'cancelled', 'Cancelled', 'When an order is cancelled',
+    'Your TIARAEHAIR order {order number} has been cancelled', 'Your order has been cancelled.', `
 Hello {first name},
 
 Your order {order number} has been cancelled. {reason}
@@ -240,7 +240,7 @@ If you didn’t expect this, or you’d like to place a new order, message us on
 ${SIGN}`),
 
   d('customer', 'final-sale', 'Return request', 'When someone asks to return hair for a change of mind',
-    'About Your Return Request', 'Our returns policy and how we can help.', `
+    'About your return request', 'Our returns policy and how we can help.', `
 Hello {first name},
 
 Thank you for getting in touch about your order {order number}.
@@ -254,7 +254,7 @@ For your next order, we’d love to help you choose. Message us on Instagram at 
 ${SIGN}`),
 
   d('customer', 'advice', 'Help choosing', 'When someone asks which hair or how many bundles to buy',
-    'Helping You Choose Your Perfect Bundles', 'Our recommendation for your style.', `
+    'Helping you choose your perfect bundles', 'Our recommendation for your style.', `
 Hello {first name},
 
 Thank you for reaching out! We’re delighted to help you find the perfect hair for your next style.
@@ -269,8 +269,8 @@ We can’t wait to see your finished look!
 
 ${SIGN}`),
 
-  d('customer', 'back-in-stock', 'Back in stock for you', 'When a customer asked to hear about a restock',
-    '{shade} Is Back in Stock!', 'The shade you asked about is available again.', `
+  d('customer', 'back-in-stock', 'Back in stock', 'When a customer asked to hear about a restock',
+    '{shade} is back in stock!', 'The shade you asked about is available again.', `
 Hello {first name},
 
 You asked us to let you know, so here it is: {texture} in {shade} is back in stock!
@@ -281,8 +281,8 @@ ${HELP}
 
 ${SIGN}`),
 
-  d('customer', 'thank-you', 'Thank a returning customer', 'After someone orders again',
-    'Thank You for Shopping With Us Again!', 'A little thank you from TIARAEHAIR.', `
+  d('customer', 'thank-you', 'Repeat customer', 'After someone orders again',
+    'Thank you for shopping with us again!', 'A little thank you from TIARAEHAIR.', `
 Hello {first name},
 
 We noticed this isn’t your first TIARAEHAIR order, and we just wanted to say a huge thank you!
@@ -297,7 +297,7 @@ ${SIGN}`),
 
   // ---------- to the mailing list ----------
   d('list', 'launch', 'New collection', 'When a new texture or collection launches',
-    'Introducing {collection name}: Our Newest Collection Is Here!', 'Something beautiful has just arrived.', `
+    'Introducing {collection name}: our newest collection is here!', 'Something beautiful has just arrived.', `
 Hello {first name},
 
 We’re so excited to share something new with you. Meet {collection name}, the newest addition to the TIARAEHAIR family!
@@ -313,7 +313,7 @@ We can’t wait to see how you style it!
 ${LOVE}`),
 
   d('list', 'restock', 'Restock', 'When popular shades are back',
-    'It’s Back! Your Favourite Shades Are Restocked', 'The shades you’ve been waiting for are back.', `
+    'It’s back! Your favourite shades are restocked', 'The shades you’ve been waiting for are back.', `
 Hello {first name},
 
 You asked, and we listened! {restocked shades} are back in stock.
@@ -325,7 +325,7 @@ Shop the restock at {shop link}/shop.html.
 ${LOVE}`),
 
   d('list', 'new-shades', 'New shades', 'When new colours are added',
-    'New Shades Just Landed!', 'Fresh colours to try for your next install.', `
+    'New shades just landed!', 'Fresh colours to try for your next install.', `
 Hello {first name},
 
 There’s always something lovely happening at TIARAEHAIR, and today it’s new shades!
@@ -338,8 +338,8 @@ Explore the new shades at {shop link}/shop.html.
 
 ${LOVE}`),
 
-  d('list', 'offer', 'Special offer', 'For a discount on the whole shop',
-    '{percentage}% Off, Just for You!', 'A special offer for our mailing list.', `
+  d('list', 'offer', 'Offer', 'For a discount on the whole shop',
+    '{percentage}% off, just for you!', 'A special offer for our mailing list.', `
 Hello {first name},
 
 As one of our subscribers, you get first access to our offers, and this one is special.
@@ -353,7 +353,7 @@ Shop now at {shop link}/shop.html.
 ${LOVE}`),
 
   d('list', 'last-chance', 'Offer ending', 'The day before an offer ends',
-    'Last Chance! Your {percentage}% Off Ends Tomorrow', 'Don’t miss out on your discount.', `
+    'Last chance! Your {percentage}% off ends tomorrow', 'Don’t miss out on your discount.', `
 Hello {first name},
 
 Just a friendly reminder that your {percentage}% off ends tomorrow!
@@ -366,8 +366,8 @@ Shop now at {shop link}/shop.html.
 
 ${LOVE}`),
 
-  d('list', 'free-delivery', 'Free delivery reminder', 'To remind subscribers about free Lagos delivery',
-    'Free Delivery in Lagos on Orders Over ₦100,000', 'Stock up and save on delivery.', `
+  d('list', 'free-delivery', 'Free delivery', 'To remind subscribers about free Lagos delivery',
+    'Free delivery in Lagos on orders over ₦100,000', 'Stock up and save on delivery.', `
 Hello {first name},
 
 Did you know that delivery in Lagos is free on orders over ₦100,000?
@@ -380,8 +380,8 @@ Shop now at {shop link}/shop.html.
 
 ${LOVE}`),
 
-  d('list', 'festive', 'Festive season', 'Late November or early December',
-    'Get Festive-Ready with TIARAEHAIR!', 'Order early so your hair is ready for the season.', `
+  d('list', 'festive', 'Festive', 'Late November or early December',
+    'Get festive-ready with TIARAEHAIR!', 'Order early so your hair is ready for the season.', `
 Hello {first name},
 
 The festive season is almost here, and with it come weddings, owambes, family gatherings and so many beautiful moments to celebrate.
@@ -397,7 +397,7 @@ Wishing you a joyful and beautiful season!
 ${LOVE}`),
 
   d('list', 'new-year', 'New year', 'Early January',
-    'New Year, New Braids!', 'Start the year with a fresh new look.', `
+    'New year, new braids!', 'Start the year with a fresh new look.', `
 Hello {first name},
 
 Happy New Year from all of us at TIARAEHAIR!
@@ -412,8 +412,8 @@ Here’s to a beautiful year ahead!
 
 ${LOVE}`),
 
-  d('list', 'valentines', 'Valentine’s Day', 'Early February',
-    'Fall in Love with Your Braids This Valentine’s', 'Treat yourself to a beautiful new look.', `
+  d('list', 'valentines', 'Valentine’s', 'Early February',
+    'Fall in love with your braids this Valentine’s', 'Treat yourself to a beautiful new look.', `
 Hello {first name},
 
 This Valentine’s Day, why not show yourself a little love?
@@ -427,7 +427,7 @@ Wishing you a lovely Valentine’s Day!
 ${LOVE}`),
 
   d('list', 'mothers-day', 'Mother’s Day', 'Before Mothering Sunday',
-    'Celebrate the Special Women in Your Life', 'Treat Mum to something beautiful this Mother’s Day.', `
+    'Celebrate the special women in your life', 'Treat Mum to something beautiful this Mother’s Day.', `
 Hello {first name},
 
 Mother’s Day is coming up on {date}, and it’s the perfect time to celebrate the special women who mean so much to us.
@@ -443,7 +443,7 @@ Happy Mother’s Day to every amazing mum in our community!
 ${LOVE}`),
 
   d('list', 'black-friday', 'Black Friday', 'Late November',
-    'Our Black Friday Offer Is Here!', 'Our biggest offer of the year starts now.', `
+    'Our Black Friday offer is here!', 'Our biggest offer of the year starts now.', `
 Hello {first name},
 
 It’s here! For Black Friday, enjoy {percentage}% off with the code {code} at checkout.
@@ -457,7 +457,7 @@ Shop now at {shop link}/shop.html.
 ${LOVE}`),
 
   d('list', 'back-to-school', 'Back to school', 'Before the new school term',
-    'Back-to-School Braids, Sorted!', 'Neat, long-lasting styles for the new term.', `
+    'Back-to-school braids, sorted!', 'Neat, long-lasting styles for the new term.', `
 Hello {first name},
 
 A new school term is just around the corner, and we know how important it is to have neat, long-lasting braids ready for the first day.
@@ -473,31 +473,31 @@ Wishing every student a wonderful new term!
 ${LOVE}`),
 
   d('list', 'care-tips', 'Care tips', 'Any time, as a helpful newsletter',
-    'How to Keep Your Braids Looking Fresh for Longer', 'Our favourite tips for beautiful, long-lasting braids.', `
+    'How to keep your braids looking fresh for longer', 'Our favourite tips for beautiful, long-lasting braids.', `
 Hello {first name},
 
 We want your braids to look as good weeks later as they do on install day, so here are our favourite tips.
 
 Before and during your install:
-Mist the hair lightly with water and apply oil sheen before braiding.
-Section the bundles as you install, to make the process smoother.
+• Mist the hair lightly with water and apply oil sheen before braiding.
+• Section the bundles as you install, to make the process smoother.
 
 Every day:
-Wrap your braids in a satin scarf and bonnet at night.
-Keep your scalp clean and avoid product build-up.
-Use oil sheen to keep your braids looking shiny.
-Use a lightweight mousse to tame frizz and keep a clean finish.
+• Wrap your braids in a satin scarf and bonnet at night.
+• Keep your scalp clean and avoid product build-up.
+• Use oil sheen to keep your braids looking shiny.
+• Use a lightweight mousse to tame frizz and keep a clean finish.
 
 Try to avoid:
-Heavy or greasy products that cause build-up.
-Tying your braids up too tightly, as this can create unnecessary tension.
+• Heavy or greasy products that cause build-up.
+• Tying your braids up too tightly, as this can create unnecessary tension.
 
 You’ll find the full routine in our hair guide at {shop link}/guide.html.
 
 ${LOVE}`),
 
   d('list', 'bundle-guide', 'Bundle guide', 'To help subscribers plan their next order',
-    'How Many Bundles Do You Need?', 'Work out exactly how much hair your style needs.', `
+    'How many bundles do you need?', 'Work out exactly how much hair your style needs.', `
 Hello {first name},
 
 One of the questions we hear most is “How many bundles do I need?”
@@ -510,8 +510,8 @@ Still unsure? Message us on Instagram at @tiaraehairco, and we’ll happily help
 
 ${LOVE}`),
 
-  d('list', 'community', 'Community installs', 'To share customer installs',
-    'Your Installs, Our Favourite Part!', 'See how our community is styling TIARAEHAIR.', `
+  d('list', 'community', 'Community', 'To share customer installs',
+    'Your installs, our favourite part!', 'See how our community is styling TIARAEHAIR.', `
 Hello {first name},
 
 One of our favourite things is seeing the beautiful styles you create with TIARAEHAIR.
@@ -524,8 +524,8 @@ Want to be featured next? Tag @tiaraehairco on Instagram when you share your loo
 
 ${LOVE}`),
 
-  d('list', 'new-city', 'New delivery area', 'When delivery opens in a new city',
-    'We Now Deliver to {city}!', 'TIARAEHAIR is now available in {city}.', `
+  d('list', 'new-city', 'New city', 'When delivery opens in a new city',
+    'We now deliver to {city}!', 'TIARAEHAIR is now available in {city}.', `
 Hello {first name},
 
 We have some exciting news! TIARAEHAIR now delivers to {city}.
@@ -539,7 +539,7 @@ Shop now at {shop link}/shop.html.
 ${LOVE}`),
 
   d('list', 'coming-soon', 'Coming soon', 'A few days before a launch',
-    'Something New Is Coming…', 'We can’t wait to share it with you.', `
+    'Something new is coming…', 'We can’t wait to share it with you.', `
 Hello {first name},
 
 We’ve been working on something special, and we can hardly keep it to ourselves!
@@ -551,7 +551,7 @@ As a subscriber, you’ll be the first to know when it arrives on {launch date}.
 ${LOVE}`),
 
   d('list', 'missed-you', 'We miss you', 'For subscribers who haven’t ordered in a while',
-    'We’ve Missed You!', 'A little something to welcome you back.', `
+    'We’ve missed you!', 'A little something to welcome you back.', `
 Hello {first name},
 
 It’s been a while, and we’ve missed you!
@@ -564,8 +564,8 @@ Shop now at {shop link}/shop.html.
 
 ${LOVE}`),
 
-  d('list', 'feedback', 'Feedback request', 'To ask the community for ideas',
-    'We’d Love to Hear From You', 'Help us shape what comes next.', `
+  d('list', 'feedback', 'Feedback', 'To ask the community for ideas',
+    'We’d love to hear from you', 'Help us shape what comes next.', `
 Hello {first name},
 
 At TIARAEHAIR, we listen to every customer and keep looking for ways to do better. Your feedback shapes what we do next, so we’d love to hear from you.
@@ -578,8 +578,8 @@ Thank you for being part of our community!
 
 ${LOVE}`),
 
-  d('list', 'anniversary', 'Brand anniversary', 'On TIARAE’s anniversary',
-    'Thank You for {years} with TIARAEHAIR!', 'Celebrating our community.', `
+  d('list', 'anniversary', 'Anniversary', 'On TIARAE’s anniversary',
+    'Thank you for {years} with TIARAEHAIR!', 'Celebrating our community.', `
 Hello {first name},
 
 Today, TIARAEHAIR turns {years}, and we couldn’t have done it without you!
@@ -594,6 +594,16 @@ Here’s to many more beautiful hairstyles together!
 
 ${LOVE}`),
 ];
+
+// an emoji at the end of each subject
+const EMOJI = {order: '🛍️', welcome: '✨', signup: '💌', reset: '🔐',
+  'on-its-way': '🚚', 'to-braider': '💇🏾‍♀️', delivered: '📦', review: '💬', delay: '⏳', 'out-of-stock': '📩',
+  'awaiting-payment': '🛒', 'confirm-details': '📍', 'issue-received': '🤍', exchange: '🔄', refund: '💳', cancelled: '📋',
+  'final-sale': '🤎', advice: '💁🏾‍♀️', 'back-in-stock': '🎉', 'thank-you': '💛',
+  launch: '✨', restock: '🙌🏾', 'new-shades': '🎨', offer: '🏷️', 'last-chance': '⏰', 'free-delivery': '🚚', festive: '🎄',
+  'new-year': '🥂', valentines: '❤️', 'mothers-day': '💐', 'black-friday': '🖤', 'back-to-school': '🎒', 'care-tips': '💆🏾‍♀️',
+  'bundle-guide': '📏', community: '📸', 'new-city': '📍', 'coming-soon': '👀', 'missed-you': '🤍', feedback: '💭', anniversary: '🎂'};
+DRAFTS.forEach(x => { if (EMOJI[x.id]) x.subject += ' ' + EMOJI[x.id]; });
 
 // placeholders filled in by the website itself
 const AUTO_FIELDS = ['first name', 'order number', 'items', 'discount', 'delivery', 'total', 'address', 'delivery time', 'shop link', 'reset link', 'unsubscribe link'];
