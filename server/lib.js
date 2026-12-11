@@ -60,7 +60,7 @@ const check = (pw, stored) => new Promise(ok => { const [s, h] = String(stored).
   crypto.scrypt(pw, Buffer.from(s, 'hex'), 64, (e, k) => ok(!e && crypto.timingSafeEqual(k, Buffer.from(h, 'hex')))); });
 
 // ---------- account keys: Vercel environment variables ----------
-const KEYS = {paystackPublic: 'PAYSTACK_PUBLIC_KEY', paystackSecret: 'PAYSTACK_SECRET_KEY', loopsKey: 'LOOPS_API_KEY'};
+const KEYS = {paystackSecret: 'PAYSTACK_SECRET_KEY', loopsKey: 'LOOPS_API_KEY'};
 const keys = async () => { const out = {}; for (const [k, env] of Object.entries(KEYS)) out[k] = process.env[env] || ''; return out; };
 
 // ---------- Paystack ----------

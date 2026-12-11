@@ -39,7 +39,7 @@ const cleanCopy = c => { const out = {}; for (const [pg, m] of Object.entries(c 
 
 const routes = {
   // ---------- storefront ----------
-  'GET config': async () => { const s = await L.getSettings(); return {prices: s.prices, free: s.free, fees: s.fees, soldOut: s.soldOut, copy: s.copy, publicKey: (await L.keys()).paystackPublic}; },
+  'GET config': async () => { const s = await L.getSettings(); return {prices: s.prices, free: s.free, fees: s.fees, soldOut: s.soldOut, copy: s.copy}; },
 
   'GET reviews': async () => { const s = await L.getSettings();
     const reviews = await sql()`select body, name, place, stars from reviews where visible order by sort, id`;
@@ -207,11 +207,11 @@ const routes = {
     const k = await L.keys(); let database = false; try { await sql()`select 1`; database = true; } catch (e) {}
     const get = (url, key) => fetch(url, {headers: {Authorization: `Bearer ${key}`}}).then(async r => ({ok: r.ok, d: await r.json().catch(() => ({}))})).catch(() => ({ok: false, d: {}}));
     const [ps, lp, lc] = await Promise.all([
-      k.paystackSecret ? get('https://api.paystack.co/balance', k.paystackSecret) : null,
+      k.paystackSecret ? get('https://api.paystack.co/transaction?perPage=1', k.paystackSecret) : null,
       k.loopsKey ? get('https://app.loops.so/api/v1/api-key', k.loopsKey) : null,
       k.loopsKey ? get('https://app.loops.so/api/v1/transactional-emails?perPage=1', k.loopsKey) : null]);
     return {database, services: {
-      paystack: {ok: ps ? ps.ok && !!k.paystackPublic : null, mode: /^sk_live_/.test(k.paystackSecret) ? 'live' : k.paystackSecret ? 'test' : ''},
+      paystack: {ok: ps ? ps.ok : null, mode: /_live_/.test(k.paystackSecret) ? 'live' : k.paystackSecret ? 'test' : ''},
       loops: {ok: lp ? lp.ok : null, team: lp && lp.ok ? lp.d.teamName : '', sending: lc ? lc.ok : null}}};
   },
   'POST admin/loops-sync': async (req, res, body) => { const from = Math.max(0, Math.round(+body.from || 0));
