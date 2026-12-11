@@ -7,7 +7,7 @@ const {DRAFTS, fields, camel} = require('./drafts');
 const getDrafts = async () => { const s = await L.getSettings(); return Array.isArray(s.drafts) && s.drafts.length ? s.drafts : DRAFTS; };
 const state = async () => Object.assign({ids: {}, synced: {}, syntax: ''}, (await L.getSettings()).loopsState);
 const saveState = st => L.setSetting('loopsState', st);
-const sender = async () => ({fromName: 'TIARAEHAIR', fromEmail: ((await L.keys()).loopsFrom || 'hello').replace(/@.*/, '')});
+const sender = async () => ({fromName: 'TIARAEHAIR', fromEmail: 'mail'});
 
 // ---------- LMX: the format Loops stores email content in ----------
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
