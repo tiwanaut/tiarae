@@ -58,28 +58,9 @@ const hash = pw => new Promise((ok, no) => { const salt = crypto.randomBytes(16)
 const check = (pw, stored) => new Promise(ok => { const [s, h] = String(stored).split(':'); if (!s || !h) return ok(false);
   crypto.scrypt(pw, Buffer.from(s, 'hex'), 64, (e, k) => ok(!e && crypto.timingSafeEqual(k, Buffer.from(h, 'hex')))); });
 
-// ---------- account keys ----------
-// Each key is read from Vercel's environment variables first, then from the admin panel's Setup page,
-// where TIARAE pastes the keys of its own accounts. Keys saved there are encrypted with SESSION_SECRET.
+// ---------- account keys: Vercel environment variables ----------
 const KEYS = {paystackPublic: 'PAYSTACK_PUBLIC_KEY', paystackSecret: 'PAYSTACK_SECRET_KEY', loopsKey: 'LOOPS_API_KEY', loopsFrom: 'LOOPS_FROM'};
-const boxKey = () => crypto.createHash('sha256').update(secret() + ':keys').digest();
-const seal = v => { const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', boxKey(), iv), e = Buffer.concat([c.update(v, 'utf8'), c.final()]);
-  return [iv, c.getAuthTag(), e].map(b => b.toString('base64url')).join('.'); };
-const unseal = v => { try { const [iv, tag, e] = v.split('.').map(x => Buffer.from(x, 'base64url')), d = crypto.createDecipheriv('aes-256-gcm', boxKey(), iv); d.setAuthTag(tag);
-  return Buffer.concat([d.update(e), d.final()]).toString('utf8'); } catch (err) { return ''; } };
-const savedKeys = async () => { if (!process.env.DATABASE_URL) return {}; const [r] = await sql()`select value from settings where key = 'keys'`; return r ? r.value : {}; };
-let _keys = null, _keysAt = 0;
-const keys = async () => {
-  if (_keys && Date.now() - _keysAt < 30000) return _keys;
-  const saved = await savedKeys().catch(() => ({})), out = {};
-  for (const [k, env] of Object.entries(KEYS)) out[k] = process.env[env] || (saved[k] ? unseal(saved[k]) : '');
-  _keys = out; _keysAt = Date.now(); return out;
-};
-const saveKeys = async (set, remove) => { const saved = await savedKeys();
-  for (const [k, v] of Object.entries(set || {})) if (KEYS[k] && v) saved[k] = seal(v);
-  for (const k of remove || []) delete saved[k];
-  await setSetting('keys', saved); _keys = null; };
-const fromEnv = k => !!process.env[KEYS[k]];
+const keys = async () => { const out = {}; for (const [k, env] of Object.entries(KEYS)) out[k] = process.env[env] || ''; return out; };
 
 // ---------- Paystack ----------
 const paystack = async (path, body) => {
@@ -94,7 +75,7 @@ const paystack = async (path, body) => {
 // ---------- Loops: the mailing list and every email the site sends ----------
 // loopsApi throws with Loops' own message; loops() is the quiet version used for the mailing list
 const loopsApi = async (path, method = 'GET', body) => {
-  const {loopsKey} = await keys(); if (!loopsKey) throw fail(503, 'Loops is not connected yet. Add the key in Setup.');
+  const {loopsKey} = await keys(); if (!loopsKey) throw fail(503, 'Loops is not connected yet.');
   const r = await fetch('https://app.loops.so/api/v1' + path, {method, headers: {Authorization: `Bearer ${loopsKey}`, 'Content-Type': 'application/json'}, body: body ? JSON.stringify(body) : undefined}).catch(() => null);
   if (!r) throw fail(502, 'Loops could not be reached.');
   const d = await r.json().catch(() => ({}));
@@ -110,4 +91,4 @@ const loops = async (path, method = 'GET', body) => {
   } catch (e) { console.error('Loops error', e.message); return null; }
 };
 
-module.exports = {KEYS, keys, saveKeys, fromEnv, loops, loopsApi, crypto, sql, CATALOGUE, DEFAULTS, getSettings, setSetting, send, fail, rawBody, clean, isEmail, site, sign, token, readToken, cookies, setCookie, customer, isAdmin, hash, check, paystack};
+module.exports = {KEYS, keys, loops, loopsApi, crypto, sql, CATALOGUE, DEFAULTS, getSettings, setSetting, send, fail, rawBody, clean, isEmail, site, sign, token, readToken, cookies, setCookie, customer, isAdmin, hash, check, paystack};

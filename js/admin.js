@@ -302,7 +302,7 @@ const pv = (d, vals) => `<div class="mailpv"><div class="mp-h"><b>${render(d.sub
 const emails = async () => { await loadMail();
   const n = k => k === 'sent' ? mail.log.length : mail.drafts.filter(d => d.type === k).length;
   view.innerHTML = head('Emails', 'Drafts written in TIARAE’s voice. Edit and send them from here', '<button class="btn" id="eNew">New draft</button>') +
-    (mail.connected ? '' : '<div class="card notice">Connect Loops in <a class="link" href="#setup">Setup</a> to send emails. Drafts can still be edited.</div>') + `
+    (mail.connected ? '' : '<div class="card notice">Emails send once Loops is connected. Drafts can still be edited.</div>') + `
     <div class="tools"><div class="chips" id="eKinds">${KINDS.map(([k, t]) => `<button class="chip" data-k="${k}" aria-pressed="${k === mailTab}">${t} <span class="cn">${n(k)}</span></button>`).join('')}</div>
       <input class="input" id="q" placeholder="Search"></div><div id="eList"></div>`;
   const last = id => mail.log.find(l => l.draft === id);
@@ -383,42 +383,23 @@ const emailCustomer = async o => { if (!mail) await loadMail();
     <div class="picks">${mail.drafts.filter(d => d.type === 'customer').map(d => `<button data-id="${esc(d.id)}"><b>${esc(d.name)}</b><span>${esc(d.when)}</span></button>`).join('')}</div>`, '', {wide: true});
   $$('.picks button').forEach(b => b.addEventListener('click', () => openDraft(mail.drafts.find(d => d.id === b.dataset.id), {order: o, tab: 'send'}))); };
 
-// ---------- setup: TIARAE's own accounts ----------
-const SERVICES = {
-  paystack: {name: 'Paystack', what: 'Takes payments at checkout', link: 'https://dashboard.paystack.com/#/settings/developers',
-    steps: ['Sign in to Paystack and open <b>Settings</b> then <b>API Keys & Webhooks</b>', 'Copy the public key and the secret key into the boxes above', 'Copy the webhook link into Paystack\'s <b>Live Webhook URL</b> box and save', 'Test keys take trial payments and live keys take real ones'],
-    fields: [['paystackPublic', 'Public key', 'pk_live_…'], ['paystackSecret', 'Secret key', 'sk_live_…']]},
-  loops: {name: 'Loops', what: 'Sends every email and holds the mailing list', link: 'https://app.loops.so/settings?page=api',
-    steps: ['Create a Loops account', 'Under <b>Settings</b> then <b>Domain</b> add the shop\'s domain and verify it', 'Under <b>Settings</b> then <b>API</b> generate a key and paste it above', 'Enter the part of the sending address before the @ such as hello', 'Select Save. The emails are created in Loops the first time they are sent'],
-    fields: [['loopsKey', 'API key', 'Paste the key'], ['loopsFrom', 'Send from', 'hello']]},
-};
+// ---------- status: which accounts are connected ----------
+const SERVICES = {paystack: ['Paystack', 'Payments', 'https://dashboard.paystack.com'], loops: ['Loops', 'Emails and mailing list', 'https://app.loops.so']};
 const setup = async () => { const d = await api('setup');
-  const state = (ok, txt) => ok === null ? '<span class="state">Not connected</span>' : ok ? `<span class="state on">${txt}</span>` : '<span class="state bad">Check the keys</span>';
-  const card = (id, sv) => { const m = SERVICES[id];
-    const note = id === 'paystack' ? (sv.mode === 'live' ? 'Live' : 'Test mode') : id === 'loops' ? esc(sv.team) : '';
-    const fs = m.fields.map(([k]) => sv.fields[k]);
-    return `<div class="card" data-svc="${id}"><div class="top"><div><h3>${m.name}</h3><p>${m.what}</p></div>${state(sv.ok, `Connected${note ? ' · ' + note : ''}`)}</div>
-      <div class="grid">${m.fields.map(([k, label, ph]) => { const f = sv.fields[k];
-        return `<label class="f">${label}<input class="input" data-k="${k}" ${k === 'paystackSecret' || k === 'loopsKey' ? 'type="password" autocomplete="off"' : ''} placeholder="${esc(f.set ? f.hint : ph)}"${f.env ? ' disabled title="Set in Vercel"' : ''}></label>`; }).join('')}</div>
-      ${id === 'loops' && sv.ok && sv.sending === false ? '<p class="hint" style="margin-top:12px">Loops accepted the key but did not allow the admin panel to create emails. Ask Loops support to turn on API access to emails for this account.</p>' : ''}
-      ${id === 'paystack' ? `<div class="copyrow"><input class="input" readonly value="${esc(d.webhook)}"><button class="btn g" data-copy="${esc(d.webhook)}">Copy link</button></div>` : ''}
-      <div class="foot"><button class="btn" data-save>Save</button>${fs.some(f => f.set && !f.env) ? '<button class="btn g" data-remove>Disconnect</button>' : ''}
-        ${id === 'loops' && sv.ok ? '<button class="btn g" data-sync>Sync list</button>' : ''}<a class="link" href="${m.link}" target="_blank" rel="noopener" style="margin-left:auto">Open ${m.name}</a></div>
-      <details><summary>How to connect</summary><ol>${m.steps.map(x => `<li>${x}</li>`).join('')}</ol></details></div>`; };
-  view.innerHTML = head('Setup', 'Connect TIARAE\'s own accounts. Keys are stored encrypted.') + `
-    <div class="card"><div class="top"><div><h3>Database</h3><p>Stores orders and accounts</p></div>${d.database ? '<span class="state on">Connected</span>' : '<span class="state">Not connected</span>'}</div>
-      ${d.database ? '' : '<p class="hint" style="margin-top:12px">The website manager connects this in Vercel. Keys can be saved once it is connected.</p>'}</div>
-    ${Object.entries(d.services).map(([id, sv]) => card(id, sv)).join('')}`;
-  $$('[data-svc]', view).forEach(c => { const id = c.dataset.svc, name = SERVICES[id].name;
-    $('[data-save]', c).addEventListener('click', e => { const set = {}; $$('[data-k]', c).forEach(i => { if (i.value.trim()) set[i.dataset.k] = i.value.trim(); });
-      if (!Object.keys(set).length) return toast('Paste a key first', true);
-      run(e.currentTarget, async () => { await api('setup', {set}); await setup(); }, `${name} saved`); });
-    const rm = $('[data-remove]', c); rm && rm.addEventListener('click', e => { if (confirm(`Disconnect ${name}?`)) run(e.currentTarget, async () => { await api('setup', {remove: SERVICES[id].fields.map(f => f[0])}); await setup(); }, `${name} disconnected`); });
-    const cp = $('[data-copy]', c); cp && cp.addEventListener('click', () => navigator.clipboard.writeText(cp.dataset.copy).then(() => toast('Copied'), () => toast('Copy failed', true)));
-    const sy = $('[data-sync]', c); sy && sy.addEventListener('click', e => run(e.currentTarget, async () => { let from = 0, total = 1;
-      while (from < total) { const r = await api('loops-sync', {from}); total = r.total; if (r.done === from) break; from = r.done; sy.textContent = `Sending ${from} of ${total}`; }
-      sy.textContent = 'Sync list'; }, 'Subscribers sent to Loops'));
-  });
+  const state = (ok, txt) => ok === null || ok === undefined ? '<span class="state">Not connected</span>' : ok ? `<span class="state on">${txt}</span>` : '<span class="state bad">Not working</span>';
+  const card = (name, what, ok, note, extra, link, site, btn = '') => `<div class="card"><div class="top"><div><h3>${name}</h3><p>${what}</p></div>${state(ok, `Connected${note ? ' · ' + note : ''}`)}</div>${extra}
+    <div class="foot">${btn}<a class="link" href="${link}" target="_blank" rel="noopener" style="margin-left:auto">Open ${site}</a></div></div>`;
+  const ps = d.services.paystack, lp = d.services.loops;
+  view.innerHTML = head('Status', 'Accounts the website runs on.') +
+    card('Database', 'Orders and accounts', d.database, '', '', 'https://supabase.com/dashboard', 'Supabase') +
+    card(...SERVICES.paystack.slice(0, 2), ps.ok, ps.mode === 'live' ? 'Live' : ps.mode ? 'Test mode' : '', '', SERVICES.paystack[2], 'Paystack') +
+    card(...SERVICES.loops.slice(0, 2), lp.ok, esc(lp.team),
+      lp.ok && lp.sending === false ? '<p class="hint" style="margin-top:12px">Loops accepted the key but not email sending. Ask Loops support to turn on API access to emails.</p>' : '',
+      SERVICES.loops[2], 'Loops', lp.ok ? '<button class="btn g" data-sync>Sync list</button>' : '') +
+    '<p class="hint">Keys are held in Vercel by the website manager.</p>';
+  const sy = $('[data-sync]', view); sy && sy.addEventListener('click', e => run(e.currentTarget, async () => { let from = 0, total = 1;
+    while (from < total) { const r = await api('loops-sync', {from}); total = r.total; if (r.done === from) break; from = r.done; sy.textContent = `${from} of ${total}`; }
+    sy.textContent = 'Sync list'; }, 'Subscribers sent to Loops'));
 };
 
 // ---------- preview: the shop in the side panel, showing unsaved wording while it is edited ----------
@@ -480,13 +461,13 @@ const HELP = {
   prices: ['Prices', ['Change a price or fee and select <b>Save</b> in the bar at the bottom', 'Tap a shade under Sold out to stop it being bought. Tap again to restock', 'Select <b>Add code</b> for a discount code and enter the percentage off', 'Choose a sign-up code to show new subscribers'], 'If the free delivery amount changes also update the banner and FAQs in Website then Copy.'],
   copy: ['Copy', ['Choose a page on the left. Menu, footer and pop-ups are under All pages', 'Edit any box. A dot marks each change', 'Select <b>Preview</b> to see the page beside your edits', 'Select <b>Save</b> in the bar at the bottom to publish', 'Select <b>Restore</b> under a box to undo a change'], 'Email wording is edited under Emails.'],
   todo: ['To-do', ['Select <b>New task</b> or + on a column to add one', 'Drag a card to another column to move it', 'Select a card to edit, move or delete it'], 'On a phone, open a card and change its status.'],
-  setup: ['Setup', ['Each card shows whether an account is connected', 'Paste a new key and select Save to replace one', 'Open How to connect on a card for the steps'], 'Keys are stored encrypted and never shown in full.'],
+  setup: ['Status', ['Each card shows whether an account is connected', 'Select <b>Sync list</b> once to copy existing subscribers to Loops', 'If a card shows Not working, contact the website manager'], 'Keys are held in Vercel by the website manager.'],
 };
 const ACCOUNTS = [
   ['Supabase', 'Database', 'https://supabase.com/dashboard', ['Holds orders, customers, reviews and settings', 'Sign in to Supabase to see usage or restore a backup under <b>Database</b> then <b>Backups</b>', 'The connection string lives in Vercel as DATABASE_URL. Change it only with the website manager']],
-  ['Paystack', 'Payments', 'https://dashboard.paystack.com', ['Payments and refunds are under <b>Transactions</b>', 'Keys are under <b>Settings</b> then <b>API Keys & Webhooks</b>', 'If a key changes paste the new one in Setup', 'The webhook link in Setup must match Paystack\'s Live Webhook URL']],
-  ['Vercel', 'Hosting', 'https://vercel.com/dashboard', ['Hosts the shop and this admin panel', '<b>Deployments</b> shows each update to the site', '<b>Settings</b> then <b>Domains</b> holds the shop and admin addresses', '<b>Settings</b> then <b>Environment Variables</b> holds the admin password', 'Redeploy after changing a variable']],
-  ['Loops', 'Emails and newsletters', 'https://app.loops.so', ['Sends the order, welcome, mailing list and password emails', 'Their wording is edited on the Emails page here', 'Sent newsletters appear under <b>Campaigns</b>', 'New subscribers arrive automatically and unsubscribes are respected', 'If the key changes paste the new one in Setup']],
+  ['Paystack', 'Payments', 'https://dashboard.paystack.com', ['Payments and refunds are under <b>Transactions</b>', 'Keys are under <b>Settings</b> then <b>API Keys & Webhooks</b>', 'Keys are held in Vercel by the website manager']],
+  ['Vercel', 'Hosting', 'https://vercel.com/dashboard', ['Hosts the shop and this admin panel', '<b>Deployments</b> shows each update to the site', '<b>Settings</b> then <b>Domains</b> holds the shop and admin addresses', '<b>Settings</b> then <b>Environment Variables</b> holds the admin password and account keys', 'Redeploy after changing a variable']],
+  ['Loops', 'Emails and newsletters', 'https://app.loops.so', ['Sends the order, welcome, mailing list and password emails', 'Their wording is edited on the Emails page here', 'Sent newsletters appear under <b>Campaigns</b>', 'New subscribers arrive automatically and unsubscribes are respected']],
 ];
 const help = () => { const cur = HELP[current] ? current : 'overview';
   const topic = (k, [t, steps, note]) => `<details${k === cur ? ' open' : ''}><summary>${t}</summary><ol>${steps.map(x => `<li>${x}</li>`).join('')}</ol>${note ? `<p>${note}</p>` : ''}</details>`;

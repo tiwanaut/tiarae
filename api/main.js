@@ -202,26 +202,18 @@ const routes = {
     return LP.campaign(d, {'shop link': L.site(), ...Object(body.vars)}, {test, list: clean(body.list, 60), when: when && when.toISOString()}); },
   'GET admin/email-lists': async () => ({lists: ((await L.loopsApi('/lists').catch(() => [])) || []).map(l => ({id: l.id, name: l.name}))}),
 
-  // ---------- setup: TIARAE's own accounts ----------
+  // ---------- status: which accounts are connected (keys live in Vercel) ----------
   'GET admin/setup': async () => {
     const k = await L.keys(); let database = false; try { await sql()`select 1`; database = true; } catch (e) {}
-    const field = n => ({set: !!k[n], env: L.fromEnv(n), hint: !k[n] ? '' : n === 'paystackSecret' || n === 'loopsKey' ? '•••• ' + k[n].slice(-4) : k[n]});
-    const get = (url, key) => fetch(url, {headers: {Authorization: `Bearer ${key}`}}).then(async r => ({ok: r.ok, status: r.status, d: await r.json().catch(() => ({}))})).catch(() => ({ok: false, d: {}}));
+    const get = (url, key) => fetch(url, {headers: {Authorization: `Bearer ${key}`}}).then(async r => ({ok: r.ok, d: await r.json().catch(() => ({}))})).catch(() => ({ok: false, d: {}}));
     const [ps, lp, lc] = await Promise.all([
       k.paystackSecret ? get('https://api.paystack.co/balance', k.paystackSecret) : null,
       k.loopsKey ? get('https://app.loops.so/api/v1/api-key', k.loopsKey) : null,
       k.loopsKey ? get('https://app.loops.so/api/v1/transactional-emails?perPage=1', k.loopsKey) : null]);
-    return {database, site: L.site(), webhook: `${L.site()}/api/paystack-webhook`, services: {
-      paystack: {ok: ps ? ps.ok && !!k.paystackPublic : null, mode: /^sk_live_/.test(k.paystackSecret) ? 'live' : k.paystackSecret ? 'test' : '', fields: {paystackPublic: field('paystackPublic'), paystackSecret: field('paystackSecret')}},
-      loops: {ok: lp ? lp.ok : null, team: lp && lp.ok ? lp.d.teamName : '', sending: lc ? lc.ok : null, fields: {loopsKey: field('loopsKey'), loopsFrom: field('loopsFrom')}}}};
+    return {database, services: {
+      paystack: {ok: ps ? ps.ok && !!k.paystackPublic : null, mode: /^sk_live_/.test(k.paystackSecret) ? 'live' : k.paystackSecret ? 'test' : ''},
+      loops: {ok: lp ? lp.ok : null, team: lp && lp.ok ? lp.d.teamName : '', sending: lc ? lc.ok : null}}};
   },
-  'POST admin/setup': async (req, res, body) => {
-    const set = {}, remove = [];
-    for (const n of Object.keys(L.KEYS)) { const v = clean(body.set && body.set[n], 300); if (v) set[n] = v; if ((body.remove || []).includes(n)) remove.push(n); }
-    if (set.paystackPublic && !/^pk_(test|live)_\w+$/.test(set.paystackPublic)) throw fail(400, 'The public key starts with pk_live_ or pk_test_.');
-    if (set.paystackSecret && !/^sk_(test|live)_\w+$/.test(set.paystackSecret)) throw fail(400, 'The secret key starts with sk_live_ or sk_test_.');
-    if (set.loopsFrom) { set.loopsFrom = set.loopsFrom.replace(/@.*/, '').toLowerCase(); if (!/^[a-z0-9._-]+$/.test(set.loopsFrom)) throw fail(400, 'Enter the part before the @ such as hello.'); }
-    await L.saveKeys(set, remove); return {ok: true}; },
   'POST admin/loops-sync': async (req, res, body) => { const from = Math.max(0, Math.round(+body.from || 0));
     const rows = await sql()`select email, source from subscribers where unsubscribed_at is null order by created_at, email limit 25 offset ${from}`;
     const [{n}] = await sql()`select count(*)::int as n from subscribers where unsubscribed_at is null`;
