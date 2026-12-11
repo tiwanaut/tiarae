@@ -39,7 +39,8 @@ const fail = (status, message) => Object.assign(new Error(message), {status});
 const rawBody = req => new Promise((ok, no) => { const c = []; req.on('data', d => c.push(d)); req.on('end', () => ok(Buffer.concat(c))); req.on('error', no); });
 const clean = (v, max = 200) => String(v == null ? '' : v).trim().slice(0, max);
 const isEmail = v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
-const site = () => (process.env.SITE_URL || 'https://tiarae.vercel.app').replace(/\/$/, '');
+// The shop's address: Vercel's production domain (the custom domain once added), or SITE_URL to override
+const site = () => (process.env.SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? 'https://' + process.env.VERCEL_PROJECT_PRODUCTION_URL : 'https://tiarae.vercel.app')).replace(/\/$/, '');
 
 // ---------- signed cookies for customers (ti_s) and the admin panel (ti_a) ----------
 const secret = () => { if (!process.env.SESSION_SECRET) throw fail(503, 'SESSION_SECRET is not set.'); return process.env.SESSION_SECRET; };
