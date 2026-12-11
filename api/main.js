@@ -229,8 +229,9 @@ const routes = {
     return {done: from + rows.length, total: n}; },
 
   'GET admin/settings': async () => ({settings: await L.getSettings(), catalogue: L.CATALOGUE}),
-  'POST admin/settings': async (req, res, body) => { const allowed = ['prices', 'free', 'fees', 'soldOut', 'discounts', 'welcomeCode', 'reviewSummary', 'copy'];
+  'POST admin/settings': async (req, res, body) => { const allowed = ['prices', 'free', 'fees', 'soldOut', 'discounts', 'welcomeCode', 'reviewSummary', 'copy', 'todos'];
     if ('copy' in body) body.copy = cleanCopy(body.copy);
+    if ('todos' in body) body.todos = (Array.isArray(body.todos) ? body.todos : []).slice(0, 500).map(t => ({id: String(t.id || '').slice(0, 40), title: String(t.title || '').slice(0, 200), note: String(t.note || '').slice(0, 4000), status: ['Planning', 'In progress', 'Completed'].includes(t.status) ? t.status : 'Planning', due: /^\d{4}-\d{2}-\d{2}$/.test(t.due || '') ? t.due : ''})).filter(t => t.id && t.title);
     for (const k of allowed) if (k in body) await L.setSetting(k, body[k]); return {ok: true}; },
 };
 

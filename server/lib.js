@@ -22,6 +22,7 @@ const DEFAULTS = {
   discounts: {},
   welcomeCode: '',
   reviewSummary: {rating: '4.8', count: 104},
+  todos: [],  // to-do board: [{id, title, note, status, due}]
   copy: {},   // website wording changed in the admin panel: {page: {original: replacement}}
 };
 const getSettings = async () => {

@@ -45,6 +45,9 @@ addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.retur
 const SHOP = location.hostname.startsWith('admin.') ? `${location.protocol}//${location.host.replace(/^admin\./, '')}` : location.origin;
 $('#toShop').addEventListener('click', () => { closeMenu(); preview('/'); });
 $('#helpBtn').addEventListener('click', () => { closeMenu(); help(); });
+const theme = t => { document.documentElement.dataset.theme = t; $('#themeT').textContent = t === 'dark' ? 'Light' : 'Dark'; try { localStorage.setItem('tiTheme', t); } catch (e) {} };
+theme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+$('#themeBtn').addEventListener('click', () => theme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
 const closeMenu = () => $('aside').classList.remove('open');
 $('#menuBtn').addEventListener('click', () => $('aside').classList.toggle('open'));
 $$('aside nav a').forEach(a => a.addEventListener('click', closeMenu));
@@ -59,13 +62,16 @@ const route = async () => {
   setDirty(false); if (panel === 'edit') closeDrawer();
   const v = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'overview'; current = v;
   if (panel === 'help') help();
-  $$('aside nav a').forEach(a => a.getAttribute('href') === '#' + v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  $$('aside nav a').forEach(a => a.getAttribute('href') === '#' + v || (a.hasAttribute('data-web') && WEB.some(([k]) => k === v)) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   const fresh = view.cloneNode(false); view.replaceWith(fresh); view = fresh; // drops the last page's listeners
   view.innerHTML = '<div class="skel" style="width:30%;height:26px"></div><div class="skel"></div><div class="skel"></div><div class="skel" style="width:70%"></div>';
   try { await VIEWS[v](); } catch (err) { view.innerHTML = `<div class="head"><div><h1>Something went wrong</h1><p>${esc(err.message)}</p></div></div>`; }
   view.classList.add('in'); };
 addEventListener('hashchange', route);
-const head = (title, sub, actions) => `<div class="head"><div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${actions ? `<div class="act">${actions}</div>` : ''}</div>`;
+const WEB = [['copy', 'Copy'], ['prices', 'Prices'], ['reviews', 'Reviews']];
+const head = (title, sub, actions) => { const web = WEB.some(([k]) => k === current);
+  return `<div class="head"><div><h1>${web ? 'Website' : title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${actions ? `<div class="act">${actions}</div>` : ''}</div>` +
+    (web ? `<nav class="tabs">${WEB.map(([k, n]) => `<a href="#${k}"${k === current ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav>` : ''); };
 const compact = n => n >= 1e6 ? '₦' + (n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace(/\.0$/, '') + 'm' : n >= 1e3 ? '₦' + Math.round(n / 1e3) + 'k' : '₦' + n;
 const pill = s => `<span class="pill ${esc(s.split(' ')[0])}">${esc(s)}</span>`;
 
@@ -90,9 +96,9 @@ const overview = async () => {
     $('#kS').textContent = naira(data.totals.sales); $('#kSl').textContent = 'Sales, ' + range.replace('last ', '');
     $('#kO').textContent = data.totals.orders; $('#kOl').textContent = 'Orders, ' + range.replace('last ', '');
     $('#cMain').innerHTML = `<h3>${mName} · ${range}</h3><div class="big">${fmt(data.totals[ov.metric])}</div><div class="chart" id="bars"></div>
-      <button class="link" id="asTable" style="margin-top:10px">Show as table</button><div id="tbl2" hidden></div>`;
+      <button class="link" id="asTable" style="margin-top:10px">Table</button><div id="tbl2" hidden></div>`;
     barChart($('#bars'), data.series.map(x => ({label: label(x.d, data.step), v: x[ov.metric]})), fmt);
-    $('#asTable').addEventListener('click', e => { const t = $('#tbl2'); t.hidden = !t.hidden; e.target.textContent = t.hidden ? 'Show as table' : 'Hide table';
+    $('#asTable').addEventListener('click', e => { const t = $('#tbl2'); t.hidden = !t.hidden; e.target.textContent = t.hidden ? 'Table' : 'Chart';
       t.innerHTML = `<table class="ttable"><thead><tr><th>${data.step === 'month' ? 'Month' : data.step === 'week' ? 'Week' : 'Day'}</th><th class="num">${mName}</th></tr></thead><tbody>${data.series.map(x => `<tr><td>${label(x.d, data.step)}</td><td class="num">${fmt(x[ov.metric])}</td></tr>`).join('')}</tbody></table>`; });
     const hb = (title, rows, note) => { const max = Math.max(1, ...rows.map(r => r[ov.metric]));
       return `<h3>${title}</h3>${rows.length && rows.some(r => r[ov.metric]) ? `<div class="hbars">${rows.map(r => `<div class="hb"><span class="nm" title="${esc(r.name)}">${esc(r.name)}</span><span class="t"><i style="width:${r[ov.metric] / max * 100}%"></i></span><b>${fmt(r[ov.metric])}</b></div>`).join('')}</div>${note ? `<p class="hint" style="margin-top:12px">${note}</p>` : ''}` : '<div class="empty" style="padding:28px 0">No sales in this period</div>'}`; };
@@ -133,7 +139,7 @@ const orders = async () => {
   const [s, d] = await Promise.all([api('summary'), api(`orders?status=${encodeURIComponent(ord.status)}&q=${encodeURIComponent(ord.q)}`)]);
   $('#nOrders').textContent = s.to_send || '';
   view.innerHTML = head('Orders', '', '<button class="btn g" id="oCsv">Export</button>') + `
-  <div class="tools"><div class="chips">${['', ...d.statuses].map(x => `<button class="chip" data-st="${x}" aria-pressed="${x === ord.status}">${x || 'All'}</button>`).join('')}</div>
+  <div class="tools"><div class="chips">${['', ...d.statuses].map(x => `<button class="chip" data-st="${x}" aria-pressed="${x === ord.status}">${({'Awaiting payment': 'Unpaid', 'Out for delivery': 'Delivering'})[x] || x || 'All'}</button>`).join('')}</div>
     <input class="input" id="oQ" placeholder="Search" value="${esc(ord.q)}" style="margin-left:auto"></div>
   <div class="tbl"><table class="cards"><thead><tr><th>Order</th><th>Customer</th><th>Delivery</th><th class="num">Total</th><th>Status</th><th class="num">Placed</th></tr></thead><tbody>
   ${d.orders.map(orderRow).join('')}
@@ -152,8 +158,8 @@ const openOrder = (o, statuses = ['Awaiting payment', 'Paid', 'Processing', 'Out
     <div class="items">${o.items.map(x => `<div><span>${x.q} × ${esc(x.name)} ${esc(x.s)} ${inches(x.l)}</span><span>${naira(x.price * x.q)}</span></div>`).join('')}
       ${o.discount ? `<div><span>Discount ${esc(o.code)}</span><span>–${naira(o.discount)}</span></div>` : ''}<div><span>Delivery</span><span>${o.delivery ? naira(o.delivery) : 'Free'}</span></div><div class="tot"><span>Total</span><span>${naira(o.total)}</span></div></div>
     <label class="f">Status<select class="input" id="dSt">${statuses.map(x => `<option${x === o.status ? ' selected' : ''}>${x}</option>`).join('')}</select></label>
-    <label class="f">Note for the team<textarea class="input" id="dNt" rows="3" placeholder="Rider name or anything else">${esc(o.notes || '')}</textarea></label>`,
-    '<button class="btn g" id="dMail">Email customer</button><button class="btn g" data-close>Cancel</button><button class="btn" id="dSave">Save</button>');
+    <label class="f">Note<textarea class="input" id="dNt" rows="3" placeholder="Rider name or anything else">${esc(o.notes || '')}</textarea></label>`,
+    '<button class="btn g" id="dMail">Email</button><button class="btn g" data-close>Cancel</button><button class="btn" id="dSave">Save</button>');
   $('[data-close]').addEventListener('click', closeDrawer); $('#dMail').addEventListener('click', () => emailCustomer(o));
   $('#dSave').addEventListener('click', e => run(e.currentTarget, async () => { await api('order-status', {number: o.number, status: $('#dSt').value, notes: $('#dNt').value}); closeDrawer(); VIEWS[current](); }, 'Order updated'));
 };
@@ -252,9 +258,9 @@ const copyTab = async () => { const [{settings: s}, man] = await Promise.all([ap
   const clone = o => JSON.parse(JSON.stringify(o || {}));
   let copy = clone(s.copy);
   const pages = man.pages, count = id => Object.keys(copy[id] || {}).length;
-  view.innerHTML = head('Website copy', 'Edit any wording on the site', '<button class="btn g" id="cPrev">Preview</button>') + '<div class="copy"><div class="pages" id="cPages"></div><div class="fields" id="cList"></div></div>';
+  view.innerHTML = head('Copy', 'Edit any wording on the site', '<button class="btn g" id="cPrev">Preview</button>') + '<div class="copy"><div class="pages" id="cPages"></div><div class="fields" id="cList"></div></div>';
   const list = $('#cList', view);
-  const nav = () => { $('#cPages', view).innerHTML = pages.map(g => [g.id, g.id === 'all' ? 'Every page' : g.name]).map(([id, n]) => `<button data-pg="${id}" aria-current="${id === copyPg}">${esc(n)}${count(id) ? `<span class="n">${count(id)}</span>` : ''}</button>`).join(''); };
+  const nav = () => { $('#cPages', view).innerHTML = pages.map(g => [g.id, g.id === 'all' ? 'All pages' : g.name]).map(([id, n]) => `<button data-pg="${id}" aria-current="${id === copyPg}">${esc(n)}${count(id) ? `<span class="n">${count(id)}</span>` : ''}</button>`).join(''); };
   const draw = () => { nav();
     { const g = pages.find(x => x.id === copyPg), mine = copy[copyPg] || {};
       list.innerHTML = `<input class="input q" id="cQ" placeholder="Search ${esc(g.id === 'all' ? 'every page' : g.name)}">` + g.items.map(t => { const ch = t in mine;
@@ -284,7 +290,7 @@ const ORDER_FIELDS = o => ({'first name': String(o.name || '').split(' ')[0], 'o
   'delivery time': o.city === 'lagos' ? 'Orders in Lagos are delivered within 24 to 48 hours.' : 'Orders to Ibadan take 2 to 5 working days.'});
 const SAMPLE = {'first name': 'Ada', 'order number': 'TH-10001', items: 'Amara Curls Black 24 inches × 6', discount: 'None', delivery: 'Free', total: '₦54,000',
   address: 'Ada Obi, 12 Admiralty Way, Lekki, Lagos', 'delivery time': 'Orders in Lagos are delivered within 24 to 48 hours.', 'reset link': 'https://tiaraehair.com/reset.html', 'unsubscribe link': 'https://tiaraehair.com/unsubscribe'};
-const KINDS = [['auto', 'Automatic'], ['customer', 'To a customer'], ['list', 'To the mailing list'], ['sent', 'Sent']];
+const KINDS = [['auto', 'Automatic'], ['customer', 'Customer'], ['list', 'Mailing list'], ['sent', 'Sent']];
 let mail = null, mailTab = 'customer';
 const loadMail = async () => { mail = await api('emails'); return mail; };
 const saveMail = async () => { const r = await api('emails', {drafts: mail.drafts}); if (r.warning) toast(r.warning, true); return r; };
@@ -325,12 +331,12 @@ const openDraft = async (d, ctx = {}) => { if (!mail) await loadMail();
     if (tab === 'edit') {
       $('#dBody').innerHTML = `${auto ? `<p class="hint" style="margin-bottom:16px">${esc(d.when)}. Saving updates the email in Loops.</p>` : ''}
         ${auto ? '' : `<label class="f">Name<input class="input" data-e="name" value="${esc(d.name)}" placeholder="Order on its way"></label>
-        <label class="f">When to use it<input class="input" data-e="when" value="${esc(d.when)}" placeholder="When the rider collects an order"></label>`}
+        <label class="f">Use case<input class="input" data-e="when" value="${esc(d.when)}" placeholder="When the rider collects an order"></label>`}
         <label class="f">Subject<input class="input" data-e="subject" value="${esc(d.subject)}"></label>
-        <label class="f">Preview text<input class="input" data-e="preview" value="${esc(d.preview)}" placeholder="Shown after the subject in most inboxes"></label>
+        <label class="f">Preview<input class="input" data-e="preview" value="${esc(d.preview)}" placeholder="Shown after the subject in most inboxes"></label>
         <label class="f">Message<textarea class="input" data-e="body" rows="14">${esc(d.body)}</textarea></label>
         <p class="hint" style="margin-top:8px">Words in {curly brackets} are filled in when sending. ${list ? '{first name} becomes each subscriber’s name.' : '{first name}, {order number}, {items}, {total}, {address} and {delivery time} fill in from an order.'} {shop link} becomes the shop’s address.</p>
-        ${def && (def.subject !== d.subject || def.body !== d.body || def.preview !== d.preview) ? '<button class="link" id="eRestore" style="margin-top:10px">Restore the original wording</button>' : ''}`;
+        ${def && (def.subject !== d.subject || def.body !== d.body || def.preview !== d.preview) ? '<button class="link" id="eRestore" style="margin-top:10px">Restore</button>' : ''}`;
       $('#dBody').oninput = null;
       $('#dFoot').innerHTML = `${auto || d.fresh ? '<span></span>' : '<button class="btn g" id="eDup">Duplicate</button>'}${!auto && !def && !d.fresh ? '<button class="btn g" id="eDel">Delete</button>' : ''}<button class="btn" id="eSave">Save</button>`;
       $$('#dBody textarea').forEach(grow);
@@ -350,7 +356,7 @@ const openDraft = async (d, ctx = {}) => { if (!mail) await loadMail();
         <input class="input" type="datetime-local" id="eAt" hidden style="margin-top:8px">
         <div class="copyrow" style="margin-top:16px"><input class="input" id="eTest" type="email" placeholder="Send a test to"><button class="btn g" id="eTestB">Send test</button></div>` : ''}
       <p class="hint" style="margin:18px 0 8px">${list ? 'Preview. Each subscriber sees their own name' : 'Preview'}</p><div id="ePv"></div>`;
-    $('#dFoot').innerHTML = `<span class="hint" id="eLeft"></span><button class="btn" id="eSend">${list ? 'Send to mailing list' : 'Send'}</button>`;
+    $('#dFoot').innerHTML = `<span class="hint" id="eLeft"></span><button class="btn" id="eSend">${list ? 'Send all' : 'Send'}</button>`;
     const refresh = () => { $$('[data-v]').forEach(i => vals[i.dataset.v] = i.value.trim()); const shown = list ? {...vals, 'first name': 'Ada'} : vals;
       $('#ePv').innerHTML = pv(d, shown); const left = ask.filter(f => !vals[f] && f !== 'first name').length;
       $('#eLeft').textContent = left ? `${left} to fill in` : ''; };
@@ -395,9 +401,9 @@ const setup = async () => { const d = await api('setup');
       <div class="grid">${m.fields.map(([k, label, ph]) => { const f = sv.fields[k];
         return `<label class="f">${label}<input class="input" data-k="${k}" ${k === 'paystackSecret' || k === 'loopsKey' ? 'type="password" autocomplete="off"' : ''} placeholder="${esc(f.set ? f.hint : ph)}"${f.env ? ' disabled title="Set in Vercel"' : ''}></label>`; }).join('')}</div>
       ${id === 'loops' && sv.ok && sv.sending === false ? '<p class="hint" style="margin-top:12px">Loops accepted the key but did not allow the admin panel to create emails. Ask Loops support to turn on API access to emails for this account.</p>' : ''}
-      ${id === 'paystack' ? `<div class="copyrow"><input class="input" readonly value="${esc(d.webhook)}"><button class="btn g" data-copy="${esc(d.webhook)}">Copy webhook link</button></div>` : ''}
+      ${id === 'paystack' ? `<div class="copyrow"><input class="input" readonly value="${esc(d.webhook)}"><button class="btn g" data-copy="${esc(d.webhook)}">Copy link</button></div>` : ''}
       <div class="foot"><button class="btn" data-save>Save</button>${fs.some(f => f.set && !f.env) ? '<button class="btn g" data-remove>Disconnect</button>' : ''}
-        ${id === 'loops' && sv.ok ? '<button class="btn g" data-sync>Send current subscribers</button>' : ''}<a class="link" href="${m.link}" target="_blank" rel="noopener" style="margin-left:auto">Open ${m.name}</a></div>
+        ${id === 'loops' && sv.ok ? '<button class="btn g" data-sync>Sync list</button>' : ''}<a class="link" href="${m.link}" target="_blank" rel="noopener" style="margin-left:auto">Open ${m.name}</a></div>
       <details><summary>How to connect</summary><ol>${m.steps.map(x => `<li>${x}</li>`).join('')}</ol></details></div>`; };
   view.innerHTML = head('Setup', 'Connect TIARAE\'s own accounts. Keys are stored encrypted.') + `
     <div class="card"><div class="top"><div><h3>Database</h3><p>Stores orders and accounts</p></div>${d.database ? '<span class="state on">Connected</span>' : '<span class="state">Not connected</span>'}</div>
@@ -411,7 +417,7 @@ const setup = async () => { const d = await api('setup');
     const cp = $('[data-copy]', c); cp && cp.addEventListener('click', () => navigator.clipboard.writeText(cp.dataset.copy).then(() => toast('Copied'), () => toast('Copy failed', true)));
     const sy = $('[data-sync]', c); sy && sy.addEventListener('click', e => run(e.currentTarget, async () => { let from = 0, total = 1;
       while (from < total) { const r = await api('loops-sync', {from}); total = r.total; if (r.done === from) break; from = r.done; sy.textContent = `Sending ${from} of ${total}`; }
-      sy.textContent = 'Send current subscribers'; }, 'Subscribers sent to Loops'));
+      sy.textContent = 'Sync list'; }, 'Subscribers sent to Loops'));
   });
 };
 
@@ -429,23 +435,58 @@ const preview = path => {
   $('#pvReload').addEventListener('click', () => { f.src = f.src; });
 };
 
+// ---------- to-do: a board of tasks in three columns ----------
+const COLS = ['Planning', 'In progress', 'Completed'];
+let todos = [];
+const saveTodos = () => api('settings', {todos});
+const todo = async () => { const {settings} = await api('settings'); todos = settings.todos || [];
+  const draw = () => { view.innerHTML = head('To-do', '', '<button class="btn" id="tAdd">New task</button>') + `<div class="board">${COLS.map(c => { const list = todos.filter(t => t.status === c);
+    return `<div class="col" data-s="${c}"><h3><span class="dot"></span>${c} <span class="cn">${list.length}</span><button class="x" data-new="${c}" aria-label="Add to ${c}"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></h3>
+      ${list.map(t => `<button class="task" draggable="true" data-id="${esc(t.id)}"><b>${esc(t.title)}</b>${t.due || t.note ? `<small>${t.due ? day(t.due) : ''}${t.due && t.note ? ' · ' : ''}${t.note ? esc(t.note.split('\n')[0].slice(0, 60)) : ''}</small>` : ''}</button>`).join('') || '<div class="empty">None</div>'}</div>`; }).join('')}</div>`;
+    $('#tAdd').addEventListener('click', () => editTask({status: 'Planning'}, draw));
+    $$('[data-new]', view).forEach(b => b.addEventListener('click', () => editTask({status: b.dataset.new}, draw)));
+    $$('.task', view).forEach(el => { const t = todos.find(x => x.id === el.dataset.id);
+      el.addEventListener('click', () => editTask(t, draw));
+      el.addEventListener('dragstart', e => { e.dataTransfer.setData('text/plain', t.id); e.dataTransfer.effectAllowed = 'move'; el.classList.add('drag'); });
+      el.addEventListener('dragend', () => el.classList.remove('drag')); });
+    $$('.col', view).forEach(col => {
+      col.addEventListener('dragover', e => { e.preventDefault(); col.classList.add('over'); });
+      col.addEventListener('dragleave', e => { if (!col.contains(e.relatedTarget)) col.classList.remove('over'); });
+      col.addEventListener('drop', e => { e.preventDefault(); col.classList.remove('over'); const t = todos.find(x => x.id === e.dataTransfer.getData('text/plain'));
+        if (!t || t.status === col.dataset.s) return; t.status = col.dataset.s; todos = [...todos.filter(x => x !== t), t]; draw(); run(null, saveTodos); }); }); };
+  draw(); };
+const editTask = (t, draw) => { const isNew = !t.id;
+  drawer(isNew ? 'New task' : 'Task', `
+    <label class="f">Title<input class="input" id="tT" value="${esc(t.title)}"></label>
+    <label class="f">Status<select class="input" id="tS">${COLS.map(c => `<option${c === t.status ? ' selected' : ''}>${c}</option>`).join('')}</select></label>
+    <label class="f">Due<input class="input" id="tD" type="date" value="${esc(t.due)}"></label>
+    <label class="f">Note<textarea class="input" id="tN" rows="4">${esc(t.note)}</textarea></label>`,
+    `${isNew ? '<span></span>' : '<button class="btn danger" id="tDel">Delete</button>'}<button class="btn g" data-close>Cancel</button><button class="btn" id="tSave">Save</button>`);
+  $('[data-close]').addEventListener('click', closeDrawer); setTimeout(() => $('#tT').focus(), 50);
+  $('#tSave').addEventListener('click', e => run(e.currentTarget, async () => { const title = $('#tT').value.trim(); if (!title) throw new Error('Add a title');
+    const v = {id: t.id || Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title, status: $('#tS').value, due: $('#tD').value, note: $('#tN').value.trim()};
+    todos = isNew ? [...todos, v] : todos.map(x => x.id === t.id ? v : x); await saveTodos(); closeDrawer(); draw(); }, 'Task saved'));
+  const del = $('#tDel'); del && del.addEventListener('click', e => { if (confirm('Delete this task?')) run(e.currentTarget, async () => { todos = todos.filter(x => x.id !== t.id); await saveTodos(); closeDrawer(); draw(); }, 'Task deleted'); });
+};
+
 // ---------- help: the handoff guide, page by page ----------
 const HELP = {
   overview: ['Overview', ['Pending orders are paid and waiting to be sent', 'Pick a period and choose Sales, Orders or Bundles to change the charts', 'Hover over a bar to see its figure', 'Select a pending order to open it']],
   orders: ['Orders', ['Select <b>Paid</b> to see orders waiting to be sent', 'Select an order to open it beside the list', 'Set the status to <b>Processing</b> when packing and select Save', 'Set <b>Out for delivery</b> when the rider collects it and add the rider\'s name as a note', 'Set <b>Delivered</b> once the customer has it', '<b>Awaiting payment</b> means checkout was not finished. Do not send these'], 'Status changes do not email the customer. Export downloads the list as a spreadsheet.'],
   customers: ['Customers', ['Search by name or email', 'Select a customer to see their details and orders', 'Select an order there to open it']],
-  emails: ['Emails', ['<b>Automatic</b> emails are sent by the website. Edit their wording here and select Save', '<b>To a customer</b> emails are sent to one person. Open an order and select <b>Email customer</b> to fill in the order details for you', '<b>To the mailing list</b> emails go to every subscriber', 'Fill in any words still in {curly brackets} and check the preview', 'Send a test to yourself before sending to the mailing list', '<b>Sent</b> lists every email sent from here'], 'Write opens the wording. New draft starts a fresh one in the same voice.'],
+  emails: ['Emails', ['<b>Automatic</b> emails are sent by the website. Edit their wording here and select Save', '<b>Customer</b> emails are sent to one person. Open an order and select <b>Email</b> to fill in the order details for you', '<b>Mailing list</b> emails go to every subscriber', 'Fill in any words still in {curly brackets} and check the preview', 'Send a test to yourself before sending to the mailing list', '<b>Sent</b> lists every email sent from here'], 'Write opens the wording. New draft starts a fresh one in the same voice.'],
   subscribers: ['Subscribers', ['Everyone on the mailing list with where they signed up', 'Export downloads everyone still subscribed', 'Send newsletters from <b>Emails</b>']],
   reviews: ['Reviews', ['Select <b>Add review</b> and fill in the review, name, place and stars', 'Select a review to edit or delete it', 'Use the switch to hide a review without deleting it', 'Headline sets the rating and count beside the stars'], 'Only add reviews customers have genuinely given.'],
-  prices: ['Prices', ['Change a price or fee and select <b>Save</b> in the bar at the bottom', 'Tap a shade under Sold out to stop it being bought. Tap again to restock', 'Select <b>Add code</b> for a discount code and enter the percentage off', 'Choose a sign-up code to show new subscribers'], 'If the free delivery amount changes also update the banner and FAQs in Website copy.'],
-  copy: ['Website copy', ['Choose a page on the left. Menu, footer and pop-ups are under Every page', 'Edit any box. A dot marks each change', 'Select <b>Preview</b> to see the page beside your edits', 'Select <b>Save</b> in the bar at the bottom to publish', 'Select <b>Restore</b> under a box to undo a change'], 'Email wording is edited in Loops under Transactional.'],
+  prices: ['Prices', ['Change a price or fee and select <b>Save</b> in the bar at the bottom', 'Tap a shade under Sold out to stop it being bought. Tap again to restock', 'Select <b>Add code</b> for a discount code and enter the percentage off', 'Choose a sign-up code to show new subscribers'], 'If the free delivery amount changes also update the banner and FAQs in Website then Copy.'],
+  copy: ['Copy', ['Choose a page on the left. Menu, footer and pop-ups are under All pages', 'Edit any box. A dot marks each change', 'Select <b>Preview</b> to see the page beside your edits', 'Select <b>Save</b> in the bar at the bottom to publish', 'Select <b>Restore</b> under a box to undo a change'], 'Email wording is edited under Emails.'],
+  todo: ['To-do', ['Select <b>New task</b> or + on a column to add one', 'Drag a card to another column to move it', 'Select a card to edit, move or delete it'], 'On a phone, open a card and change its status.'],
   setup: ['Setup', ['Each card shows whether an account is connected', 'Paste a new key and select Save to replace one', 'Open How to connect on a card for the steps'], 'Keys are stored encrypted and never shown in full.'],
 };
 const ACCOUNTS = [
-  ['Neon', 'Database', 'https://console.neon.tech', ['Holds orders, customers, reviews and settings', 'Sign in to Neon to see usage or restore a backup under <b>Branches</b>', 'The connection string lives in Vercel as DATABASE_URL. Change it only with the website manager']],
+  ['Supabase', 'Database', 'https://supabase.com/dashboard', ['Holds orders, customers, reviews and settings', 'Sign in to Supabase to see usage or restore a backup under <b>Database</b> then <b>Backups</b>', 'The connection string lives in Vercel as DATABASE_URL. Change it only with the website manager']],
   ['Paystack', 'Payments', 'https://dashboard.paystack.com', ['Payments and refunds are under <b>Transactions</b>', 'Keys are under <b>Settings</b> then <b>API Keys & Webhooks</b>', 'If a key changes paste the new one in Setup', 'The webhook link in Setup must match Paystack\'s Live Webhook URL']],
   ['Vercel', 'Hosting', 'https://vercel.com/dashboard', ['Hosts the shop and this admin panel', '<b>Deployments</b> shows each update to the site', '<b>Settings</b> then <b>Domains</b> holds the shop and admin addresses', '<b>Settings</b> then <b>Environment Variables</b> holds the admin password', 'Redeploy after changing a variable']],
-  ['Loops', 'Emails and newsletters', 'https://app.loops.so', ['Sends the order, welcome, mailing list and password emails', 'Edit their wording under <b>Transactional</b> and publish', 'Write and send newsletters under <b>Campaigns</b>', 'New subscribers arrive automatically and unsubscribes are respected', 'If the key changes paste the new one in Setup']],
+  ['Loops', 'Emails and newsletters', 'https://app.loops.so', ['Sends the order, welcome, mailing list and password emails', 'Their wording is edited on the Emails page here', 'Sent newsletters appear under <b>Campaigns</b>', 'New subscribers arrive automatically and unsubscribes are respected', 'If the key changes paste the new one in Setup']],
 ];
 const help = () => { const cur = HELP[current] ? current : 'overview';
   const topic = (k, [t, steps, note]) => `<details${k === cur ? ' open' : ''}><summary>${t}</summary><ol>${steps.map(x => `<li>${x}</li>`).join('')}</ol>${note ? `<p>${note}</p>` : ''}</details>`;
@@ -455,6 +496,6 @@ const help = () => { const cur = HELP[current] ? current : 'overview';
     <p class="grp">Need more help</p><p style="margin-top:4px">Contact the website manager for new products, photos, pages or delivery cities.</p></div>`, '', {kind: 'help'});
 };
 
-const VIEWS = {overview, orders, customers, subscribers, emails, reviews, prices, copy: copyTab, setup};
+const VIEWS = {overview, orders, customers, subscribers, emails, todo, reviews, prices, copy: copyTab, setup};
 fetch('/api/admin/summary').then(r => r.ok ? signedIn() : signedOut()).catch(signedOut);
 })();
