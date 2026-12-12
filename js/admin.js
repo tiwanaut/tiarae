@@ -130,24 +130,43 @@ const barChart = (el, pts, fmt) => { const W = el.offsetWidth || 600, H = 200, p
 const niceMax = v => { const p = Math.pow(10, Math.floor(Math.log10(v))), m = v / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p; };
 
 // ---------- orders ----------
-const ord = {status: '', q: ''};
+const ord = {status: '', city: '', product: '', month: '', total: '', sort: 'new', q: ''};
 const bundles = o => o.items.reduce((n, x) => n + x.q, 0);
 const orderRow = o => `<tr class="click" data-n="${esc(o.number)}"><td class="c-a"><b>${esc(o.number)}</b><small>${bundles(o)} ${bundles(o) === 1 ? 'bundle' : 'bundles'}</small></td><td class="c-c">${esc(o.name)}<small>${esc(o.email)}</small></td>
   <td class="c-x">${city(o.city)}<small>${o.deliver_to === 'braider' ? 'To braider' : 'To customer'}</small></td><td class="num c-d">${naira(o.total)}</td><td class="c-b">${pill(o.status)}</td><td class="num c-x">${day(o.created_at)}</td></tr>`;
 const bindOrderRows = (list, statuses) => $$('tr[data-n]', view).forEach(tr => tr.addEventListener('click', () => openOrder(list.find(o => o.number === tr.dataset.n), statuses)));
+// one table of orders: filters and sorting work on the loaded list, so results change as you choose
+const TOTALS = [['', 'Total'], ['0-25000', 'Under ₦25,000'], ['25000-50000', '₦25,000 to ₦50,000'], ['50000-100000', '₦50,000 to ₦100,000'], ['100000-', 'Over ₦100,000']];
+const SORTS = [['new', 'Newest first'], ['old', 'Oldest first'], ['high', 'Total, high to low'], ['low', 'Total, low to high']];
+const STATUS_NAME = {'Awaiting payment': 'Unpaid', 'Out for delivery': 'Delivering'};
+const monthOf = d => new Date(d).toLocaleDateString('en-GB', {month: 'long', year: 'numeric'});
 const orders = async () => {
-  const [s, d] = await Promise.all([api('summary'), api(`orders?status=${encodeURIComponent(ord.status)}&q=${encodeURIComponent(ord.q)}`)]);
+  const [s, d] = await Promise.all([api('summary'), api('orders?status=&q=')]);
   $('#nOrders').textContent = s.to_send || '';
+  const all = d.orders, products = [...new Set(all.flatMap(o => o.items.map(x => x.name)))].sort(), months = [...new Set(all.map(o => monthOf(o.created_at)))];
+  const sel = (id, label, opts, cur) => `<label class="pick"><select id="${id}" aria-label="${label}">${opts.map(([v, n]) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>${caret}</label>`;
   view.innerHTML = head('Orders', '', '<button class="btn g" id="oCsv">Export</button>') + `
-  <div class="tools"><div class="chips">${['', ...d.statuses].map(x => `<button class="chip" data-st="${x}" aria-pressed="${x === ord.status}">${({'Awaiting payment': 'Unpaid', 'Out for delivery': 'Delivering'})[x] || x || 'All'}</button>`).join('')}</div>
-    <input class="input" id="oQ" placeholder="Search" value="${esc(ord.q)}" style="margin-left:auto"></div>
-  <div class="tbl"><table class="cards"><thead><tr><th>Order</th><th>Customer</th><th>Delivery</th><th class="num">Total</th><th>Status</th><th class="num">Placed</th></tr></thead><tbody>
-  ${d.orders.map(orderRow).join('')}
-  </tbody></table>${d.orders.length ? '' : '<div class="empty">None</div>'}</div>`;
-  $$('.chip', view).forEach(c => c.addEventListener('click', () => { ord.status = c.dataset.st; orders(); }));
-  let t; $('#oQ').addEventListener('input', e => { clearTimeout(t); t = setTimeout(async () => { ord.q = e.target.value; await orders(); const q = $('#oQ'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }, 350); });
-  $('#oCsv').addEventListener('click', () => csv('tiarae-orders.csv', d.orders.map(o => ({...o, items: o.items.map(x => `${x.q} x ${x.name} ${x.s} ${x.l}`).join('; ')})), ['number', 'created_at', 'status', 'name', 'email', 'phone', 'address', 'area', 'city', 'deliver_to', 'items', 'subtotal', 'discount', 'code', 'delivery', 'total', 'reference', 'notes']));
-  bindOrderRows(d.orders, d.statuses);
+  <input class="input" id="oQ" placeholder="Search" value="${esc(ord.q)}" style="margin-bottom:10px">
+  <div class="filters">
+    ${sel('fSt', 'Status', [['', 'Status'], ...d.statuses.map(x => [x, STATUS_NAME[x] || x])], ord.status)}
+    ${sel('fCity', 'City', [['', 'City'], ['lagos', 'Lagos'], ['ibadan', 'Ibadan']], ord.city)}
+    ${sel('fProd', 'Product', [['', 'Product'], ...products.map(x => [x, x])], ord.product)}
+    ${sel('fMonth', 'Month', [['', 'Month'], ...months.map(x => [x, x])], ord.month)}
+    ${sel('fTotal', 'Total', TOTALS, ord.total)}
+    ${sel('fSort', 'Sort', SORTS, ord.sort)}
+</div>
+  <div class="tbl"><table class="cards"><thead><tr><th>Order</th><th>Customer</th><th>Delivery</th><th class="num">Total</th><th>Status</th><th class="num">Placed</th></tr></thead><tbody id="oRows"></tbody></table><div class="empty" id="oNone" hidden>None</div></div>`;
+  let shown = [];
+  const draw = () => { const q = ord.q.trim().toLowerCase(), [lo, hi] = (ord.total || '-').split('-').map(x => x === '' ? null : +x);
+    shown = all.filter(o => (!ord.status || o.status === ord.status) && (!ord.city || o.city === ord.city) && (!ord.product || o.items.some(x => x.name === ord.product))
+      && (!ord.month || monthOf(o.created_at) === ord.month) && (lo == null || o.total >= lo) && (hi == null || o.total < hi)
+      && (!q || [o.number, o.name, o.email, o.phone].some(v => String(v || '').toLowerCase().includes(q))));
+    const by = {new: (a, b) => b.created_at.localeCompare(a.created_at), old: (a, b) => a.created_at.localeCompare(b.created_at), high: (a, b) => b.total - a.total, low: (a, b) => a.total - b.total}[ord.sort] || (() => 0);
+    shown.sort(by); $('#oRows').innerHTML = shown.map(orderRow).join(''); $('#oNone').hidden = !!shown.length; bindOrderRows(shown, d.statuses); };
+  [['fSt', 'status'], ['fCity', 'city'], ['fProd', 'product'], ['fMonth', 'month'], ['fTotal', 'total'], ['fSort', 'sort']].forEach(([id, k]) => $('#' + id).addEventListener('change', e => { ord[k] = e.target.value; draw(); }));
+  $('#oQ').addEventListener('input', e => { ord.q = e.target.value; draw(); });
+  $('#oCsv').addEventListener('click', () => csv('tiarae-orders.csv', shown.map(o => ({...o, items: o.items.map(x => `${x.q} x ${x.name} ${x.s} ${x.l}`).join('; ')})), ['number', 'created_at', 'status', 'name', 'email', 'phone', 'address', 'area', 'city', 'deliver_to', 'items', 'subtotal', 'discount', 'code', 'delivery', 'total', 'reference', 'notes']));
+  draw();
 };
 const openOrder = (o, statuses = ['Awaiting payment', 'Paid', 'Processing', 'Out for delivery', 'Delivered', 'Cancelled']) => {
   drawer(o.number, `

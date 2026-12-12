@@ -5,7 +5,7 @@ const postgres = require('postgres');
 let _sql;
 const sql = () => {
   if (!process.env.DATABASE_URL) throw Object.assign(new Error('The database is not connected yet.'), {status: 503});
-  return _sql || (_sql = postgres(process.env.DATABASE_URL, {ssl: process.env.DATABASE_SSL === 'off' ? false : 'require', max: 1, idle_timeout: 20, max_lifetime: 300, connect_timeout: 10, prepare: false}));
+  return _sql || (_sql = postgres(process.env.DATABASE_URL, {ssl: process.env.DATABASE_SSL === 'off' ? false : 'require', max: 3, max_pipeline: 1, idle_timeout: 20, max_lifetime: 300, connect_timeout: 10, prepare: false}));
 };
 // drops a stuck connection so the next request opens a fresh one
 const resetSql = () => { const s = _sql; _sql = null; if (s) s.end({timeout: 0}).catch(() => {}); };

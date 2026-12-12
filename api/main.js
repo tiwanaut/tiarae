@@ -194,7 +194,7 @@ const routes = {
     return {days, step, series, totals, textures: Object.keys(L.CATALOGUE).map(k => tex[k] || {k, name: L.CATALOGUE[k].name, sales: 0, orders: 0, bundles: 0}), shades: Object.values(shade)}; },
 
   'GET admin/orders': async req => { const st = clean(req.query.status, 30), q = '%' + clean(req.query.q, 80).toLowerCase() + '%';
-    return {orders: await sql()`select * from orders where (${st} = '' or status = ${st}) and (lower(email) like ${q} or lower(name) like ${q} or lower(coalesce(number,'')) like ${q} or phone like ${q}) order by created_at desc limit 200`, statuses: STATUSES}; },
+    return {orders: await sql()`select * from orders where (${st} = '' or status = ${st}) and (lower(email) like ${q} or lower(name) like ${q} or lower(coalesce(number,'')) like ${q} or phone like ${q}) order by created_at desc limit 3000`, statuses: STATUSES}; },
   'POST admin/order-status': async (req, res, body) => { if (!STATUSES.includes(body.status)) throw fail(400, 'Unknown status.');
     const num = clean(body.number, 20), [was] = await sql()`select status, deliver_to from orders where number = ${num}`;
     if (!was) throw fail(404, 'Order not found.');
