@@ -54,8 +54,8 @@ const routes = {
   'GET config': async () => { const s = await L.getSettings(); return {prices: s.prices, free: s.free, fees: s.fees, soldOut: s.soldOut, copy: s.copy, images: await IM.versions().catch(() => ({}))}; },
   'GET img': (req, res) => IM.serve(req, res),
   'GET admin/images': async () => ({images: IM.LIST, versions: await IM.versions()}),
-  'POST admin/image': async (req, res, body) => ({versions: await IM.save(clean(body.path, 120), body.data)}),
-  'POST admin/image-restore': async (req, res, body) => ({versions: await IM.restore(clean(body.path, 120))}),
+  'POST admin/image': async (req, res, body, raw) => ({versions: await IM.save(clean(req.query.path, 120), raw)}),
+  'POST admin/image-restore': async (req, res, body) => ({versions: await IM.restore((Array.isArray(body.paths) ? body.paths : [body.path]).map(x => clean(x, 120)))}),
 
   'GET reviews': async () => { const s = await L.getSettings();
     const reviews = await sql()`select body, name, place, stars from reviews where visible order by sort, id`;
@@ -288,7 +288,7 @@ module.exports = async (req, res) => {
     if (!fn) return send(res, 404, {error: 'Not found.'});
     if (key.includes(' admin/') && key !== 'POST admin/login' && !L.isAdmin(req)) return send(res, 401, {error: 'Please sign in to the admin panel.'});
     const raw = req.method === 'POST' ? await L.rawBody(req) : Buffer.alloc(0);
-    let body = {}; if (raw.length) { try { body = JSON.parse(raw.toString()); } catch (e) { return send(res, 400, {error: 'Bad request.'}); } }
+    let body = {}; if (raw.length && !/^(image|video)\//.test(req.headers['content-type'] || '')) { try { body = JSON.parse(raw.toString()); } catch (e) { return send(res, 400, {error: 'Bad request.'}); } }
     // a request that waits on the database for over 20 seconds is cut off and the connection replaced
     let timer; const out = await Promise.race([fn(req, res, body, raw), new Promise((_, no) => { timer = setTimeout(() => { L.resetSql(); no(fail(503, 'The shop is busy. Please try again.')); }, /cron|email|setup/.test(key) ? 55000 : 20000); })]).finally(() => clearTimeout(timer));
     if (out !== null) send(res, 200, out);

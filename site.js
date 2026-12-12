@@ -2,8 +2,9 @@
 // photos replaced in the admin panel are served from /api/img; the last known list is kept so pages open with the new photo
 let IMGS = {}; try { IMGS = JSON.parse(localStorage.getItem('tiImg') || '{}'); } catch (e) {}
 const A = n => { const p = `assets/${n}`, v = IMGS[p]; return v ? `/api/img?p=${encodeURIComponent(p)}&v=${v}` : p; };
-const swapImgs = () => document.querySelectorAll('img').forEach(i => { const m = (i.getAttribute('src') || '').match(/^\/?assets\/(.+)$|[?&]p=assets%2F([^&]+)/); if (!m) return;
-  const n = m[1] || decodeURIComponent(m[2]), want = A(n); if (i.getAttribute('src') !== want) i.src = want; });
+const swapOne = (el, at) => { const m = (el.getAttribute(at) || '').match(/^\/?assets\/(.+)$|[?&]p=assets%2F([^&]+)/); if (!m) return;
+  const want = A(m[1] || decodeURIComponent(m[2])); if (el.getAttribute(at) !== want) el.setAttribute(at, want); };
+const swapImgs = () => { document.querySelectorAll('img').forEach(i => swapOne(i, 'src')); document.querySelectorAll('video').forEach(v => { swapOne(v, 'src'); swapOne(v, 'poster'); }); };
 swapImgs();
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];

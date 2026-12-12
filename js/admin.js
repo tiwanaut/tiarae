@@ -8,7 +8,7 @@ const inches = l => String(l).replace('″', ' in');
 const city = c => c === 'lagos' ? 'Lagos' : 'Ibadan';
 let nav = 0;
 const api = async (path, body) => { const n = nav;
-  const r = await fetch('/api/admin/' + path, body ? {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)} : {});
+  const raw = body instanceof Blob, r = await fetch('/api/admin/' + path, body ? {method: 'POST', headers: {'Content-Type': raw ? body.type : 'application/json'}, body: raw ? body : JSON.stringify(body)} : {});
   const d = await r.json().catch(() => ({}));
   if (!body && n !== nav) throw Object.assign(new Error(''), {stale: true});
   if (r.status === 401 && path !== 'login') { signedOut(); throw new Error(d.error || 'Please sign in'); }
@@ -69,7 +69,7 @@ const route = async () => {
   try { await VIEWS[v](); } catch (err) { if (err.stale) return; view.innerHTML = `<div class="head"><div><h1>Something went wrong</h1><p>${esc(err.message)}</p></div></div>`; }
   view.classList.add('in'); };
 addEventListener('hashchange', route);
-const WEB = [['copy', 'Copy'], ['prices', 'Prices'], ['reviews', 'Reviews'], ['images', 'Images']];
+const WEB = [['copy', 'Copy'], ['prices', 'Prices'], ['reviews', 'Reviews'], ['media', 'Media']];
 const head = (title, sub, actions, info) => { const web = WEB.some(([k]) => k === current);
   return `<div class="head"><div><h1>${web ? 'Website' : title}${info ? tip(info) : ''}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${actions ? `<div class="act">${actions}</div>` : ''}</div>` +
     (web ? `<nav class="tabs">${WEB.map(([k, n]) => `<a href="#${k}"${k === current ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav>` : ''); };
@@ -421,29 +421,44 @@ const emailCustomer = async o => { if (!mail) await loadMail();
   drawer(`Email ${o.name.split(' ')[0]}`, `<div class="picks">${mail.drafts.filter(d => d.type === 'customer').map(d => `<button data-id="${esc(d.id)}"><b>${esc(d.name)}${d.when ? tip(d.when) : ''}</b></button>`).join('')}</div>`, '', {wide: true});
   $$('.picks button').forEach(b => b.addEventListener('click', () => openDraft(mail.drafts.find(d => d.id === b.dataset.id), {order: o, tab: 'send'}))); };
 
-// ---------- images: replace website photos, kept at the original size and file type ----------
-const imgSrc = (x, ver) => ver[x.path] ? `/api/img?p=${encodeURIComponent(x.path)}&v=${ver[x.path]}` : '/' + x.path;
+// ---------- media: replace website photos and videos, kept at the original size and file type ----------
+const imgSrc = (p, ver) => ver[p] ? `/api/img?p=${encodeURIComponent(p)}&v=${ver[p]}` : '/' + p;
 const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('That file could not be opened. Please choose a JPG or PNG photo')); i.src = src; });
-// crops the new photo to the original's shape from the centre, then resizes it to the original's exact size
-const fitTo = async (file, w, h, png) => { const url = URL.createObjectURL(file);
-  try { const i = await loadImg(url), c = document.createElement('canvas'); c.width = w; c.height = h;
-    const r = Math.max(w / i.naturalWidth, h / i.naturalHeight), sw = w / r, sh = h / r;
-    const g = c.getContext('2d'); if (!png) { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); }
-    g.drawImage(i, (i.naturalWidth - sw) / 2, (i.naturalHeight - sh) / 2, sw, sh, 0, 0, w, h);
-    for (const q of [0.86, 0.78, 0.7, 0.6]) { const u = c.toDataURL(png ? 'image/png' : 'image/jpeg', q); if (u.length * 0.75 < 2.8e6 || png) return u; }
-    return c.toDataURL('image/jpeg', 0.5); } finally { URL.revokeObjectURL(url); } };
-const images = async () => { const d = await api('images'); let ver = d.versions;
-  const groups = [...new Set(d.images.map(x => x.group))];
-  const draw = () => { view.innerHTML = head('Images', '', '', 'A new photo is cropped and resized to match the one it replaces') + groups.map(g => `<div class="sec"><div><h2>${esc(g)}</h2></div><div class="imgs">${d.images.filter(x => x.group === g).map(x => `<button class="imgt" data-p="${esc(x.path)}"><span class="ph"><img src="${imgSrc(x, ver)}" alt="" loading="lazy"></span><span class="nm">${esc(x.name)}${ver[x.path] ? '<i class="dot" title="Replaced"></i>' : ''}</span></button>`).join('')}</div></div>`).join('');
+const blobOf = c => new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.86));
+// draws a photo or video frame into the original's size, cropped from the centre
+const cover = (src, sw0, sh0, w, h, png) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+  if (!png) { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); } const r = Math.max(w / sw0, h / sh0), sw = w / r, sh = h / r;
+  g.drawImage(src, (sw0 - sw) / 2, (sh0 - sh) / 2, sw, sh, 0, 0, w, h); return c; };
+const fitPhoto = async (file, w, h, png) => { const url = URL.createObjectURL(file);
+  try { const i = await loadImg(url), c = cover(i, i.naturalWidth, i.naturalHeight, w, h, png);
+    if (png) return new Promise(ok => c.toBlob(ok, 'image/png'));
+    for (const q of [0.86, 0.78, 0.7, 0.6]) { const b = await new Promise(ok => c.toBlob(ok, 'image/jpeg', q)); if (b.size < 2.8e6) return b; }
+    return new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.5)); } finally { URL.revokeObjectURL(url); } };
+// the cover photo for a new video is taken from its first second
+const videoCover = (file, w, h) => new Promise((ok, no) => { const v = document.createElement('video'), url = URL.createObjectURL(file); v.muted = true; v.playsInline = true; v.preload = 'auto';
+  v.onloadeddata = () => { v.currentTime = Math.min(0.5, (v.duration || 1) / 2); };
+  v.onseeked = async () => { const b = await blobOf(cover(v, v.videoWidth, v.videoHeight, w, h)); URL.revokeObjectURL(url); ok(b); };
+  v.onerror = () => { URL.revokeObjectURL(url); no(new Error('That video could not be opened. Please choose an MP4 video')); }; v.src = url; });
+const media = async () => { const d = await api('images'); let ver = d.versions; const groups = [...new Set(d.images.map(x => x.group))], shut = media.shut || (media.shut = new Set(groups.slice(1)));
+  const tile = x => `<button class="imgt" data-p="${esc(x.path)}"><span class="ph">${x.kind === 'video' ? `<img src="${imgSrc(x.poster, ver)}" alt="" loading="lazy"><i class="play"></i>` : `<img src="${imgSrc(x.path, ver)}" alt="" loading="lazy">`}</span><span class="nm">${esc(x.name)}${ver[x.path] || (x.poster && ver[x.poster]) ? '<i class="dot" title="Replaced"></i>' : ''}</span></button>`;
+  const draw = () => { view.innerHTML = head('Media', '', '', 'A new photo is cropped and resized to match the one it replaces') + groups.map(g => { const xs = d.images.filter(x => x.group === g);
+      return `<details class="mg"${shut.has(g) ? '' : ' open'} data-g="${esc(g)}"><summary><svg class="i" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>${esc(g)}<span class="n">${xs.length}</span></summary><div class="imgs">${xs.map(tile).join('')}</div></details>`; }).join('');
+    $$('details.mg', view).forEach(el => el.addEventListener('toggle', () => el.open ? shut.delete(el.dataset.g) : shut.add(el.dataset.g)));
     $$('.imgt', view).forEach(b => b.addEventListener('click', () => open(d.images.find(x => x.path === b.dataset.p)))); };
-  const open = async x => { const orig = await loadImg('/' + x.path), w = orig.naturalWidth, h = orig.naturalHeight, png = x.path.endsWith('.png'); let data = '';
-    drawer(`${x.group}, ${x.name}`, `<div class="imgv"><img id="iNow" src="${imgSrc(x, ver)}" alt="" style="aspect-ratio:${w}/${h}"></div>
-      <label class="btn g" style="margin-top:16px;width:100%">Choose photo<input type="file" id="iFile" accept="image/jpeg,image/png,image/webp,image/heic" hidden></label>`,
-      `${ver[x.path] ? '<button class="btn g" id="iRestore">Restore original</button>' : '<span></span>'}<button class="btn" id="iSave" disabled>Save</button>`);
+  const open = async x => { const video = x.kind === 'video', orig = await loadImg('/' + (video ? x.poster : x.path)), w = orig.naturalWidth, h = orig.naturalHeight, png = x.path.endsWith('.png'); let file = null, pic = null;
+    const changed = ver[x.path] || (x.poster && ver[x.poster]);
+    drawer(`${x.group}, ${x.name}`, `<div class="imgv">${video ? `<video id="iNow" src="${imgSrc(x.path, ver)}" poster="${imgSrc(x.poster, ver)}" controls playsinline muted style="aspect-ratio:${w}/${h}"></video>` : `<img id="iNow" src="${imgSrc(x.path, ver)}" alt="" style="aspect-ratio:${w}/${h}">`}</div>
+      <label class="btn g" style="margin-top:16px;width:100%">${video ? 'Choose video' : 'Choose photo'}<input type="file" id="iFile" accept="${video ? 'video/mp4' : 'image/jpeg,image/png,image/webp,image/heic'}" hidden></label>`,
+      `${changed ? '<button class="btn g" id="iRestore">Restore original</button>' : '<span></span>'}<button class="btn" id="iSave" disabled>Save</button>`);
     $('#iFile').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return;
-      try { data = await fitTo(f, w, h, png); $('#iNow').src = data; $('#iSave').disabled = false; } catch (err) { toast(err.message, true); } });
-    $('#iSave').addEventListener('click', e => run(e.currentTarget, async () => { const r = await api('image', {path: x.path, data: data.split(',')[1]}); ver = r.versions; closeDrawer(); draw(); }, 'Photo replaced'));
-    const rs = $('#iRestore'); rs && rs.addEventListener('click', e => { if (confirm('Restore the original photo?')) run(e.currentTarget, async () => { const r = await api('image-restore', {path: x.path}); ver = r.versions; closeDrawer(); draw(); }, 'Original restored'); }); };
+      try { if (video) { if (f.type && f.type !== 'video/mp4') throw new Error('Please choose an MP4 video'); if (f.size > 4.4e6) throw new Error('That video is too large. Please keep it under 4 MB');
+          pic = await videoCover(f, w, h); file = f; const v = $('#iNow'); v.src = URL.createObjectURL(f); v.poster = URL.createObjectURL(pic); }
+        else { file = await fitPhoto(f, w, h, png); $('#iNow').src = URL.createObjectURL(file); }
+        $('#iSave').disabled = false; } catch (err) { e.target.value = ''; toast(err.message, true); } });
+    $('#iSave').addEventListener('click', e => run(e.currentTarget, async () => {
+      if (video) await api('image?path=' + encodeURIComponent(x.poster), pic);
+      const r = await api('image?path=' + encodeURIComponent(x.path), video ? new Blob([file], {type: 'video/mp4'}) : file); ver = r.versions; closeDrawer(); draw(); }, video ? 'Video replaced' : 'Photo replaced'));
+    const rs = $('#iRestore'); rs && rs.addEventListener('click', e => { if (confirm('Restore the original?')) run(e.currentTarget, async () => { const r = await api('image-restore', {paths: [x.path, x.poster].filter(Boolean)}); ver = r.versions; closeDrawer(); draw(); }, 'Original restored'); }); };
   draw(); };
 
 // ---------- status: which accounts are connected ----------
@@ -539,6 +554,6 @@ const help = () => { const cur = HELP[current] ? current : 'overview';
     <p class="grp">Need more help</p><p style="margin-top:4px">Contact the website manager for new products, photos, pages or delivery cities.</p></div>`, '', {kind: 'help'});
 };
 
-const VIEWS = {overview, orders, customers, subscribers, emails, todo, reviews, prices, images, copy: copyTab, setup};
+const VIEWS = {overview, orders, customers, subscribers, emails, todo, reviews, prices, media, copy: copyTab, setup};
 fetch('/api/admin/summary').then(r => r.ok ? signedIn() : signedOut()).catch(signedOut);
 })();
