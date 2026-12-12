@@ -159,14 +159,14 @@ const openOrder = (o, statuses = ['Awaiting payment', 'Paid', 'Processing', 'Out
       ${o.discount ? `<div><span>Discount ${esc(o.code)}</span><span>–${naira(o.discount)}</span></div>` : ''}<div><span>Delivery</span><span>${o.delivery ? naira(o.delivery) : 'Free'}</span></div><div class="tot"><span>Total</span><span>${naira(o.total)}</span></div></div>
     <label class="f">Status<select class="input" id="dSt">${statuses.map(x => `<option${x === o.status ? ' selected' : ''}>${x}</option>`).join('')}</select></label>
     <div id="dAuto"></div>
-    <label class="f">Note<textarea class="input" id="dNt" rows="3" placeholder="Rider name or anything else">${esc(o.notes || '')}</textarea></label>`,
+    <label class="f">Note<textarea class="input" id="dNt" rows="3" placeholder="Optional">${esc(o.notes || '')}</textarea></label>`,
     '<button class="btn g" id="dMail">Email</button><button class="btn g" data-close>Cancel</button><button class="btn" id="dSave">Save</button>');
   $('[data-close]').addEventListener('click', closeDrawer); $('#dMail').addEventListener('click', () => emailCustomer(o));
   const MAILS = {'Out for delivery': o.deliver_to === 'braider' ? 'To braider' : 'On its way', Delivered: 'Delivered', Cancelled: 'Cancelled'};
   const auto = () => { const st = $('#dSt').value, m = st !== o.status && MAILS[st];
     $('#dAuto').innerHTML = m ? `<label class="check" style="margin-top:16px"><input type="checkbox" id="dEm" checked> Email “${m}”${tip('Sent to the customer when you save')}</label>
       ${st === 'Out for delivery' ? `<label class="f">Delivery time<span class="pick wide"><select id="dEta"><option value="">Choose</option>${ETAS.map(t => `<option>${t}</option>`).join('')}</select>${caret}</span></label>` : ''}
-      ${st === 'Cancelled' ? '<label class="f">Reason<input class="input" id="dRs" placeholder="The shade you ordered has sold out"></label>' : ''}` : ''; };
+      ${st === 'Cancelled' ? '<label class="f">Reason<input class="input" id="dRs" ></label>' : ''}` : ''; };
   $('#dSt').addEventListener('change', auto); auto();
   $('#dSave').addEventListener('click', e => run(e.currentTarget, async () => { const em = $('#dEm'), v = id => ($(id) || {}).value || '';
     const r = await api('order-status', {number: o.number, status: $('#dSt').value, notes: $('#dNt').value, email: !!(em && em.checked), eta: v('#dEta'), reason: v('#dRs')});
@@ -335,7 +335,7 @@ const emails = async () => { await loadMail();
     $('#eList', view).innerHTML = mailTab === 'sent'
       ? `<div class="tbl"><table class="cards"><thead><tr><th>Email</th><th>To</th><th class="num">Sent</th></tr></thead><tbody>${mail.log.map(l => `<tr data-s="${esc(`${l.subject} ${l.to}`.toLowerCase())}"><td class="c-a">${esc(l.subject)}<small>${esc(l.name)}</small></td><td class="c-c">${esc(l.to)}${l.status && l.status !== 'Sent' ? ` <span class="hint">${esc(l.status)}</span>` : ''}</td><td class="num c-d">${when(l.at)}</td></tr>`).join('')}</tbody></table>${mail.log.length ? '' : '<div class="empty">None</div>'}</div>`
       : `<div class="tbl"><table class="cards"><thead><tr><th>Draft</th><th>Subject</th><th class="num">Last sent</th></tr></thead><tbody>${mail.drafts.filter(d => d.type === mailTab).map(d => { const l = last(d.id);
-        return `<tr class="click" data-id="${esc(d.id)}" data-s="${esc(`${d.name} ${d.subject} ${d.when}`.toLowerCase())}"><td class="c-a">${esc(d.name)}<small>${esc(d.when)}</small></td><td class="c-c">${esc(d.subject)}</td><td class="num c-d">${l ? day(l.at) : '<span class="hint">N/A</span>'}</td></tr>`; }).join('')}</tbody></table></div>`;
+        return `<tr class="click" data-id="${esc(d.id)}" data-s="${esc(`${d.name} ${d.subject} ${d.when}`.toLowerCase())}"><td class="c-a">${esc(d.name)}${d.when ? tip(d.when) : ''}</td><td class="c-c">${esc(d.subject)}</td><td class="num c-d">${l ? day(l.at) : '<span class="hint">N/A</span>'}</td></tr>`; }).join('')}</tbody></table></div>`;
     $$('tr[data-id]', view).forEach(tr => tr.addEventListener('click', () => openDraft(mail.drafts.find(d => d.id === tr.dataset.id))));
     const q = $('#q', view).value.toLowerCase(); $$('tr[data-s]', view).forEach(r => r.hidden = !r.dataset.s.includes(q)); };
   $('#eKinds', view).addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) { mailTab = b.dataset.k; draw(); } });
@@ -354,10 +354,10 @@ const openDraft = async (d, ctx = {}) => { if (!mail) await loadMail();
   const draw = () => {
     $$('#dTab button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === tab));
     if (tab === 'edit') {
-      $('#dBody').innerHTML = `        ${auto ? '' : `<label class="f">Name<input class="input" data-e="name" value="${esc(d.name)}" placeholder="Order on its way"></label>
-        <label class="f">Use case<input class="input" data-e="when" value="${esc(d.when)}" placeholder="When the rider collects an order"></label>`}
+      $('#dBody').innerHTML = `        ${auto ? '' : `<label class="f">Name<input class="input" data-e="name" value="${esc(d.name)}" ></label>
+        <label class="f">Use case<input class="input" data-e="when" value="${esc(d.when)}" ></label>`}
         <label class="f">Subject<input class="input" data-e="subject" value="${esc(d.subject)}"></label>
-        <label class="f">Preview<input class="input" data-e="preview" value="${esc(d.preview)}" placeholder="Shown after the subject in most inboxes"></label>
+        <label class="f">Preview<input class="input" data-e="preview" value="${esc(d.preview)}" ></label>
         <label class="f"><span>Message${tip('Details in {curly brackets} are filled in when sending')}</span><textarea class="input" data-e="body" rows="14">${esc(d.body)}</textarea></label>
         <p class="hint" id="eChk" hidden></p>
         ${def && (def.subject !== d.subject || def.body !== d.body || def.preview !== d.preview) ? '<button class="link" id="eRestore" style="margin-top:10px">Restore</button>' : ''}`;
@@ -418,14 +418,14 @@ const openDraft = async (d, ctx = {}) => { if (!mail) await loadMail();
 
 // from an order: choose which email to send
 const emailCustomer = async o => { if (!mail) await loadMail();
-  drawer(`Email ${o.name.split(' ')[0]}`, `<div class="picks">${mail.drafts.filter(d => d.type === 'customer').map(d => `<button data-id="${esc(d.id)}"><b>${esc(d.name)}</b><span>${esc(d.when)}</span></button>`).join('')}</div>`, '', {wide: true});
+  drawer(`Email ${o.name.split(' ')[0]}`, `<div class="picks">${mail.drafts.filter(d => d.type === 'customer').map(d => `<button data-id="${esc(d.id)}"><b>${esc(d.name)}${d.when ? tip(d.when) : ''}</b></button>`).join('')}</div>`, '', {wide: true});
   $$('.picks button').forEach(b => b.addEventListener('click', () => openDraft(mail.drafts.find(d => d.id === b.dataset.id), {order: o, tab: 'send'}))); };
 
 // ---------- status: which accounts are connected ----------
 const SERVICES = {paystack: ['Paystack', 'Payments', 'https://dashboard.paystack.com'], loops: ['Loops', 'Emails and mailing list', 'https://app.loops.so']};
 const setup = async () => { const d = await api('setup');
   const state = (ok, txt) => ok === null || ok === undefined ? '<span class="state">Not connected</span>' : ok ? `<span class="state on">${txt}</span>` : '<span class="state bad">Not working</span>';
-  const card = (name, what, ok, note, extra, link, site, btn = '') => `<div class="card"><div class="top"><div><h3>${name}</h3><p>${what}</p></div>${state(ok, `Connected${note ? ` <span class="hint">${note}</span>` : ''}`)}</div>${extra}
+  const card = (name, what, ok, note, extra, link, site, btn = '') => `<div class="card"><div class="top"><div><h3>${name}${tip(what)}</h3></div>${state(ok, `Connected${note ? ` <span class="hint">${note}</span>` : ''}`)}</div>${extra}
     <div class="foot">${btn}<a class="link" href="${link}" target="_blank" rel="noopener" style="margin-left:auto">Open ${site}</a></div></div>`;
   const ps = d.services.paystack, lp = d.services.loops;
   view.innerHTML = head('Status') +
