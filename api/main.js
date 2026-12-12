@@ -39,7 +39,8 @@ const cleanCopy = c => { const out = {}; for (const [pg, m] of Object.entries(c 
 
 const routes = {
   // ---------- storefront ----------
-  'GET health': async () => ({commit: (process.env.VERCEL_GIT_COMMIT_SHA || 'local').slice(0, 7), env: Object.fromEntries(['DATABASE_URL', 'ADMIN_PASSWORD', 'SESSION_SECRET', 'PAYSTACK_SECRET_KEY', 'LOOPS_API_KEY'].map(k => [k, !!process.env[k]]))}),
+  'GET health': async () => ({db: (() => { try { const u = new URL(process.env.DATABASE_URL || ''); const pw = decodeURIComponent(u.password);
+      return {user: u.username, host: u.hostname, port: u.port, db: u.pathname, pwLength: pw.length, pwBrackets: /[\[\]]/.test(pw), pwOther: /[^A-Za-z0-9]/.test(pw), pwSpaces: /\s/.test(process.env.DATABASE_URL)}; } catch (e) { return 'unparseable'; } })(), commit: (process.env.VERCEL_GIT_COMMIT_SHA || 'local').slice(0, 7), env: Object.fromEntries(['DATABASE_URL', 'ADMIN_PASSWORD', 'SESSION_SECRET', 'PAYSTACK_SECRET_KEY', 'LOOPS_API_KEY'].map(k => [k, !!process.env[k]]))}),
   'GET config': async () => { const s = await L.getSettings(); return {prices: s.prices, free: s.free, fees: s.fees, soldOut: s.soldOut, copy: s.copy}; },
 
   'GET reviews': async () => { const s = await L.getSettings();
