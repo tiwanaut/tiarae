@@ -1,0 +1,13 @@
+# Runs the website's hourly check: retries queued emails, sends payment and review reminders.
+# The Vercel plan only allows a daily schedule, so GitHub calls it every hour instead.
+name: Hourly check
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+jobs:
+  check:
+    if: github.repository == 'tiwanaut/tiarae'
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl -fsS --retry 3 https://www.tiaraehair.com/api/cron

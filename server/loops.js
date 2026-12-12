@@ -82,4 +82,4 @@ const campaign = async (draft, vars, {test, list, when}) => {
   return {status: u.status, url: c.url};
 };
 
-module.exports = {getDrafts, syncTx, sendTx, mail, campaign, state, DRAFTS};
+module.exports = {getDrafts, hash, syncTx, sendTx, mail, campaign, state, DRAFTS};

@@ -11,6 +11,8 @@ const AUTO_STATUS = {'Out for delivery': o => o.deliver_to === 'braider' ? 'to-b
 const track = async (number, key) => { const log = (await L.getSettings()).orderLog || {}; log[number] = {...log[number], [key]: new Date().toISOString()};
   const keep = Object.entries(log).sort((a, b) => Object.values(b[1]).sort().pop().localeCompare(Object.values(a[1]).sort().pop())).slice(0, 2000);
   await L.setSetting('orderLog', Object.fromEntries(keep)); };
+const queue = async (number, draft, email, vars) => { const q = (await L.getSettings()).emailQueue || [];
+  await L.setSetting('emailQueue', [...q, {number, draft, email, vars, at: new Date().toISOString()}].slice(-200)); };
 const STATUSES = ['Awaiting payment', 'Paid', 'Processing', 'Out for delivery', 'Delivered', 'Cancelled'];
 const orderNumber = id => 'TH-' + (10000 + id);
 const publicOrder = o => ({number: o.number, reference: o.reference, email: o.email, name: o.name, address: o.address, area: o.area, city: o.city, to: o.deliver_to,
@@ -191,10 +193,20 @@ const routes = {
     const [o] = await sql()`update orders set status = ${body.status}, notes = coalesce(${body.notes == null ? null : clean(body.notes, 1000)}, notes) where number = ${num} returning *`;
     if (was.status !== o.status) await track(o.number, o.status);
     let emailed = false;
-    if (auto) { emailed = await LP.mail(auto(o), o.email, {...E.orderFields(o), ...extra}); if (emailed) await track(o.number, 'sent:' + auto(o)); }
+    if (auto) { const vars = {...E.orderFields(o), ...extra}; emailed = await LP.mail(auto(o), o.email, vars);
+      // a failed send is queued and retried by the hourly check instead of interrupting the admin
+      if (emailed) await track(o.number, 'sent:' + auto(o)); else { await queue(o.number, auto(o), o.email, vars); emailed = 'queued'; } }
     return {number: o.number, status: o.status, emailed}; },
-  // daily: payment reminders a few hours after an unpaid checkout, review requests two weeks after delivery
-  'GET cron': async () => { const log = (await L.getSettings()).orderLog || {}, sent = [];
+  // hourly: retries queued emails, keeps Loops copies of the drafts up to date, sends payment and review reminders
+  'GET cron': async () => { const [lock] = await sql()`insert into settings (key, value) values ('cronAt', ${sql().json(Date.now())})
+      on conflict (key) do update set value = excluded.value where (settings.value)::text::bigint < ${Date.now() - 10 * 60e3} returning key`;
+    if (!lock) return {skipped: true}; // another check ran in the last ten minutes
+    const st = await L.getSettings(), log = st.orderLog || {}, sent = [];
+    const q = st.emailQueue || [], left = [];
+    for (const m of q) if (await LP.mail(m.draft, m.email, m.vars)) { await track(m.number, 'sent:' + m.draft); sent.push(m.number); } else if (Date.now() - Date.parse(m.at) < 2 * 864e5) left.push(m);
+    if (q.length) await L.setSetting('emailQueue', left);
+    if ((await L.keys()).loopsKey) { const ls = await LP.state(); // a few per run keeps the check quick
+      for (const d of (await LP.getDrafts()).filter(x => x.type !== 'list' && !(ls.ids[x.id] && ls.synced[x.id] === LP.hash(x))).slice(0, 4)) await LP.syncTx(d).catch(e => console.error('Loops sync', d.id, e.message)); }
     const pending = await sql()`select * from orders where status = 'Awaiting payment' and created_at < now() - interval '1 hour' and created_at > now() - interval '3 days'`;
     for (const o of pending) if (!(log[o.number] || {})['sent:awaiting-payment'] && await LP.mail('awaiting-payment', o.email, E.orderFields(o))) { await track(o.number, 'sent:awaiting-payment'); sent.push(o.number); }
     const due = Object.entries(log).filter(([, v]) => v.Delivered && !v['sent:review'] && Date.now() - Date.parse(v.Delivered) > 14 * 864e5).map(([n]) => n);

@@ -170,7 +170,7 @@ const openOrder = (o, statuses = ['Awaiting payment', 'Paid', 'Processing', 'Out
   $('#dSt').addEventListener('change', auto); auto();
   $('#dSave').addEventListener('click', e => run(e.currentTarget, async () => { const em = $('#dEm'), v = id => ($(id) || {}).value || '';
     const r = await api('order-status', {number: o.number, status: $('#dSt').value, notes: $('#dNt').value, email: !!(em && em.checked), eta: v('#dEta'), reason: v('#dRs')});
-    closeDrawer(); VIEWS[current](); if (em && em.checked && !r.emailed) toast('Order updated. Email not sent', true); }, 'Order updated'));
+    closeDrawer(); VIEWS[current](); }, 'Order updated'));
 };
 
 // ---------- customers and subscribers ----------
@@ -370,7 +370,10 @@ const openDraft = async (d, ctx = {}) => { if (!mail) await loadMail();
     $('#dFoot').innerHTML = `<span></span><button class="btn" id="eSend">${list ? 'Send all' : 'Send'}</button>`;
     const refresh = () => { $$('[data-v]').forEach(i => vals[i.dataset.v] = i.value.trim()); const shown = list ? {...vals, 'first name': 'Ada'} : vals;
       const e = $('#eEta'); if (e) { if (e.value) vals['delivery time'] = etaLine(e.value); else delete vals['delivery time']; }
-      $('#ePv').innerHTML = pv(d, shown); };
+      $('#ePv').innerHTML = pv(d, shown);
+      // Send stays off until everything is in place, so a send cannot fail for missing details
+      const to = $('#eTo'), ready = list || ((!fromOrder.length || ctx.order) && (!eta || vals['delivery time']) && ask.every(f => vals[f] || f === 'first name') && /^\S+@\S+\.\S+$/.test(to ? to.value.trim() : ''));
+      const b = $('#eSend'); if (b) b.disabled = !ready; };
     $('#dBody').oninput = refresh; refresh();
     if (!list) { const sel = $('#eOrd'), cur = ctx.order;
       const fillOpts = os => { if (!$('#eOrd')) return; const all = cur && !os.some(o => o.id === cur.id) ? [cur, ...os] : os;

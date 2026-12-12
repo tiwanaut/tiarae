@@ -77,7 +77,11 @@ const paystack = async (path, body) => {
 // loopsApi throws with Loops' own message; loops() is the quiet version used for the mailing list
 const loopsApi = async (path, method = 'GET', body) => {
   const {loopsKey} = await keys(); if (!loopsKey) throw fail(503, 'Loops is not connected yet.');
-  const r = await fetch('https://app.loops.so/api/v1' + path, {method, headers: {Authorization: `Bearer ${loopsKey}`, 'Content-Type': 'application/json'}, body: body ? JSON.stringify(body) : undefined}).catch(() => null);
+  // brief network faults, rate limits and Loops outages are retried twice before giving up
+  let r;
+  for (const wait of [0, 600, 1800]) { if (wait) await new Promise(f => setTimeout(f, wait));
+    r = await fetch('https://app.loops.so/api/v1' + path, {method, headers: {Authorization: `Bearer ${loopsKey}`, 'Content-Type': 'application/json'}, body: body ? JSON.stringify(body) : undefined}).catch(() => null);
+    if (r && r.status !== 429 && r.status < 500) break; }
   if (!r) throw fail(502, 'Loops could not be reached.');
   const d = await r.json().catch(() => ({}));
   if (r.status === 401) throw fail(502, 'Loops refused the key, or sending from the admin panel is not turned on for this Loops account.');
