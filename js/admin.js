@@ -340,7 +340,7 @@ const saveMail = async () => { const r = await api('emails', {drafts: mail.draft
 // the email as it will read, with anything still to fill in marked
 const render = (t, vals) => esc(t).replace(FIELD, (m, f) => { const v = vals[f.toLowerCase()]; return v ? esc(v) : `<mark>${esc(m)}</mark>`; });
 const pv = (d, vals) => `<div class="mailpv"><div class="mp-h"><b>${render(d.subject, vals)}</b><span>${esc(d.preview || '')}</span></div>
-  <div class="mp-b">${String(d.body).split(/\n\s*\n/).map(p => `<p>${render(p.trim(), vals).replace(/\n/g, '<br>')}</p>`).join('')}</div></div>`;
+  <div class="mp-w"><div class="mp-c"><img src="/assets/email/banner.png" alt="TIARAE"><div class="mp-b">${String(d.body).split(/\n\s*\n/).filter(p => p.trim()).map(p => `<p>${render(p.trim(), vals).replace(/\n/g, '<br>')}</p>`).join('')}</div></div></div></div>`;
 
 const TYPE_NAME = {auto: 'Automatic', customer: 'Customer', list: 'Mailing list'};
 const sentLog = () => drawer('Sent', `<div class="tbl"><table class="cards"><thead><tr><th>Email</th><th>To</th><th class="num">Sent</th></tr></thead><tbody>${mail.log.map(l => `<tr><td class="c-a">${esc(l.subject)}<small>${esc(l.name)}</small></td><td class="c-c">${esc(l.to)}${l.status && l.status !== 'Sent' ? ` <span class="hint">${esc(l.status)}</span>` : ''}</td><td class="num c-d">${when(l.at)}</td></tr>`).join('')}</tbody></table>${mail.log.length ? '' : '<div class="empty">None</div>'}</div>`, '', {wide: true});

@@ -20,17 +20,25 @@ const SYNTAX = {data: n => `{data.${n}}`, dv: n => `{DATA_VARIABLE:${n}}`, plain
 const tidy = t => String(t).replace(/\{(?![a-z][a-z ]*\})/gi, '').replace(/(?<!\{[a-z][a-z ]*)\}/gi, '');
 const fill = (text, fn) => tidy(text).replace(/\{([a-z][a-z ]*)\}/gi, (m, f) => fn(f.toLowerCase().replace(/\s+/g, ' ').trim()));
 // paragraphs are separated by a blank line; a single line break starts a new short paragraph
-const lmx = (body, fn) => String(body).replace(/\r/g, '').split(/\n/).map(t => t.trim()).filter(Boolean)
-  .map(t => `<Paragraph>${fill(esc(t), fn)}</Paragraph>`).join('\n');
-const hash = d => L.crypto.createHash('sha256').update(JSON.stringify([d.subject, d.preview, d.body])).digest('hex').slice(0, 16);
+// layout: the TIARAE banner across the top, then paragraphs split on blank lines, as in the admin panel preview.
+// Single line breaks stay line breaks inside a paragraph (for example the sign-off).
+const LAYOUT = 2; // raise when the layout changes, so every Loops email is republished
+const lmx = (body, fn, basic) => { const ps = String(body).replace(/\r/g, '').split(/\n\s*\n/).map(p => p.split('\n').map(t => t.trim()).filter(Boolean)).filter(p => p.length);
+  if (basic) return ps.map(p => `<Paragraph>${p.map(t => fill(esc(t), fn)).join('<Br />')}</Paragraph>`).join('\n<Paragraph><Br /></Paragraph>\n');
+  return `<Style bodyColor="#ffffff" backgroundColor="#F4F1EC" bodyXPadding="0" bodyYPadding="0" textBaseColor="#3A2E26" textBaseFontSize="15" textBaseLineHeight="165" textLinkColor="#584738" />
+<Image src="${L.site()}/assets/email/banner.png" alt="TIARAE" width="600" align="center" />
+` + ps.map((p, i) => `<Paragraph paddingLeft="32" paddingRight="32" paddingTop="${i ? 0 : 28}" paddingBottom="${i === ps.length - 1 ? 36 : 14}">${p.map(t => fill(esc(t), fn)).join('<Br />')}</Paragraph>`).join('\n'); };
+const hash = d => L.crypto.createHash('sha256').update(JSON.stringify([LAYOUT, d.subject, d.preview, d.body])).digest('hex').slice(0, 16);
 
 // ---------- transactional emails (automatic and to one customer) ----------
 const writeTx = async (txId, d, syntax) => {
   const dr = await L.loopsApi(`/transactional-emails/${txId}/draft`, 'POST');
   const v = SYNTAX[syntax];
-  await L.loopsApi(`/email-messages/${dr.draftEmailMessageId}`, 'POST', {expectedRevisionId: dr.draftEmailMessageContentRevisionId, ...await sender(),
-    subject: fill(d.subject, f => v(camel(f))), previewText: d.preview || '', emailFormat: 'styled', lmx: lmx(d.body, f => v(camel(f))),
+  // if Loops ever refuses the banner layout, the email is saved with plain paragraphs so it still sends
+  const from = await sender(), put = basic => L.loopsApi(`/email-messages/${dr.draftEmailMessageId}`, 'POST', {expectedRevisionId: dr.draftEmailMessageContentRevisionId, ...from,
+    subject: fill(d.subject, f => v(camel(f))), previewText: d.preview || '', emailFormat: 'styled', lmx: lmx(d.body, f => v(camel(f)), basic),
     dataVariablesFallbacks: fields(d.subject + d.body).includes('first name') ? {firstName: 'there'} : {}});
+  await put(false).catch(e => /compile|422|LMX/i.test(e.message) ? put(true) : Promise.reject(e));
   await L.loopsApi(`/transactional-emails/${txId}/publish`, 'POST');
   return (await L.loopsApi(`/transactional-emails/${txId}`)).dataVariables || [];
 };
@@ -84,4 +92,4 @@ const campaign = async (draft, vars, {test, list, when}) => {
   return {status: u.status, url: c.url};
 };
 
-module.exports = {getDrafts, hash, syncTx, sendTx, mail, campaign, state, DRAFTS};
+module.exports = {getDrafts, hash, lmx, syncTx, sendTx, mail, campaign, state, DRAFTS};
