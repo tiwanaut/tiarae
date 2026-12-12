@@ -87,7 +87,7 @@ alter table reviews enable row level security;
 alter table settings enable row level security;
 alter table resets enable row level security;
 
--- photos replaced from the admin panel (the website creates this table itself if it is missing)
+-- photos replaced from the admin panel
 create table if not exists images (
   path text primary key,
   mime text not null,

@@ -13,9 +13,8 @@ const LIST = [
 const PATHS = new Set(LIST.map(x => x.path));
 const MIME = p => p.endsWith('.png') ? 'image/png' : 'image/jpeg';
 
-let ready;
-const ensure = () => ready || (ready = L.sql()`create table if not exists images (path text primary key, mime text not null, data bytea not null, updated_at timestamptz not null default now())`
-  .then(() => L.sql()`alter table images enable row level security`).catch(e => { ready = null; throw e; }));
+// the images table is created by db/schema.sql; no table changes are made while serving requests
+const ensure = async () => {};
 
 // path -> version, for the shop to swap in replaced photos
 const versions = async () => { await ensure(); const rows = await L.sql()`select path, (extract(epoch from updated_at) * 1000)::bigint as v from images`;
