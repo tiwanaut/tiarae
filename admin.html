@@ -292,6 +292,10 @@ label.f>span:first-child{display:inline-flex;align-items:center}
 .pick select:hover{border-color:var(--inbh)}.pick select:focus{border-color:var(--ink)}
 .pick svg{position:absolute;right:10px;pointer-events:none;color:var(--sub)}
 #eChk{margin-top:10px}
+.imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px}
+.imgt{display:flex;flex-direction:column;gap:6px;text-align:left}.imgt .ph{display:block;aspect-ratio:4/5;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:var(--soft)}
+.imgt img{width:100%;height:100%;object-fit:cover;display:block;transition:opacity .15s}.imgt:hover img{opacity:.85}.imgt .nm{display:flex;align-items:center;gap:6px;font-size:13px}
+.imgv img{width:100%;height:auto;display:block;border-radius:10px;border:1px solid var(--line);object-fit:cover;background:var(--soft)}
 label.check{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}label.check input{width:16px;height:16px;accent-color:var(--ink)}
 .pick.wide{display:flex;width:100%}.pick.wide select{width:100%;height:40px;font-size:14px;font-weight:400}
 #themeBtn .sw{width:28px;height:16px}#themeBtn .sw::after{width:12px;height:12px}#themeBtn .sw[aria-checked=true]::after{transform:translateX(12px)}

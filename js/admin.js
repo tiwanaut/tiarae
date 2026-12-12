@@ -69,7 +69,7 @@ const route = async () => {
   try { await VIEWS[v](); } catch (err) { if (err.stale) return; view.innerHTML = `<div class="head"><div><h1>Something went wrong</h1><p>${esc(err.message)}</p></div></div>`; }
   view.classList.add('in'); };
 addEventListener('hashchange', route);
-const WEB = [['copy', 'Copy'], ['prices', 'Prices'], ['reviews', 'Reviews']];
+const WEB = [['copy', 'Copy'], ['prices', 'Prices'], ['reviews', 'Reviews'], ['images', 'Images']];
 const head = (title, sub, actions, info) => { const web = WEB.some(([k]) => k === current);
   return `<div class="head"><div><h1>${web ? 'Website' : title}${info ? tip(info) : ''}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${actions ? `<div class="act">${actions}</div>` : ''}</div>` +
     (web ? `<nav class="tabs">${WEB.map(([k, n]) => `<a href="#${k}"${k === current ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav>` : ''); };
@@ -421,6 +421,31 @@ const emailCustomer = async o => { if (!mail) await loadMail();
   drawer(`Email ${o.name.split(' ')[0]}`, `<div class="picks">${mail.drafts.filter(d => d.type === 'customer').map(d => `<button data-id="${esc(d.id)}"><b>${esc(d.name)}${d.when ? tip(d.when) : ''}</b></button>`).join('')}</div>`, '', {wide: true});
   $$('.picks button').forEach(b => b.addEventListener('click', () => openDraft(mail.drafts.find(d => d.id === b.dataset.id), {order: o, tab: 'send'}))); };
 
+// ---------- images: replace website photos, kept at the original size and file type ----------
+const imgSrc = (x, ver) => ver[x.path] ? `/api/img?p=${encodeURIComponent(x.path)}&v=${ver[x.path]}` : '/' + x.path;
+const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('That file could not be opened. Please choose a JPG or PNG photo')); i.src = src; });
+// crops the new photo to the original's shape from the centre, then resizes it to the original's exact size
+const fitTo = async (file, w, h, png) => { const url = URL.createObjectURL(file);
+  try { const i = await loadImg(url), c = document.createElement('canvas'); c.width = w; c.height = h;
+    const r = Math.max(w / i.naturalWidth, h / i.naturalHeight), sw = w / r, sh = h / r;
+    const g = c.getContext('2d'); if (!png) { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); }
+    g.drawImage(i, (i.naturalWidth - sw) / 2, (i.naturalHeight - sh) / 2, sw, sh, 0, 0, w, h);
+    for (const q of [0.86, 0.78, 0.7, 0.6]) { const u = c.toDataURL(png ? 'image/png' : 'image/jpeg', q); if (u.length * 0.75 < 2.8e6 || png) return u; }
+    return c.toDataURL('image/jpeg', 0.5); } finally { URL.revokeObjectURL(url); } };
+const images = async () => { const d = await api('images'); let ver = d.versions;
+  const groups = [...new Set(d.images.map(x => x.group))];
+  const draw = () => { view.innerHTML = head('Images', '', '', 'A new photo is cropped and resized to match the one it replaces') + groups.map(g => `<div class="sec"><div><h2>${esc(g)}</h2></div><div class="imgs">${d.images.filter(x => x.group === g).map(x => `<button class="imgt" data-p="${esc(x.path)}"><span class="ph"><img src="${imgSrc(x, ver)}" alt="" loading="lazy"></span><span class="nm">${esc(x.name)}${ver[x.path] ? '<i class="dot" title="Replaced"></i>' : ''}</span></button>`).join('')}</div></div>`).join('');
+    $$('.imgt', view).forEach(b => b.addEventListener('click', () => open(d.images.find(x => x.path === b.dataset.p)))); };
+  const open = async x => { const orig = await loadImg('/' + x.path), w = orig.naturalWidth, h = orig.naturalHeight, png = x.path.endsWith('.png'); let data = '';
+    drawer(`${x.group}, ${x.name}`, `<div class="imgv"><img id="iNow" src="${imgSrc(x, ver)}" alt="" style="aspect-ratio:${w}/${h}"></div>
+      <label class="btn g" style="margin-top:16px;width:100%">Choose photo<input type="file" id="iFile" accept="image/jpeg,image/png,image/webp,image/heic" hidden></label>`,
+      `${ver[x.path] ? '<button class="btn g" id="iRestore">Restore original</button>' : '<span></span>'}<button class="btn" id="iSave" disabled>Save</button>`);
+    $('#iFile').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return;
+      try { data = await fitTo(f, w, h, png); $('#iNow').src = data; $('#iSave').disabled = false; } catch (err) { toast(err.message, true); } });
+    $('#iSave').addEventListener('click', e => run(e.currentTarget, async () => { const r = await api('image', {path: x.path, data: data.split(',')[1]}); ver = r.versions; closeDrawer(); draw(); }, 'Photo replaced'));
+    const rs = $('#iRestore'); rs && rs.addEventListener('click', e => { if (confirm('Restore the original photo?')) run(e.currentTarget, async () => { const r = await api('image-restore', {path: x.path}); ver = r.versions; closeDrawer(); draw(); }, 'Original restored'); }); };
+  draw(); };
+
 // ---------- status: which accounts are connected ----------
 const SERVICES = {paystack: ['Paystack', 'Payments', 'https://dashboard.paystack.com'], loops: ['Loops', 'Emails and mailing list', 'https://app.loops.so']};
 const setup = async () => { const d = await api('setup');
@@ -514,6 +539,6 @@ const help = () => { const cur = HELP[current] ? current : 'overview';
     <p class="grp">Need more help</p><p style="margin-top:4px">Contact the website manager for new products, photos, pages or delivery cities.</p></div>`, '', {kind: 'help'});
 };
 
-const VIEWS = {overview, orders, customers, subscribers, emails, todo, reviews, prices, copy: copyTab, setup};
+const VIEWS = {overview, orders, customers, subscribers, emails, todo, reviews, prices, images, copy: copyTab, setup};
 fetch('/api/admin/summary').then(r => r.ok ? signedIn() : signedOut()).catch(signedOut);
 })();

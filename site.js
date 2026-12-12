@@ -1,5 +1,10 @@
 (() => {
-const A = n => `assets/${n}`;
+// photos replaced in the admin panel are served from /api/img; the last known list is kept so pages open with the new photo
+let IMGS = {}; try { IMGS = JSON.parse(localStorage.getItem('tiImg') || '{}'); } catch (e) {}
+const A = n => { const p = `assets/${n}`, v = IMGS[p]; return v ? `/api/img?p=${encodeURIComponent(p)}&v=${v}` : p; };
+const swapImgs = () => document.querySelectorAll('img').forEach(i => { const m = (i.getAttribute('src') || '').match(/^\/?assets\/(.+)$|[?&]p=assets%2F([^&]+)/); if (!m) return;
+  const n = m[1] || decodeURIComponent(m[2]), want = A(n); if (i.getAttribute('src') !== want) i.src = want; });
+swapImgs();
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -250,7 +255,7 @@ let previewing = false;
 const fromAdmin = o => { try { const h = new URL(o).hostname, me = location.hostname.replace(/^www\./, '');
   return o === location.origin || h === 'admin.' + me; } catch (e) { return false; } };
 addEventListener('message', e => { if (!fromAdmin(e.origin) || !e.data || !e.data.tiCopy) return; previewing = true; applyCopy(e.data.tiCopy, true); });
-const applyCfg = c => { if (!c) return; if (!previewing) applyCopy(c.copy || {}); delete c.copy; Object.assign(CFG, c);
+const applyCfg = c => { if (!c) return; if (!previewing) applyCopy(c.copy || {}); delete c.copy; if (c.images) { IMGS = c.images; try { localStorage.setItem('tiImg', JSON.stringify(IMGS)); } catch (e) {} delete c.images; swapImgs(); } Object.assign(CFG, c);
   for (const k of KEYS) { const v = Object.values(CFG.prices[k] || {}); if (!v.length) continue; const lo = Math.min(...v); P[k].from = lo; P[k].price = (v.length > 1 ? 'From ' : '') + naira0(lo); }
   renderCart(); document.dispatchEvent(new CustomEvent('ti:config')); };
 fetch('/api/config').then(r => r.ok ? r.json() : null).then(applyCfg).catch(() => {});

@@ -3,6 +3,7 @@
 const L = require('../server/lib');
 const E = require('../server/emails');
 const LP = require('../server/loops');
+const IM = require('../server/images');
 const {sql, send, fail, clean, isEmail} = L;
 
 // emails sent when an order moves to a status (the admin can untick this)
@@ -48,7 +49,11 @@ const cleanCopy = c => { const out = {}; for (const [pg, m] of Object.entries(c 
 const routes = {
   // ---------- storefront ----------
   'GET health': async () => ({commit: (process.env.VERCEL_GIT_COMMIT_SHA || 'local').slice(0, 7), env: Object.fromEntries(['DATABASE_URL', 'ADMIN_PASSWORD', 'SESSION_SECRET', 'PAYSTACK_SECRET_KEY', 'LOOPS_API_KEY'].map(k => [k, !!process.env[k]]))}),
-  'GET config': async () => { const s = await L.getSettings(); return {prices: s.prices, free: s.free, fees: s.fees, soldOut: s.soldOut, copy: s.copy}; },
+  'GET config': async () => { const s = await L.getSettings(); return {prices: s.prices, free: s.free, fees: s.fees, soldOut: s.soldOut, copy: s.copy, images: await IM.versions().catch(() => ({}))}; },
+  'GET img': (req, res) => IM.serve(req, res),
+  'GET admin/images': async () => ({images: IM.LIST, versions: await IM.versions()}),
+  'POST admin/image': async (req, res, body) => ({versions: await IM.save(clean(body.path, 120), body.data)}),
+  'POST admin/image-restore': async (req, res, body) => ({versions: await IM.restore(clean(body.path, 120))}),
 
   'GET reviews': async () => { const s = await L.getSettings();
     const reviews = await sql()`select body, name, place, stars from reviews where visible order by sort, id`;
