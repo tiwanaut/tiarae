@@ -14,6 +14,8 @@ const track = async (number, key) => { const log = (await L.getSettings()).order
   await L.setSetting('orderLog', Object.fromEntries(keep)); };
 const queue = async (number, draft, email, vars) => { const q = (await L.getSettings()).emailQueue || [];
   await L.setSetting('emailQueue', [...q, {number, draft, email, vars, at: new Date().toISOString()}].slice(-200)); };
+const sameEmail = e => { let [u, d] = String(e || '').toLowerCase().trim().split('@'); u = (u || '').split('+')[0]; if (d === 'gmail.com' || d === 'googlemail.com') { u = u.replace(/\./g, ''); d = 'gmail.com'; } return `${u}@${d}`; };
+const samePhone = p => String(p || '').replace(/\D/g, '').slice(-10);
 const STATUSES = ['Awaiting payment', 'Paid', 'Processing', 'Out for delivery', 'Delivered', 'Cancelled'];
 const orderNumber = id => 'TH-' + (10000 + id);
 const publicOrder = o => ({number: o.number, reference: o.reference, email: o.email, name: o.name, address: o.address, area: o.area, city: o.city, to: o.deliver_to,
@@ -125,6 +127,10 @@ const routes = {
     if (!items.length) throw fail(400, 'Your cart is empty.');
     const subtotal = items.reduce((n, x) => n + x.price * x.q, 0);
     const code = clean(body.code, 40).toUpperCase(), pct = code && s.discounts[code] || 0, discount = Math.round(subtotal * pct / 100);
+    // the welcome code works once per person: the same email (ignoring dots and +tags) or phone number cannot use it again
+    if (pct && s.welcomeCode && code === String(s.welcomeCode).toUpperCase()) { const me = sameEmail(email), tel = samePhone(f.phone);
+      const used = await sql()`select email, phone from orders where upper(code) = ${code} and status not in ('Awaiting payment', 'Cancelled')`;
+      if (used.some(o => sameEmail(o.email) === me || (tel && samePhone(o.phone) === tel))) throw fail(409, 'This welcome code has already been used. Please remove it to continue.'); }
     const delivery = city === 'lagos' && subtotal >= s.free ? 0 : s.fees[city];
     const total = subtotal - discount + delivery, reference = 'TH' + Date.now().toString(36) + L.crypto.randomBytes(3).toString('hex');
     const who = L.customer(req);
