@@ -289,7 +289,8 @@ module.exports = async (req, res) => {
     if (key.includes(' admin/') && key !== 'POST admin/login' && !L.isAdmin(req)) return send(res, 401, {error: 'Please sign in to the admin panel.'});
     const raw = req.method === 'POST' ? await L.rawBody(req) : Buffer.alloc(0);
     let body = {}; if (raw.length) { try { body = JSON.parse(raw.toString()); } catch (e) { return send(res, 400, {error: 'Bad request.'}); } }
-    const out = await fn(req, res, body, raw);
+    // a request that waits on the database for over 20 seconds is cut off and the connection replaced
+    let timer; const out = await Promise.race([fn(req, res, body, raw), new Promise((_, no) => { timer = setTimeout(() => { L.resetSql(); no(fail(503, 'The shop is busy. Please try again.')); }, /cron|email|setup/.test(key) ? 55000 : 20000); })]).finally(() => clearTimeout(timer));
     if (out !== null) send(res, 200, out);
   } catch (e) {
     if (!e.status) console.error(e);

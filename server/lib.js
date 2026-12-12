@@ -5,8 +5,10 @@ const postgres = require('postgres');
 let _sql;
 const sql = () => {
   if (!process.env.DATABASE_URL) throw Object.assign(new Error('The database is not connected yet.'), {status: 503});
-  return _sql || (_sql = postgres(process.env.DATABASE_URL, {ssl: process.env.DATABASE_SSL === 'off' ? false : 'require', max: 1, idle_timeout: 20, prepare: false}));
+  return _sql || (_sql = postgres(process.env.DATABASE_URL, {ssl: process.env.DATABASE_SSL === 'off' ? false : 'require', max: 1, idle_timeout: 20, max_lifetime: 300, connect_timeout: 10, prepare: false}));
 };
+// drops a stuck connection so the next request opens a fresh one
+const resetSql = () => { const s = _sql; _sql = null; if (s) s.end({timeout: 0}).catch(() => {}); };
 
 // ---------- catalogue: what can be bought, used to check every order on the server ----------
 const CATALOGUE = {
@@ -96,4 +98,4 @@ const loops = async (path, method = 'GET', body) => {
   } catch (e) { console.error('Loops error', e.message); return null; }
 };
 
-module.exports = {KEYS, keys, loops, loopsApi, crypto, sql, CATALOGUE, DEFAULTS, getSettings, setSetting, send, fail, rawBody, clean, isEmail, site, sign, token, readToken, cookies, setCookie, customer, isAdmin, hash, check, paystack};
+module.exports = {KEYS, keys, loops, loopsApi, crypto, sql, resetSql, CATALOGUE, DEFAULTS, getSettings, setSetting, send, fail, rawBody, clean, isEmail, site, sign, token, readToken, cookies, setCookie, customer, isAdmin, hash, check, paystack};
