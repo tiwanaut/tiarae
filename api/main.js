@@ -5,6 +5,12 @@ const E = require('../server/emails');
 const LP = require('../server/loops');
 const {sql, send, fail, clean, isEmail} = L;
 
+// emails sent when an order moves to a status (the admin can untick this)
+const AUTO_STATUS = {'Out for delivery': o => o.deliver_to === 'braider' ? 'to-braider' : 'on-its-way', Delivered: () => 'delivered', Cancelled: () => 'cancelled'};
+// when each order reached each status, and which automatic emails it has had
+const track = async (number, key) => { const log = (await L.getSettings()).orderLog || {}; log[number] = {...log[number], [key]: new Date().toISOString()};
+  const keep = Object.entries(log).sort((a, b) => Object.values(b[1]).sort().pop().localeCompare(Object.values(a[1]).sort().pop())).slice(0, 2000);
+  await L.setSetting('orderLog', Object.fromEntries(keep)); };
 const STATUSES = ['Awaiting payment', 'Paid', 'Processing', 'Out for delivery', 'Delivered', 'Cancelled'];
 const orderNumber = id => 'TH-' + (10000 + id);
 const publicOrder = o => ({number: o.number, reference: o.reference, email: o.email, name: o.name, address: o.address, area: o.area, city: o.city, to: o.deliver_to,
@@ -177,8 +183,24 @@ const routes = {
   'GET admin/orders': async req => { const st = clean(req.query.status, 30), q = '%' + clean(req.query.q, 80).toLowerCase() + '%';
     return {orders: await sql()`select * from orders where (${st} = '' or status = ${st}) and (lower(email) like ${q} or lower(name) like ${q} or lower(coalesce(number,'')) like ${q} or phone like ${q}) order by created_at desc limit 200`, statuses: STATUSES}; },
   'POST admin/order-status': async (req, res, body) => { if (!STATUSES.includes(body.status)) throw fail(400, 'Unknown status.');
-    const [o] = await sql()`update orders set status = ${body.status}, notes = coalesce(${body.notes == null ? null : clean(body.notes, 1000)}, notes) where number = ${clean(body.number, 20)} returning number, status`;
-    if (!o) throw fail(404, 'Order not found.'); return o; },
+    const num = clean(body.number, 20), [was] = await sql()`select status, deliver_to from orders where number = ${num}`;
+    if (!was) throw fail(404, 'Order not found.');
+    const auto = body.email && was.status !== body.status && AUTO_STATUS[body.status], extra = {'delivery time': clean(body.eta, 40), reason: clean(body.reason, 300)};
+    if (auto && body.status === 'Out for delivery' && !extra['delivery time']) throw fail(400, 'Choose a delivery time.');
+    if (auto && body.status === 'Cancelled' && !extra.reason) throw fail(400, 'Add a reason.');
+    const [o] = await sql()`update orders set status = ${body.status}, notes = coalesce(${body.notes == null ? null : clean(body.notes, 1000)}, notes) where number = ${num} returning *`;
+    if (was.status !== o.status) await track(o.number, o.status);
+    let emailed = false;
+    if (auto) { emailed = await LP.mail(auto(o), o.email, {...E.orderFields(o), ...extra}); if (emailed) await track(o.number, 'sent:' + auto(o)); }
+    return {number: o.number, status: o.status, emailed}; },
+  // daily: payment reminders a few hours after an unpaid checkout, review requests two weeks after delivery
+  'GET cron': async () => { const log = (await L.getSettings()).orderLog || {}, sent = [];
+    const pending = await sql()`select * from orders where status = 'Awaiting payment' and created_at < now() - interval '1 hour' and created_at > now() - interval '3 days'`;
+    for (const o of pending) if (!(log[o.number] || {})['sent:awaiting-payment'] && await LP.mail('awaiting-payment', o.email, E.orderFields(o))) { await track(o.number, 'sent:awaiting-payment'); sent.push(o.number); }
+    const due = Object.entries(log).filter(([, v]) => v.Delivered && !v['sent:review'] && Date.now() - Date.parse(v.Delivered) > 14 * 864e5).map(([n]) => n);
+    for (const o of due.length ? await sql()`select * from orders where number = any(${due}) and status = 'Delivered'` : [])
+      if (await LP.mail('review', o.email, E.orderFields(o))) { await track(o.number, 'sent:review'); sent.push(o.number); }
+    return {sent}; },
 
   'GET admin/customers': async () => ({customers: await sql()`select c.email, c.first, c.last, c.newsletter, c.created_at, count(o.id) filter (where o.status not in ('Awaiting payment','Cancelled')) as orders,
       coalesce(sum(o.total) filter (where o.status not in ('Awaiting payment','Cancelled')), 0) as spent from customers c left join orders o on o.customer_id = c.id group by c.id order by c.created_at desc limit 1000`}),

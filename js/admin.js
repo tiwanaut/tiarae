@@ -158,10 +158,19 @@ const openOrder = (o, statuses = ['Awaiting payment', 'Paid', 'Processing', 'Out
     <div class="items">${o.items.map(x => `<div><span>${x.q} × ${esc(x.name)} ${esc(x.s)} ${inches(x.l)}</span><span>${naira(x.price * x.q)}</span></div>`).join('')}
       ${o.discount ? `<div><span>Discount ${esc(o.code)}</span><span>–${naira(o.discount)}</span></div>` : ''}<div><span>Delivery</span><span>${o.delivery ? naira(o.delivery) : 'Free'}</span></div><div class="tot"><span>Total</span><span>${naira(o.total)}</span></div></div>
     <label class="f">Status<select class="input" id="dSt">${statuses.map(x => `<option${x === o.status ? ' selected' : ''}>${x}</option>`).join('')}</select></label>
+    <div id="dAuto"></div>
     <label class="f">Note<textarea class="input" id="dNt" rows="3" placeholder="Rider name or anything else">${esc(o.notes || '')}</textarea></label>`,
     '<button class="btn g" id="dMail">Email</button><button class="btn g" data-close>Cancel</button><button class="btn" id="dSave">Save</button>');
   $('[data-close]').addEventListener('click', closeDrawer); $('#dMail').addEventListener('click', () => emailCustomer(o));
-  $('#dSave').addEventListener('click', e => run(e.currentTarget, async () => { await api('order-status', {number: o.number, status: $('#dSt').value, notes: $('#dNt').value}); closeDrawer(); VIEWS[current](); }, 'Order updated'));
+  const MAILS = {'Out for delivery': o.deliver_to === 'braider' ? 'To braider' : 'On its way', Delivered: 'Delivered', Cancelled: 'Cancelled'};
+  const auto = () => { const st = $('#dSt').value, m = st !== o.status && MAILS[st];
+    $('#dAuto').innerHTML = m ? `<label class="check" style="margin-top:16px"><input type="checkbox" id="dEm" checked> Email “${m}”${tip('Sent to the customer when you save')}</label>
+      ${st === 'Out for delivery' ? `<label class="f">Delivery time<span class="pick wide"><select id="dEta"><option value="">Choose</option>${ETAS.map(t => `<option>${t}</option>`).join('')}</select>${caret}</span></label>` : ''}
+      ${st === 'Cancelled' ? '<label class="f">Reason<input class="input" id="dRs" placeholder="The shade you ordered has sold out"></label>' : ''}` : ''; };
+  $('#dSt').addEventListener('change', auto); auto();
+  $('#dSave').addEventListener('click', e => run(e.currentTarget, async () => { const em = $('#dEm'), v = id => ($(id) || {}).value || '';
+    const r = await api('order-status', {number: o.number, status: $('#dSt').value, notes: $('#dNt').value, email: !!(em && em.checked), eta: v('#dEta'), reason: v('#dRs')});
+    closeDrawer(); VIEWS[current](); if (em && em.checked && !r.emailed) toast('Order updated. Email not sent', true); }, 'Order updated'));
 };
 
 // ---------- customers and subscribers ----------
@@ -289,7 +298,7 @@ const ORDER_FIELDS = o => ({'first name': String(o.name || '').split(' ')[0], 'o
   'delivery time': o.city === 'lagos' ? 'Orders in Lagos are delivered within 24 to 48 hours.' : 'Orders to Ibadan take 2 to 5 working days.'});
 const ORDER_KEYS = ['first name', 'order number', 'items', 'discount', 'delivery', 'total', 'address'];
 const ETAS = ['15 minutes', '30 minutes', '45 minutes', '1 hour', '1.5 hours', '2 hours', '3 hours', '4 hours', '5 hours', '6 hours'];
-const etaLine = t => `It should arrive within ${t}.`;
+const etaLine = t => t;
 const SAMPLE = {'first name': 'Ada', 'order number': 'TH-10001', items: 'Amara Curls Black 24 inches × 6', discount: 'None', delivery: 'Free', total: '₦54,000',
   address: 'Ada Obi, 12 Admiralty Way, Lekki, Lagos', 'delivery time': 'Orders in Lagos are delivered within 24 to 48 hours.', 'reset link': 'https://tiaraehair.com/reset', 'unsubscribe link': 'https://tiaraehair.com/unsubscribe'};
 const KINDS = [['auto', 'Automatic'], ['customer', 'Customer'], ['list', 'Mailing list'], ['sent', 'Sent']];

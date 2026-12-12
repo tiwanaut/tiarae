@@ -4,7 +4,10 @@
 const L = require('./lib');
 const {DRAFTS, fields, camel} = require('./drafts');
 
-const getDrafts = async () => { const s = await L.getSettings(); return Array.isArray(s.drafts) && s.drafts.length ? s.drafts : DRAFTS; };
+// wording updated since a draft was saved; applied to saved drafts that still use the old line
+const REWORD = [['{delivery time} It won’t be long now!', 'Your order will be with you in {delivery time}!'], ['ready and waiting for your appointment. {delivery time}', 'ready and waiting for your appointment. It will be with them in {delivery time}.'], ['{delivery time} We’ll let you know as soon as it’s on its way.', 'Your replacement will be with you in {delivery time}.']];
+const getDrafts = async () => { const s = await L.getSettings(); if (!(Array.isArray(s.drafts) && s.drafts.length)) return DRAFTS;
+  return s.drafts.map(d => REWORD.reduce((x, [a, b]) => x.body.includes(a) ? {...x, body: x.body.replace(a, b)} : x, d)); };
 const state = async () => Object.assign({ids: {}, synced: {}, syntax: ''}, (await L.getSettings()).loopsState);
 const saveState = st => L.setSetting('loopsState', st);
 const sender = async () => ({fromName: 'TIARAEHAIR', fromEmail: 'tiaraehairco'});
@@ -12,7 +15,7 @@ const sender = async () => ({fromName: 'TIARAEHAIR', fromEmail: 'tiaraehairco'})
 // ---------- LMX: the format Loops stores email content in ----------
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 // Two ways Loops may write a data variable. The first that Loops recognises is remembered.
-const SYNTAX = {dv: n => `{DATA_VARIABLE:${n}}`, plain: n => `{${n}}`};
+const SYNTAX = {data: n => `{data.${n}}`, dv: n => `{DATA_VARIABLE:${n}}`, plain: n => `{${n}}`};
 const fill = (text, fn) => String(text).replace(/\{([a-z][a-z ]*)\}/gi, (m, f) => fn(f.toLowerCase()));
 // paragraphs are separated by a blank line; a single line break starts a new short paragraph
 const lmx = (body, fn) => String(body).replace(/\r/g, '').split(/\n/).map(t => t.trim()).filter(Boolean)
@@ -36,7 +39,7 @@ const syncTx = async d => {
   if (!id) { id = (await L.loopsApi('/transactional-emails', 'POST', {name: `TIARAE: ${d.name}`})).id; st.ids[d.id] = id; await saveState(st); }
   const want = fields(d.subject + d.body).map(camel);
   let err;
-  for (const syntax of st.syntax ? [st.syntax] : ['dv', 'plain']) {
+  for (const syntax of [...new Set([st.syntax, 'data', 'dv', 'plain'].filter(x => SYNTAX[x]))]) {
     const got = await writeTx(id, d, syntax).catch(e => { err = e; return null; });
     if (got && want.every(n => got.includes(n))) { if (want.length) st.syntax = syntax; st.synced[d.id] = hash(d); await saveState(st); return id; }
   }
@@ -67,10 +70,10 @@ const mail = async (draftId, email, vars) => {
 const campaign = async (draft, vars, {test, list, when}) => {
   const need = fields(draft.subject + draft.body).filter(f => f !== 'first name');
   for (const f of need) if (!String(vars[f] || '').trim()) throw L.fail(400, `Please fill in {${f}} before sending.`);
-  const put = f => f === 'first name' ? '{firstName}' : esc(vars[f]);
+  const put = f => f === 'first name' ? '{contact.firstName}' : esc(vars[f]);
   const c = await L.loopsApi('/campaigns', 'POST', {name: `${fill(draft.subject, f => f === 'first name' ? '' : vars[f])} (${new Date().toISOString().slice(0, 10)})`, ...(list ? {mailingListId: list} : {})});
   await L.loopsApi(`/email-messages/${c.emailMessageId}`, 'POST', {expectedRevisionId: c.emailMessageContentRevisionId, ...await sender(),
-    subject: fill(draft.subject, f => f === 'first name' ? '{firstName}' : vars[f]), previewText: fill(draft.preview || '', f => vars[f] || ''),
+    subject: fill(draft.subject, f => f === 'first name' ? '{contact.firstName}' : vars[f]), previewText: fill(draft.preview || '', f => vars[f] || ''),
     emailFormat: 'styled', lmx: lmx(draft.body, put), contactPropertiesFallbacks: {firstName: 'there'}});
   if (test) { await L.loopsApi(`/email-messages/${c.emailMessageId}/preview`, 'POST', {emails: [test], contactProperties: {firstName: 'there'}});
     return {test: true, url: c.url}; }

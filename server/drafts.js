@@ -82,7 +82,7 @@ Good news! Your order {order number} has left us and is on its way to you.
 
 We’re delivering to {address}. Please keep your phone close, as the rider may call when they arrive.
 
-{delivery time} It won’t be long now!
+Your order will be with you in {delivery time}!
 
 We hope you love your new bundles as much as we loved packing them for you.
 
@@ -96,7 +96,7 @@ Hello {first name},
 
 Your order {order number} is on its way to your braider at {address}.
 
-We’re delivering it straight to them, so everything will be ready and waiting for your appointment. {delivery time}
+We’re delivering it straight to them, so everything will be ready and waiting for your appointment. It will be with them in {delivery time}.
 
 We can’t wait to see the finished look! Once your install is done, tag @tiaraehairco on Instagram for a chance to be featured.
 
@@ -209,7 +209,7 @@ Hello {first name},
 
 Thank you for your patience. We’ve checked your order {order number}, and we’re sending you a replacement: {replacement}.
 
-{delivery time} We’ll let you know as soon as it’s on its way.
+Your replacement will be with you in {delivery time}.
 
 We’re sorry again for the trouble, and we hope you love your new bundles.
 
