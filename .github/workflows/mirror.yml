@@ -17,7 +17,3 @@ jobs:
         env:
           TOKEN: ${{ secrets.MIRROR_TOKEN }}
         run: git push --force "https://x-access-token:${TOKEN}@github.com/tiaraehairco/tiarae.git" HEAD:main
-      - name: Deploy on Vercel
-        env:
-          HOOK: ${{ secrets.VERCEL_HOOK }}
-        run: '[ -z "$HOOK" ] || curl -fsS -X POST "$HOOK"'
