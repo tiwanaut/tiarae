@@ -334,8 +334,7 @@ const problem = (d, def, subject, preview, body) => {
   return ''; };
 const SAMPLE = {'first name': 'Ada', 'order number': 'TH-10001', items: 'Amara Curls Black 24 inches × 6', discount: 'None', delivery: 'Free', total: '₦54,000',
   address: 'Ada Obi, 12 Admiralty Way, Lekki, Lagos', 'delivery time': 'Orders in Lagos are delivered within 24 to 48 hours.', 'reset link': 'https://tiaraehair.com/reset', 'unsubscribe link': 'https://tiaraehair.com/unsubscribe'};
-const KINDS = [['auto', 'Automatic'], ['customer', 'Customer'], ['list', 'Mailing list'], ['sent', 'Sent']];
-let mail = null, mailTab = 'customer', ordersCache = null;
+let mail = null, mailTab = '', ordersCache = null;
 const loadMail = async () => { mail = await api('emails'); return mail; };
 const saveMail = async () => { const r = await api('emails', {drafts: mail.drafts}); if (r.warning) toast(r.warning, true); return r; };
 // the email as it will read, with anything still to fill in marked
@@ -343,22 +342,23 @@ const render = (t, vals) => esc(t).replace(FIELD, (m, f) => { const v = vals[f.t
 const pv = (d, vals) => `<div class="mailpv"><div class="mp-h"><b>${render(d.subject, vals)}</b><span>${esc(d.preview || '')}</span></div>
   <div class="mp-b">${String(d.body).split(/\n\s*\n/).map(p => `<p>${render(p.trim(), vals).replace(/\n/g, '<br>')}</p>`).join('')}</div></div>`;
 
+const TYPE_NAME = {auto: 'Automatic', customer: 'Customer', list: 'Mailing list'};
+const sentLog = () => drawer('Sent', `<div class="tbl"><table class="cards"><thead><tr><th>Email</th><th>To</th><th class="num">Sent</th></tr></thead><tbody>${mail.log.map(l => `<tr><td class="c-a">${esc(l.subject)}<small>${esc(l.name)}</small></td><td class="c-c">${esc(l.to)}${l.status && l.status !== 'Sent' ? ` <span class="hint">${esc(l.status)}</span>` : ''}</td><td class="num c-d">${when(l.at)}</td></tr>`).join('')}</tbody></table>${mail.log.length ? '' : '<div class="empty">None</div>'}</div>`, '', {wide: true});
 const emails = async () => { await loadMail();
-  const n = k => k === 'sent' ? mail.log.length : mail.drafts.filter(d => d.type === k).length;
-  view.innerHTML = head('Emails', '', '<button class="btn" id="eNew">New draft</button>', 'Emails in TIARAE’s voice, ready to edit and send') +
+  view.innerHTML = head('Emails', '', '<button class="btn g" id="eSent">Sent</button><button class="btn" id="eNew">New draft</button>', 'Emails in TIARAE’s voice, ready to edit and send') +
     (mail.connected ? '' : '<div class="card notice">Loops is not connected</div>') + `
-    <div class="tools"><div class="chips" id="eKinds">${KINDS.map(([k, t]) => `<button class="chip" data-k="${k}" aria-pressed="${k === mailTab}">${t} <span class="cn">${n(k)}</span></button>`).join('')}</div>
-      <input class="input" id="q" placeholder="Search"></div><div id="eList"></div>`;
+    <input class="input" id="q" placeholder="Search" style="margin-bottom:10px">
+    <div class="filters"><label class="pick"><select id="eType" aria-label="Type"><option value="">Type</option>${Object.entries(TYPE_NAME).map(([k, n]) => `<option value="${k}"${k === mailTab ? ' selected' : ''}>${n}</option>`).join('')}</select>${caret}</label></div>
+    <div class="tbl"><table class="cards"><thead><tr><th>Draft</th><th>Subject</th><th>Type</th><th class="num">Last sent</th></tr></thead><tbody id="eRows"></tbody></table><div class="empty" id="eNone" hidden>None</div></div>`;
   const last = id => mail.log.find(l => l.draft === id);
-  const draw = () => { $$('#eKinds .chip', view).forEach(b => b.setAttribute('aria-pressed', b.dataset.k === mailTab));
-    $('#eList', view).innerHTML = mailTab === 'sent'
-      ? `<div class="tbl"><table class="cards"><thead><tr><th>Email</th><th>To</th><th class="num">Sent</th></tr></thead><tbody>${mail.log.map(l => `<tr data-s="${esc(`${l.subject} ${l.to}`.toLowerCase())}"><td class="c-a">${esc(l.subject)}<small>${esc(l.name)}</small></td><td class="c-c">${esc(l.to)}${l.status && l.status !== 'Sent' ? ` <span class="hint">${esc(l.status)}</span>` : ''}</td><td class="num c-d">${when(l.at)}</td></tr>`).join('')}</tbody></table>${mail.log.length ? '' : '<div class="empty">None</div>'}</div>`
-      : `<div class="tbl"><table class="cards"><thead><tr><th>Draft</th><th>Subject</th><th class="num">Last sent</th></tr></thead><tbody>${mail.drafts.filter(d => d.type === mailTab).map(d => { const l = last(d.id);
-        return `<tr class="click" data-id="${esc(d.id)}" data-s="${esc(`${d.name} ${d.subject} ${d.when}`.toLowerCase())}"><td class="c-a">${esc(d.name)}${d.when ? tip(d.when) : ''}</td><td class="c-c">${esc(d.subject)}</td><td class="num c-d">${l ? day(l.at) : '<span class="hint">N/A</span>'}</td></tr>`; }).join('')}</tbody></table></div>`;
-    $$('tr[data-id]', view).forEach(tr => tr.addEventListener('click', () => openDraft(mail.drafts.find(d => d.id === tr.dataset.id))));
-    const q = $('#q', view).value.toLowerCase(); $$('tr[data-s]', view).forEach(r => r.hidden = !r.dataset.s.includes(q)); };
-  $('#eKinds', view).addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) { mailTab = b.dataset.k; draw(); } });
+  const draw = () => { const q = $('#q', view).value.toLowerCase(), list = mail.drafts.filter(d => (!mailTab || d.type === mailTab) && `${d.name} ${d.subject} ${d.when}`.toLowerCase().includes(q));
+    $('#eRows').innerHTML = list.map(d => { const l = last(d.id);
+      return `<tr class="click" data-id="${esc(d.id)}"><td class="c-a">${esc(d.name)}${d.when ? tip(d.when) : ''}</td><td class="c-c">${esc(d.subject)}</td><td class="c-x">${TYPE_NAME[d.type]}</td><td class="num c-d">${l ? day(l.at) : '<span class="hint">N/A</span>'}</td></tr>`; }).join('');
+    $('#eNone').hidden = !!list.length;
+    $$('tr[data-id]', view).forEach(tr => tr.addEventListener('click', () => openDraft(mail.drafts.find(d => d.id === tr.dataset.id)))); };
+  $('#eType', view).addEventListener('change', e => { mailTab = e.target.value; draw(); });
   $('#q', view).addEventListener('input', draw);
+  $('#eSent', view).addEventListener('click', sentLog);
   $('#eNew', view).addEventListener('click', () => { const type = mailTab === 'list' ? 'list' : 'customer';
     openDraft({id: 'd' + Date.now().toString(36), type, name: '', when: '', subject: '', preview: '', body: 'Hello {first name},\n\n\n\n' + (type === 'list' ? 'With love,\nTIARAEHAIR.' : 'Warm regards,\nTIARAEHAIR.'), fresh: true}, {tab: 'edit'}); });
   draw(); };
