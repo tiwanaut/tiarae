@@ -299,6 +299,20 @@ const ORDER_FIELDS = o => ({'first name': String(o.name || '').split(' ')[0], 'o
 const ORDER_KEYS = ['first name', 'order number', 'items', 'discount', 'delivery', 'total', 'address'];
 const ETAS = ['15 minutes', '30 minutes', '45 minutes', '1 hour', '1.5 hours', '2 hours', '3 hours', '4 hours', '5 hours', '6 hours'];
 const etaLine = t => t;
+// what each draft may contain in brackets, so every saved draft is one Loops can send
+const SITE_FIELDS = {order: ['first name', 'order number', 'items', 'discount', 'delivery', 'total', 'address', 'delivery time', 'shop link'],
+  welcome: ['first name', 'shop link'], signup: ['first name', 'shop link', 'unsubscribe link'], reset: ['first name', 'reset link', 'shop link']};
+const insertable = (d, def) => { const own = def ? fieldsOf(def.subject + def.body) : [];
+  if (d.type === 'auto') return SITE_FIELDS[d.id] || own;
+  if (d.type === 'list') return [...new Set(['first name', 'shop link', ...own])];
+  return [...new Set([...ORDER_KEYS, 'delivery time', 'shop link', ...own])]; };
+const neat = t => t.replace(/\{\s*([a-z][a-z ]*?)\s*\}/gi, (m, f) => `{${f.toLowerCase().replace(/\s+/g, ' ')}}`);
+const problem = (d, def, subject, preview, body) => {
+  if (/[{}]/.test(preview)) return 'Preview cannot contain curly brackets';
+  for (const t of [subject, body]) { const bad = t.match(/\{[^{}]*\}|[{}]/g) || [];
+    for (const x of bad) { if (!/^\{\s*[a-z][a-z ]*\s*\}$/i.test(x)) return x.length < 2 ? 'Curly brackets must come in pairs, such as {first name}' : `${x} can only contain letters and spaces`;
+      const f = neat(x).slice(1, -1); if (d.type === 'auto' && !insertable(d, def).includes(f)) return `{${f}} is not filled in by the website`; } }
+  return ''; };
 const SAMPLE = {'first name': 'Ada', 'order number': 'TH-10001', items: 'Amara Curls Black 24 inches × 6', discount: 'None', delivery: 'Free', total: '₦54,000',
   address: 'Ada Obi, 12 Admiralty Way, Lekki, Lagos', 'delivery time': 'Orders in Lagos are delivered within 24 to 48 hours.', 'reset link': 'https://tiaraehair.com/reset', 'unsubscribe link': 'https://tiaraehair.com/unsubscribe'};
 const KINDS = [['auto', 'Automatic'], ['customer', 'Customer'], ['list', 'Mailing list'], ['sent', 'Sent']];
@@ -344,12 +358,15 @@ const openDraft = async (d, ctx = {}) => { if (!mail) await loadMail();
         <label class="f">Use case<input class="input" data-e="when" value="${esc(d.when)}" placeholder="When the rider collects an order"></label>`}
         <label class="f">Subject<input class="input" data-e="subject" value="${esc(d.subject)}"></label>
         <label class="f">Preview<input class="input" data-e="preview" value="${esc(d.preview)}" placeholder="Shown after the subject in most inboxes"></label>
-        <label class="f"><span>Message${tip('Words in {curly brackets} are filled in when sending')}</span><textarea class="input" data-e="body" rows="14">${esc(d.body)}</textarea></label>
+        <label class="f"><span>Message${tip('Details in {curly brackets} are filled in when sending')}</span><textarea class="input" data-e="body" rows="14">${esc(d.body)}</textarea></label>
+        <p class="hint" id="eChk" hidden></p>
         ${def && (def.subject !== d.subject || def.body !== d.body || def.preview !== d.preview) ? '<button class="link" id="eRestore" style="margin-top:10px">Restore</button>' : ''}`;
-      $('#dBody').oninput = null;
+      const check = () => { const msg = problem(d, def, $('[data-e=subject]').value, $('[data-e=preview]').value, $('[data-e=body]').value), c = $('#eChk');
+        c.hidden = !msg; c.textContent = msg || ''; const sv = $('#eSave'); if (sv) sv.disabled = !!msg; };
+      $('#dBody').oninput = check;
       $('#dFoot').innerHTML = `${auto || d.fresh ? '<span></span>' : '<button class="btn g" id="eDup">Duplicate</button>'}${!auto && !def && !d.fresh ? '<button class="btn g" id="eDel">Delete</button>' : ''}<button class="btn" id="eSave">Save</button>`;
-      $$('#dBody textarea').forEach(grow);
-      $('#eSave').addEventListener('click', e => run(e.currentTarget, async () => { const f = {}; $$('[data-e]').forEach(i => f[i.dataset.e] = i.value.trim());
+      $$('#dBody textarea').forEach(grow); check();
+      $('#eSave').addEventListener('click', e => run(e.currentTarget, async () => { const f = {}; $$('[data-e]').forEach(i => f[i.dataset.e] = i.dataset.e === 'subject' || i.dataset.e === 'body' ? neat(i.value.trim()) : i.value.trim());
         if (!auto && !f.name) throw new Error('Give the draft a name'); if (!f.subject || !f.body) throw new Error('Add a subject and a message');
         Object.assign(d, f); if (d.fresh) { delete d.fresh; mail.drafts.push(d); } await saveMail(); if (current === 'emails') emails(); if (!auto) { tab = 'send'; draw(); } }, 'Draft saved'));
       const rs = $('#eRestore'); rs && rs.addEventListener('click', () => { Object.assign(d, {subject: def.subject, preview: def.preview, body: def.body}); draw(); toast('Original wording restored. Select Save to keep it'); });

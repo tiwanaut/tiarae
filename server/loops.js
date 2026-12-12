@@ -16,7 +16,9 @@ const sender = async () => ({fromName: 'TIARAEHAIR', fromEmail: 'tiaraehairco'})
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 // Two ways Loops may write a data variable. The first that Loops recognises is remembered.
 const SYNTAX = {data: n => `{data.${n}}`, dv: n => `{DATA_VARIABLE:${n}}`, plain: n => `{${n}}`};
-const fill = (text, fn) => String(text).replace(/\{([a-z][a-z ]*)\}/gi, (m, f) => fn(f.toLowerCase()));
+// stray brackets are dropped first, so Loops only ever sees the details it is given
+const tidy = t => String(t).replace(/\{(?![a-z][a-z ]*\})/gi, '').replace(/(?<!\{[a-z][a-z ]*)\}/gi, '');
+const fill = (text, fn) => tidy(text).replace(/\{([a-z][a-z ]*)\}/gi, (m, f) => fn(f.toLowerCase().replace(/\s+/g, ' ').trim()));
 // paragraphs are separated by a blank line; a single line break starts a new short paragraph
 const lmx = (body, fn) => String(body).replace(/\r/g, '').split(/\n/).map(t => t.trim()).filter(Boolean)
   .map(t => `<Paragraph>${fill(esc(t), fn)}</Paragraph>`).join('\n');
