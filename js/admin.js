@@ -6,9 +6,11 @@ const day = d => d ? new Date(d).toLocaleDateString('en-GB', {day: 'numeric', mo
 const when = d => d ? new Date(d).toLocaleString('en-GB', {day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'}) : '';
 const inches = l => String(l).replace('″', ' in');
 const city = c => c === 'lagos' ? 'Lagos' : 'Ibadan';
-const api = async (path, body) => {
+let nav = 0;
+const api = async (path, body) => { const n = nav;
   const r = await fetch('/api/admin/' + path, body ? {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)} : {});
   const d = await r.json().catch(() => ({}));
+  if (!body && n !== nav) throw Object.assign(new Error(''), {stale: true});
   if (r.status === 401 && path !== 'login') { signedOut(); throw new Error(d.error || 'Please sign in'); }
   if (!r.ok) throw new Error(d.error || 'Something went wrong'); return d; };
 const csv = (name, rows, cols) => { const q = v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
@@ -18,7 +20,7 @@ const grow = ta => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight
 let view = $('#view');
 
 // ---------- toast ----------
-let tt; const toast = (msg, bad) => { const t = $('#toast'); t.textContent = msg; t.className = 'toast on' + (bad ? ' bad' : ''); clearTimeout(tt); tt = setTimeout(() => t.className = 'toast' + (bad ? ' bad' : ''), 2400); };
+let tt; const toast = (msg, bad) => { if (!msg) return; const t = $('#toast'); t.textContent = msg; t.className = 'toast on' + (bad ? ' bad' : ''); clearTimeout(tt); tt = setTimeout(() => t.className = 'toast' + (bad ? ' bad' : ''), 2400); };
 const run = async (btn, fn, ok) => { if (btn) btn.disabled = true; try { await fn(); if (ok) toast(ok); return true; } catch (e) { toast(e.message, true); return false; } finally { if (btn) btn.disabled = false; } };
 
 // ---------- drawer ----------
@@ -45,7 +47,7 @@ addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.retur
 const SHOP = location.hostname.startsWith('admin.') ? `${location.protocol}//${location.host.replace(/^admin\./, '')}` : location.origin;
 $('#toShop').addEventListener('click', () => { closeMenu(); preview('/'); });
 $('#helpBtn').addEventListener('click', () => { closeMenu(); help(); });
-const theme = t => { document.documentElement.dataset.theme = t; $('#themeT').textContent = t === 'dark' ? 'Light' : 'Dark'; try { localStorage.setItem('tiTheme', t); } catch (e) {} };
+const theme = t => { document.documentElement.dataset.theme = t; $('#themeBtn').setAttribute('aria-checked', t === 'dark'); $('#themeBtn .sw').setAttribute('aria-checked', t === 'dark'); try { localStorage.setItem('tiTheme', t); } catch (e) {} };
 theme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
 $('#themeBtn').addEventListener('click', () => theme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
 const closeMenu = () => $('aside').classList.remove('open');
@@ -59,54 +61,52 @@ $('#out').addEventListener('click', async () => { await api('logout', {}).catch(
 let current = 'overview';
 const route = async () => {
   if (dirty && !confirm('Leave without saving your changes?')) { history.replaceState(null, '', '#' + current); return; }
-  setDirty(false); if (panel === 'edit') closeDrawer();
+  setDirty(false); nav++; if (panel) closeDrawer();
   const v = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'overview'; current = v;
-  if (panel === 'help') help();
   $$('aside nav a').forEach(a => a.getAttribute('href') === '#' + v || (a.hasAttribute('data-web') && WEB.some(([k]) => k === v)) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   const fresh = view.cloneNode(false); view.replaceWith(fresh); view = fresh; // drops the last page's listeners
   view.innerHTML = '<div class="skel" style="width:30%;height:26px"></div><div class="skel"></div><div class="skel"></div><div class="skel" style="width:70%"></div>';
-  try { await VIEWS[v](); } catch (err) { view.innerHTML = `<div class="head"><div><h1>Something went wrong</h1><p>${esc(err.message)}</p></div></div>`; }
+  try { await VIEWS[v](); } catch (err) { if (err.stale) return; view.innerHTML = `<div class="head"><div><h1>Something went wrong</h1><p>${esc(err.message)}</p></div></div>`; }
   view.classList.add('in'); };
 addEventListener('hashchange', route);
 const WEB = [['copy', 'Copy'], ['prices', 'Prices'], ['reviews', 'Reviews']];
-const head = (title, sub, actions) => { const web = WEB.some(([k]) => k === current);
-  return `<div class="head"><div><h1>${web ? 'Website' : title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${actions ? `<div class="act">${actions}</div>` : ''}</div>` +
+const head = (title, sub, actions, info) => { const web = WEB.some(([k]) => k === current);
+  return `<div class="head"><div><h1>${web ? 'Website' : title}${info ? tip(info) : ''}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${actions ? `<div class="act">${actions}</div>` : ''}</div>` +
     (web ? `<nav class="tabs">${WEB.map(([k, n]) => `<a href="#${k}"${k === current ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav>` : ''); };
+const tip = t => `<span class="tipi" tabindex="0" role="note" aria-label="${esc(t)}" data-tip="${esc(t)}"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></span>`;
 const compact = n => n >= 1e6 ? '₦' + (n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace(/\.0$/, '') + 'm' : n >= 1e3 ? '₦' + Math.round(n / 1e3) + 'k' : '₦' + n;
 const pill = s => `<span class="pill ${esc(s.split(' ')[0])}">${esc(s)}</span>`;
 
 // ---------- overview: figures and charts ----------
 const ov = {days: 30, metric: 'sales'};
+const PERIODS = [[1, '24 hours'], [3, '3 days'], [7, '7 days'], [14, '14 days'], [30, '30 days'], [0, 'All time']];
+const caret = '<svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>';
 const METRICS = {sales: ['Sales', naira], orders: ['Orders', v => String(v)], bundles: ['Bundles', v => String(v)]};
-const label = (d, step) => { const x = new Date(d + (d.length === 7 ? '-01' : '') + 'T00:00:00Z');
+const label = (d, step) => { if (step === 'hour') return d.slice(11, 13) + ':00'; const x = new Date(d + (d.length === 7 ? '-01' : '') + 'T00:00:00Z');
   return step === 'month' ? x.toLocaleDateString('en-GB', {month: 'short', year: '2-digit', timeZone: 'UTC'}) : (step === 'week' ? 'w/c ' : '') + x.toLocaleDateString('en-GB', {day: 'numeric', month: 'short', timeZone: 'UTC'}); };
 const overview = async () => {
   const [s, st, d] = await Promise.all([api('summary'), api('stats?days=' + ov.days), api('orders?status=Paid&q='), api('orders?status=Processing&q=')]).then(([a, b, p, q]) => [a, b, {orders: [...p.orders, ...q.orders]}]);
   $('#nOrders').textContent = s.to_send || '';
   view.innerHTML = head('Overview') + `
-  <div class="stats"><div><b>${s.to_send}</b><span>Pending orders</span></div><div><b>${s.on_the_way}</b><span>Out for delivery</span></div><div><b id="kS">${naira(st.totals.sales)}</b><span id="kSl">Sales</span></div><div><b id="kO">${st.totals.orders}</b><span id="kOl">Orders</span></div></div>
-  <div class="filters"><div class="seg" id="fDays">${[[7, '7 days'], [30, '30 days'], [90, '90 days'], [365, '12 months']].map(([v, n]) => `<button data-v="${v}" aria-pressed="${v === ov.days}">${n}</button>`).join('')}</div>
+  <div class="stats"><div><b>${s.to_send}</b><span>Pending orders</span></div><div><b>${s.on_the_way}</b><span>Out for delivery</span></div><div><b id="kS">${naira(st.totals.sales)}</b><span>Sales</span></div><div><b id="kO">${st.totals.orders}</b><span>Orders</span></div></div>
+  <div class="filters"><label class="pick"><select id="fDays" aria-label="Period">${PERIODS.map(([v, n]) => `<option value="${v}"${v === ov.days ? ' selected' : ''}>${n}</option>`).join('')}</select>${caret}</label>
     <div class="seg" id="fMet">${Object.entries(METRICS).map(([k, [n]]) => `<button data-v="${k}" aria-pressed="${k === ov.metric}">${n}</button>`).join('')}</div></div>
   <div class="ccard" id="cMain"></div>
   <div class="cgrid"><div class="ccard" id="cTex"></div><div class="ccard" id="cShade"></div></div>
   <div class="sub2"><h2>Pending orders</h2><a class="link" href="#orders" style="margin-left:auto">All orders</a></div>
-  <div class="tbl"><table class="cards"><tbody>${d.orders.slice(0, 6).map(orderRow).join('')}</tbody></table>${d.orders.length ? '' : '<div class="empty">Nothing waiting to be sent</div>'}</div>`;
+  <div class="tbl"><table class="cards"><tbody>${d.orders.slice(0, 6).map(orderRow).join('')}</tbody></table>${d.orders.length ? '' : '<div class="empty">None</div>'}</div>`;
   let data = st;
-  const draw = () => { const [mName, fmt] = METRICS[ov.metric], range = {7: 'last 7 days', 30: 'last 30 days', 90: 'last 90 days', 365: 'last 12 months'}[ov.days];
-    $('#kS').textContent = naira(data.totals.sales); $('#kSl').textContent = 'Sales, ' + range.replace('last ', '');
-    $('#kO').textContent = data.totals.orders; $('#kOl').textContent = 'Orders, ' + range.replace('last ', '');
-    $('#cMain').innerHTML = `<h3>${mName} · ${range}</h3><div class="big">${fmt(data.totals[ov.metric])}</div><div class="chart" id="bars"></div>
-      <button class="link" id="asTable" style="margin-top:10px">Table</button><div id="tbl2" hidden></div>`;
+  const draw = () => { const [mName, fmt] = METRICS[ov.metric];
+    $('#kS').textContent = naira(data.totals.sales); $('#kO').textContent = data.totals.orders;
+    $('#cMain').innerHTML = `<h3>${mName}</h3><div class="big">${fmt(data.totals[ov.metric])}</div><div class="chart" id="bars"></div>`;
     barChart($('#bars'), data.series.map(x => ({label: label(x.d, data.step), v: x[ov.metric]})), fmt);
-    $('#asTable').addEventListener('click', e => { const t = $('#tbl2'); t.hidden = !t.hidden; e.target.textContent = t.hidden ? 'Table' : 'Chart';
-      t.innerHTML = `<table class="ttable"><thead><tr><th>${data.step === 'month' ? 'Month' : data.step === 'week' ? 'Week' : 'Day'}</th><th class="num">${mName}</th></tr></thead><tbody>${data.series.map(x => `<tr><td>${label(x.d, data.step)}</td><td class="num">${fmt(x[ov.metric])}</td></tr>`).join('')}</tbody></table>`; });
     const hb = (title, rows, note) => { const max = Math.max(1, ...rows.map(r => r[ov.metric]));
-      return `<h3>${title}</h3>${rows.length && rows.some(r => r[ov.metric]) ? `<div class="hbars">${rows.map(r => `<div class="hb"><span class="nm" title="${esc(r.name)}">${esc(r.name)}</span><span class="t"><i style="width:${r[ov.metric] / max * 100}%"></i></span><b>${fmt(r[ov.metric])}</b></div>`).join('')}</div>${note ? `<p class="hint" style="margin-top:12px">${note}</p>` : ''}` : '<div class="empty" style="padding:28px 0">No sales in this period</div>'}`; };
-    $('#cTex').innerHTML = hb('By texture', [...data.textures].sort((a, b) => b[ov.metric] - a[ov.metric]), ov.metric === 'sales' ? 'Before discounts and delivery' : '');
-    $('#cShade').innerHTML = hb('Top shades', [...data.shades].sort((a, b) => b[ov.metric] - a[ov.metric]).slice(0, 6), ov.metric === 'sales' ? 'Before discounts and delivery' : ''); };
+      return `<h3>${title}${note ? tip(note) : ''}</h3>${rows.length && rows.some(r => r[ov.metric]) ? `<div class="hbars">${rows.map(r => `<div class="hb"><span class="nm" title="${esc(r.name)}">${esc(r.name)}</span><span class="t"><i style="width:${r[ov.metric] / max * 100}%"></i></span><b>${fmt(r[ov.metric])}</b></div>`).join('')}</div>` : '<div class="empty" style="padding:28px 0">None</div>'}`; };
+    $('#cTex').innerHTML = hb('By texture', [...data.textures].sort((a, b) => b[ov.metric] - a[ov.metric]), ov.metric === 'sales' ? 'Sales before discounts and delivery' : '');
+    $('#cShade').innerHTML = hb('Top shades', [...data.shades].sort((a, b) => b[ov.metric] - a[ov.metric]).slice(0, 6), ov.metric === 'sales' ? 'Sales before discounts and delivery' : ''); };
   draw();
   const refetch = async () => { $$('.ccard', view).forEach(c => c.classList.add('busy')); try { data = await api('stats?days=' + ov.days); draw(); } catch (e) { toast(e.message, true); } $$('.ccard', view).forEach(c => c.classList.remove('busy')); };
-  $('#fDays').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; ov.days = +b.dataset.v; $$('#fDays button').forEach(x => x.setAttribute('aria-pressed', x === b)); refetch(); });
+  $('#fDays').addEventListener('change', e => { ov.days = +e.target.value; refetch(); });
   $('#fMet').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; ov.metric = b.dataset.v; $$('#fMet button').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); });
   bindOrderRows(d.orders, d.statuses);
   const ro = new ResizeObserver(() => { const el = $('#bars'); if (el && el.offsetWidth !== +el.dataset.w) draw(); }); ro.observe($('#cMain'));
@@ -143,7 +143,7 @@ const orders = async () => {
     <input class="input" id="oQ" placeholder="Search" value="${esc(ord.q)}" style="margin-left:auto"></div>
   <div class="tbl"><table class="cards"><thead><tr><th>Order</th><th>Customer</th><th>Delivery</th><th class="num">Total</th><th>Status</th><th class="num">Placed</th></tr></thead><tbody>
   ${d.orders.map(orderRow).join('')}
-  </tbody></table>${d.orders.length ? '' : '<div class="empty">No orders yet</div>'}</div>`;
+  </tbody></table>${d.orders.length ? '' : '<div class="empty">None</div>'}</div>`;
   $$('.chip', view).forEach(c => c.addEventListener('click', () => { ord.status = c.dataset.st; orders(); }));
   let t; $('#oQ').addEventListener('input', e => { clearTimeout(t); t = setTimeout(async () => { ord.q = e.target.value; await orders(); const q = $('#oQ'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }, 350); });
   $('#oCsv').addEventListener('click', () => csv('tiarae-orders.csv', d.orders.map(o => ({...o, items: o.items.map(x => `${x.q} x ${x.name} ${x.s} ${x.l}`).join('; ')})), ['number', 'created_at', 'status', 'name', 'email', 'phone', 'address', 'area', 'city', 'deliver_to', 'items', 'subtotal', 'discount', 'code', 'delivery', 'total', 'reference', 'notes']));
@@ -167,39 +167,39 @@ const openOrder = (o, statuses = ['Awaiting payment', 'Paid', 'Processing', 'Out
 // ---------- customers and subscribers ----------
 const search = () => $('#q', view).addEventListener('input', e => { const q = e.target.value.toLowerCase(); $$('tr[data-s]', view).forEach(r => r.hidden = !r.dataset.s.includes(q)); });
 const customers = async () => { const d = await api('customers');
-  view.innerHTML = head('Customers', `${d.customers.length} ${d.customers.length === 1 ? 'account' : 'accounts'}`, '<button class="btn g" id="cCsv">Export</button>') + `
+  view.innerHTML = head('Customers', '', '<button class="btn g" id="cCsv">Export</button>') + `
   <div class="tools"><input class="input" id="q" placeholder="Search"></div>
-  <div class="tbl"><table class="cards"><thead><tr><th>Name</th><th>Joined</th><th class="num">Orders</th><th class="num">Spent</th><th>Newsletter</th></tr></thead><tbody>
-  ${d.customers.map((c, i) => `<tr class="click" data-c="${i}" data-s="${esc(`${c.first} ${c.last} ${c.email}`.toLowerCase())}"><td class="c-a">${esc(c.first)} ${esc(c.last)}<small>${esc(c.email)}</small></td><td class="c-x">${day(c.created_at)}</td><td class="num c-d">${c.orders} ${c.orders === 1 ? 'order' : 'orders'}</td><td class="num c-b">${naira(c.spent)}</td><td class="c-x">${c.newsletter ? 'Yes' : '<span class="hint">No</span>'}</td></tr>`).join('')}
-  </tbody></table>${d.customers.length ? '' : '<div class="empty">No accounts yet</div>'}</div>`;
+  <div class="tbl"><table class="cards"><thead><tr><th>Name</th><th>Date joined</th><th class="num">Orders</th><th class="num">₦</th><th>Subscribed</th></tr></thead><tbody>
+  ${d.customers.map((c, i) => `<tr class="click" data-c="${i}" data-s="${esc(`${c.first} ${c.last} ${c.email}`.toLowerCase())}"><td class="c-a">${esc(c.first)} ${esc(c.last)}<small>${esc(c.email)}</small></td><td class="c-x">${day(c.created_at)}</td><td class="num c-d">${c.orders}</td><td class="num c-b">${naira(c.spent)}</td><td class="c-x">${c.newsletter ? 'Yes' : 'No'}</td></tr>`).join('')}
+  </tbody></table>${d.customers.length ? '' : '<div class="empty">None</div>'}</div>`;
   $$('tr[data-c]', view).forEach(tr => tr.addEventListener('click', () => openCustomer(d.customers[+tr.dataset.c])));
   search(); $('#cCsv').addEventListener('click', () => csv('tiarae-customers.csv', d.customers, ['first', 'last', 'email', 'created_at', 'orders', 'spent', 'newsletter'])); };
 const openCustomer = async c => {
   drawer(`${c.first} ${c.last}`, '<div class="skel"></div><div class="skel"></div>');
   const d = await api('orders?status=&q=' + encodeURIComponent(c.email)), mine = d.orders.filter(o => o.email.toLowerCase() === c.email.toLowerCase());
-  $('#dBody').innerHTML = `<dl class="dl"><dt>Email</dt><dd><a href="mailto:${esc(c.email)}">${esc(c.email)}</a></dd><dt>Joined</dt><dd>${when(c.created_at)}</dd><dt>Spent</dt><dd>${naira(c.spent)}</dd><dt>Newsletter</dt><dd>${c.newsletter ? 'Subscribed' : 'Not subscribed'}</dd></dl>
-    <h3 style="font-size:13px;font-weight:600;margin-bottom:6px">Orders</h3>${mine.length ? `<table class="cards"><tbody>${mine.map(orderRow).join('')}</tbody></table>` : '<p class="hint">No orders yet</p>'}`;
+  $('#dBody').innerHTML = `<dl class="dl"><dt>Email</dt><dd><a href="mailto:${esc(c.email)}">${esc(c.email)}</a></dd><dt>Date joined</dt><dd>${when(c.created_at)}</dd><dt>₦</dt><dd>${naira(c.spent)}</dd><dt>Subscribed</dt><dd>${c.newsletter ? 'Yes' : 'No'}</dd></dl>
+    <h3 style="font-size:13px;font-weight:600;margin-bottom:6px">Orders</h3>${mine.length ? `<table class="cards"><tbody>${mine.map(orderRow).join('')}</tbody></table>` : '<p class="hint">None</p>'}`;
   $$('#dBody tr[data-n]').forEach(tr => tr.addEventListener('click', () => openOrder(mine.find(o => o.number === tr.dataset.n), d.statuses)));
 };
 const WHERE = {pop: 'Pop-up', news: 'Home page', list: 'Bundle finder', register: 'Account sign-up'};
 const subscribers = async () => { const d = await api('subscribers'), live = d.subscribers.filter(s => !s.unsubscribed_at);
-  view.innerHTML = head('Subscribers', `${live.length} subscribed`, '<button class="btn g" id="sCsv">Export</button>') + `
+  view.innerHTML = head('Subscribers', '', '<button class="btn g" id="sCsv">Export</button>') + `
   <div class="tools"><input class="input" id="q" placeholder="Search"></div>
-  <div class="tbl"><table class="cards"><thead><tr><th>Email</th><th>Signed up</th><th>Where</th><th>Status</th></tr></thead><tbody>
-  ${d.subscribers.map(s => `<tr data-s="${esc(s.email)}"><td class="c-a">${esc(s.email)}</td><td class="c-c">${day(s.created_at)}</td><td class="c-d">${esc(WHERE[s.source] || s.source)}</td><td class="c-b">${s.unsubscribed_at ? '<span class="hint">Unsubscribed</span>' : 'Subscribed'}</td></tr>`).join('')}
-  </tbody></table>${d.subscribers.length ? '' : '<div class="empty">No subscribers yet</div>'}</div>`;
+  <div class="tbl"><table class="cards"><thead><tr><th>Email</th><th>Date joined</th><th>Source</th><th>Subscribed</th></tr></thead><tbody>
+  ${d.subscribers.map(s => `<tr data-s="${esc(s.email)}"><td class="c-a">${esc(s.email)}</td><td class="c-c">${day(s.created_at)}</td><td class="c-d">${esc(WHERE[s.source] || s.source)}</td><td class="c-b">${s.unsubscribed_at ? 'No' : 'Yes'}</td></tr>`).join('')}
+  </tbody></table>${d.subscribers.length ? '' : '<div class="empty">None</div>'}</div>`;
   search(); $('#sCsv').addEventListener('click', () => csv('tiarae-subscribers.csv', live, ['email', 'created_at', 'source'])); };
 
 // ---------- reviews ----------
 const starRow = n => `<span class="stars">${'★'.repeat(n)}<i>${'★'.repeat(5 - n)}</i></span>`;
 const reviews = async () => { const [d, s] = await Promise.all([api('reviews'), api('settings')]), sum = s.settings.reviewSummary;
-  view.innerHTML = head('Reviews', 'Reviews shown at the bottom of the home page', '<button class="btn" id="rAdd">Add review</button>') + `
-  <div class="sec"><div><h2>Headline</h2><p>Shown beside the stars</p></div><div class="grid hl">
+  view.innerHTML = head('Reviews', '', '<button class="btn" id="rAdd">Add review</button>', 'Shown at the bottom of the home page') + `
+  <div class="sec"><div><h2>Headline${tip('Shown beside the stars')}</h2></div><div class="grid hl">
     <label class="f">Rating<input class="input" id="rsR" value="${esc(sum.rating)}"></label><label class="f">Reviews<input class="input" id="rsN" type="number" value="${esc(sum.count)}"></label>
     <div><button class="btn g" id="rsSave">Save</button></div></div></div>
   <div class="tbl"><table class="cards"><thead><tr><th>Stars</th><th>Review</th><th>Shown</th></tr></thead><tbody>
-  ${d.reviews.map(r => `<tr class="click" data-id="${r.id}"><td class="c-a">${starRow(r.stars)}</td><td class="c-c"><div class="clip">${esc(r.body)}</div><small>${esc(r.name)}${r.place ? ' · ' + esc(r.place) : ''}</small></td><td class="c-b"><button class="sw" role="switch" aria-checked="${r.visible}" aria-label="Shown on the home page" data-vis="${r.id}"></button></td></tr>`).join('')}
-  </tbody></table>${d.reviews.length ? '' : '<div class="empty">No reviews yet</div>'}</div>`;
+  ${d.reviews.map(r => `<tr class="click" data-id="${r.id}"><td class="c-a">${starRow(r.stars)}</td><td class="c-c"><div class="clip">${esc(r.body)}</div><small>${esc(r.name)}${r.place ? ', ' + esc(r.place) : ''}</small></td><td class="c-b"><button class="sw" role="switch" aria-checked="${r.visible}" aria-label="Shown on the home page" data-vis="${r.id}"></button></td></tr>`).join('')}
+  </tbody></table>${d.reviews.length ? '' : '<div class="empty">None</div>'}</div>`;
   $('#rsSave').addEventListener('click', e => run(e.currentTarget, () => api('settings', {reviewSummary: {rating: $('#rsR').value.trim(), count: +$('#rsN').value}}), 'Headline saved'));
   $$('[data-vis]', view).forEach(b => b.addEventListener('click', e => { e.stopPropagation(); const r = d.reviews.find(x => x.id === +b.dataset.vis); r.visible = !r.visible; b.setAttribute('aria-checked', r.visible);
     run(null, () => api('review', r), r.visible ? 'Review shown' : 'Review hidden'); }));
@@ -223,17 +223,16 @@ const editReview = r => {
 const codeRow = (k, v) => `<div class="row"><input class="input" data-code value="${esc(k)}" placeholder="WELCOME10"><input class="input" data-pct type="number" min="1" max="90" value="${esc(v)}" placeholder="% off"><button class="x" data-rm aria-label="Remove"><svg class="i" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>`;
 const prices = async () => { const {settings: s0, catalogue: c} = await api('settings'); let saved = s0;
   const draw = s => { const codes = Object.entries(s.discounts);
-    view.innerHTML = head('Prices', 'Changes appear on the shop once saved') + `
-    <div class="sec"><div><h2>Bundles</h2><p>Price per bundle</p></div><div class="grid">${Object.entries(c).flatMap(([k, p]) => p.lens.map(l => `<label class="f">${esc(p.name)} ${inches(l)}<span class="money"><input class="input" type="number" min="0" data-price="${k}|${l}" value="${(s.prices[k] || {})[l] || ''}"></span></label>`)).join('')}</div></div>
-    <div class="sec"><div><h2>Delivery</h2><p>Fees charged at checkout</p></div><div class="grid">
+    view.innerHTML = head('Prices', '', '', 'Changes appear on the shop once saved') + `
+    <div class="sec"><div><h2>Bundles${tip('Price per bundle')}</h2></div><div class="grid">${Object.entries(c).flatMap(([k, p]) => p.lens.map(l => `<label class="f">${esc(p.name)} ${inches(l)}<span class="money"><input class="input" type="number" min="0" data-price="${k}|${l}" value="${(s.prices[k] || {})[l] || ''}"></span></label>`)).join('')}</div></div>
+    <div class="sec"><div><h2>Delivery${tip('Fees charged at checkout')}</h2></div><div class="grid">
       <label class="f">Lagos<span class="money"><input class="input" type="number" min="0" id="feeL" value="${s.fees.lagos}"></span></label>
       <label class="f">Ibadan<span class="money"><input class="input" type="number" min="0" id="feeI" value="${s.fees.ibadan}"></span></label>
       <label class="f">Free in Lagos over<span class="money"><input class="input" type="number" min="0" id="free" value="${s.free}"></span></label></div></div>
-    <div class="sec"><div><h2>Sold out</h2><p>Tap a shade to mark it sold out</p></div><div>${Object.entries(c).map(([k, p]) => `<p class="hint">${esc(p.name)}</p><div class="toggles">${p.shades.map(sh => `<button class="toggle" data-so="${k}|${sh}" aria-pressed="${s.soldOut.includes(`${k}|${sh}`)}">${esc(sh)}</button>`).join('')}</div>`).join('')}</div></div>
-    <div class="sec"><div><h2>Discount codes</h2><p>Entered at checkout</p></div><div class="codes">
+    <div class="sec"><div><h2>Sold out${tip('Tap a shade to mark it sold out in that length')}</h2></div><div>${Object.entries(c).flatMap(([k, p]) => p.lens.map(l => `<p class="hint">${esc(p.name)} ${inches(l)}</p><div class="toggles">${p.shades.map(sh => `<button class="toggle" data-so="${k}|${sh}|${l}" aria-pressed="${s.soldOut.includes(`${k}|${sh}`) || s.soldOut.includes(`${k}|${sh}|${l}`)}">${esc(sh)}</button>`).join('')}</div>`)).join('')}</div></div>
+    <div class="sec"><div><h2>Discount codes${tip('Entered at checkout')}</h2></div><div class="codes">
       <div id="codeRows">${codes.map(([k, v]) => codeRow(k, v)).join('')}</div><button class="btn g sm" data-add>Add code</button>
-      <label class="f" style="margin-top:24px;max-width:320px">Sign-up code<select class="input" id="wcode"><option value="">None</option>${codes.map(([k]) => `<option${k === s.welcomeCode ? ' selected' : ''}>${esc(k)}</option>`).join('')}</select></label>
-      <p class="hint" style="margin-top:6px">Shown to new newsletter subscribers</p></div></div>`; };
+      <label class="f" style="margin-top:24px;max-width:320px"><span>Sign-up code${tip('Shown to new newsletter subscribers')}</span><select class="input" id="wcode"><option value="">None</option>${codes.map(([k]) => `<option${k === s.welcomeCode ? ' selected' : ''}>${esc(k)}</option>`).join('')}</select></label></div></div>`; };
   const read = () => { const p = {}; $$('[data-price]', view).forEach(i => { const [k, l] = i.dataset.price.split('|'); (p[k] = p[k] || {})[l] = Math.max(0, Math.round(+i.value)); });
     const discounts = {}; $$('.codes .row', view).forEach(r => { const code = $('[data-code]', r).value.trim().toUpperCase(); if (code) discounts[code] = Math.round(+$('[data-pct]', r).value); });
     return {prices: p, discounts, welcomeCode: $('#wcode').value, fees: {lagos: Math.round(+$('#feeL').value), ibadan: Math.round(+$('#feeI').value)}, free: Math.round(+$('#free').value), soldOut: $$('[data-so][aria-pressed=true]', view).map(b => b.dataset.so)}; };
@@ -258,7 +257,7 @@ const copyTab = async () => { const [{settings: s}, man] = await Promise.all([ap
   const clone = o => JSON.parse(JSON.stringify(o || {}));
   let copy = clone(s.copy);
   const pages = man.pages, count = id => Object.keys(copy[id] || {}).length;
-  view.innerHTML = head('Copy', 'Wording across every page of the website', '<button class="btn g" id="cPrev">Preview</button>') + '<div class="copy"><div class="pages" id="cPages"></div><div class="fields" id="cList"></div></div>';
+  view.innerHTML = head('Copy', '', '<button class="btn g" id="cPrev">Preview</button>', 'Wording across every page of the website') + '<div class="copy"><div class="pages" id="cPages"></div><div class="fields" id="cList"></div></div>';
   const list = $('#cList', view);
   const nav = () => { $('#cPages', view).innerHTML = pages.map(g => [g.id, g.id === 'all' ? 'All pages' : g.name]).map(([id, n]) => `<button data-pg="${id}" aria-current="${id === copyPg}">${esc(n)}${count(id) ? `<span class="n">${count(id)}</span>` : ''}</button>`).join(''); };
   const draw = () => { nav();
@@ -288,10 +287,13 @@ const ORDER_FIELDS = o => ({'first name': String(o.name || '').split(' ')[0], 'o
   discount: o.discount ? '–' + naira(o.discount) : 'None', delivery: o.delivery ? naira(o.delivery) : 'Free', total: naira(o.total),
   address: `${o.name}, ${o.address}, ${o.area}, ${city(o.city)}`,
   'delivery time': o.city === 'lagos' ? 'Orders in Lagos are delivered within 24 to 48 hours.' : 'Orders to Ibadan take 2 to 5 working days.'});
+const ORDER_KEYS = ['first name', 'order number', 'items', 'discount', 'delivery', 'total', 'address'];
+const ETAS = ['15 minutes', '30 minutes', '45 minutes', '1 hour', '1.5 hours', '2 hours', '3 hours', '4 hours', '5 hours', '6 hours'];
+const etaLine = t => `It should arrive within ${t}.`;
 const SAMPLE = {'first name': 'Ada', 'order number': 'TH-10001', items: 'Amara Curls Black 24 inches × 6', discount: 'None', delivery: 'Free', total: '₦54,000',
   address: 'Ada Obi, 12 Admiralty Way, Lekki, Lagos', 'delivery time': 'Orders in Lagos are delivered within 24 to 48 hours.', 'reset link': 'https://tiaraehair.com/reset', 'unsubscribe link': 'https://tiaraehair.com/unsubscribe'};
 const KINDS = [['auto', 'Automatic'], ['customer', 'Customer'], ['list', 'Mailing list'], ['sent', 'Sent']];
-let mail = null, mailTab = 'customer';
+let mail = null, mailTab = 'customer', ordersCache = null;
 const loadMail = async () => { mail = await api('emails'); return mail; };
 const saveMail = async () => { const r = await api('emails', {drafts: mail.drafts}); if (r.warning) toast(r.warning, true); return r; };
 // the email as it will read, with anything still to fill in marked
@@ -301,16 +303,16 @@ const pv = (d, vals) => `<div class="mailpv"><div class="mp-h"><b>${render(d.sub
 
 const emails = async () => { await loadMail();
   const n = k => k === 'sent' ? mail.log.length : mail.drafts.filter(d => d.type === k).length;
-  view.innerHTML = head('Emails', 'Emails in TIARAE’s voice, ready to edit and send', '<button class="btn" id="eNew">New draft</button>') +
-    (mail.connected ? '' : '<div class="card notice">Emails send once Loops is connected. Drafts can still be edited.</div>') + `
+  view.innerHTML = head('Emails', '', '<button class="btn" id="eNew">New draft</button>', 'Emails in TIARAE’s voice, ready to edit and send') +
+    (mail.connected ? '' : '<div class="card notice">Loops is not connected</div>') + `
     <div class="tools"><div class="chips" id="eKinds">${KINDS.map(([k, t]) => `<button class="chip" data-k="${k}" aria-pressed="${k === mailTab}">${t} <span class="cn">${n(k)}</span></button>`).join('')}</div>
       <input class="input" id="q" placeholder="Search"></div><div id="eList"></div>`;
   const last = id => mail.log.find(l => l.draft === id);
   const draw = () => { $$('#eKinds .chip', view).forEach(b => b.setAttribute('aria-pressed', b.dataset.k === mailTab));
     $('#eList', view).innerHTML = mailTab === 'sent'
-      ? `<div class="tbl"><table class="cards"><thead><tr><th>Email</th><th>To</th><th class="num">Sent</th></tr></thead><tbody>${mail.log.map(l => `<tr data-s="${esc(`${l.subject} ${l.to}`.toLowerCase())}"><td class="c-a">${esc(l.subject)}<small>${esc(l.name)}</small></td><td class="c-c">${esc(l.to)}${l.status && l.status !== 'Sent' ? ` <span class="hint">${esc(l.status)}</span>` : ''}</td><td class="num c-d">${when(l.at)}</td></tr>`).join('')}</tbody></table>${mail.log.length ? '' : '<div class="empty">Nothing sent from here yet</div>'}</div>`
+      ? `<div class="tbl"><table class="cards"><thead><tr><th>Email</th><th>To</th><th class="num">Sent</th></tr></thead><tbody>${mail.log.map(l => `<tr data-s="${esc(`${l.subject} ${l.to}`.toLowerCase())}"><td class="c-a">${esc(l.subject)}<small>${esc(l.name)}</small></td><td class="c-c">${esc(l.to)}${l.status && l.status !== 'Sent' ? ` <span class="hint">${esc(l.status)}</span>` : ''}</td><td class="num c-d">${when(l.at)}</td></tr>`).join('')}</tbody></table>${mail.log.length ? '' : '<div class="empty">None</div>'}</div>`
       : `<div class="tbl"><table class="cards"><thead><tr><th>Draft</th><th>Subject</th><th class="num">Last sent</th></tr></thead><tbody>${mail.drafts.filter(d => d.type === mailTab).map(d => { const l = last(d.id);
-        return `<tr class="click" data-id="${esc(d.id)}" data-s="${esc(`${d.name} ${d.subject} ${d.when}`.toLowerCase())}"><td class="c-a">${esc(d.name)}<small>${esc(d.when)}</small></td><td class="c-c">${esc(d.subject)}</td><td class="num c-d">${l ? day(l.at) : '<span class="hint">Never</span>'}</td></tr>`; }).join('')}</tbody></table></div>`;
+        return `<tr class="click" data-id="${esc(d.id)}" data-s="${esc(`${d.name} ${d.subject} ${d.when}`.toLowerCase())}"><td class="c-a">${esc(d.name)}<small>${esc(d.when)}</small></td><td class="c-c">${esc(d.subject)}</td><td class="num c-d">${l ? day(l.at) : '<span class="hint">N/A</span>'}</td></tr>`; }).join('')}</tbody></table></div>`;
     $$('tr[data-id]', view).forEach(tr => tr.addEventListener('click', () => openDraft(mail.drafts.find(d => d.id === tr.dataset.id))));
     const q = $('#q', view).value.toLowerCase(); $$('tr[data-s]', view).forEach(r => r.hidden = !r.dataset.s.includes(q)); };
   $('#eKinds', view).addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) { mailTab = b.dataset.k; draw(); } });
@@ -323,19 +325,17 @@ const emails = async () => { await loadMail();
 const openDraft = async (d, ctx = {}) => { if (!mail) await loadMail();
   let tab = ctx.tab || (d.type === 'auto' ? 'edit' : 'send'), vals = {};
   const auto = d.type === 'auto', list = d.type === 'list', def = mail.defaults.find(x => x.id === d.id);
-  const base = list ? {} : auto ? {...SAMPLE} : {}; if (ctx.order) Object.assign(base, ORDER_FIELDS(ctx.order));
+  const base = list ? {} : auto ? {...SAMPLE} : {}; if (ctx.order) { Object.assign(base, ORDER_FIELDS(ctx.order)); if (!auto) delete base['delivery time']; }
   const shop = mail.site; vals = {...base, 'shop link': shop};
   const tools = auto ? '' : `<div class="seg" id="dTab"><button data-t="send">Send</button><button data-t="edit">Write</button></div>`;
   const draw = () => {
     $$('#dTab button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === tab));
     if (tab === 'edit') {
-      $('#dBody').innerHTML = `${auto ? `<p class="hint" style="margin-bottom:16px">${esc(d.when)}. Saving updates the email in Loops.</p>` : ''}
-        ${auto ? '' : `<label class="f">Name<input class="input" data-e="name" value="${esc(d.name)}" placeholder="Order on its way"></label>
+      $('#dBody').innerHTML = `        ${auto ? '' : `<label class="f">Name<input class="input" data-e="name" value="${esc(d.name)}" placeholder="Order on its way"></label>
         <label class="f">Use case<input class="input" data-e="when" value="${esc(d.when)}" placeholder="When the rider collects an order"></label>`}
         <label class="f">Subject<input class="input" data-e="subject" value="${esc(d.subject)}"></label>
         <label class="f">Preview<input class="input" data-e="preview" value="${esc(d.preview)}" placeholder="Shown after the subject in most inboxes"></label>
-        <label class="f">Message<textarea class="input" data-e="body" rows="14">${esc(d.body)}</textarea></label>
-        <p class="hint" style="margin-top:8px">Words in {curly brackets} are filled in when sending. ${list ? '{first name} becomes each subscriber’s name.' : '{first name}, {order number}, {items}, {total}, {address} and {delivery time} fill in from an order.'} {shop link} becomes the shop’s address.</p>
+        <label class="f"><span>Message${tip('Words in {curly brackets} are filled in when sending')}</span><textarea class="input" data-e="body" rows="14">${esc(d.body)}</textarea></label>
         ${def && (def.subject !== d.subject || def.body !== d.body || def.preview !== d.preview) ? '<button class="link" id="eRestore" style="margin-top:10px">Restore</button>' : ''}`;
       $('#dBody').oninput = null;
       $('#dFoot').innerHTML = `${auto || d.fresh ? '<span></span>' : '<button class="btn g" id="eDup">Duplicate</button>'}${!auto && !def && !d.fresh ? '<button class="btn g" id="eDel">Delete</button>' : ''}<button class="btn" id="eSave">Save</button>`;
@@ -348,19 +348,28 @@ const openDraft = async (d, ctx = {}) => { if (!mail) await loadMail();
       const de = $('#eDel'); de && de.addEventListener('click', e => { if (confirm(`Delete “${d.name}”?`)) run(e.currentTarget, async () => { mail.drafts = mail.drafts.filter(x => x !== d); await saveMail(); closeDrawer(); if (current === 'emails') emails(); }, 'Draft deleted'); });
       return; }
     // send
-    const ask = fieldsOf(d.subject + d.body).filter(f => f !== 'shop link' && !(list && f === 'first name'));
-    $('#dBody').innerHTML = `${list ? '' : `<label class="f">To<input class="input" id="eTo" type="email" value="${esc(ctx.order ? ctx.order.email : '')}" placeholder="customer@example.com"></label>`}
+    const all = fieldsOf(d.subject + d.body).filter(f => f !== 'shop link' && !(list && f === 'first name'));
+    const fromOrder = list ? [] : all.filter(f => ORDER_KEYS.includes(f)), ask = all.filter(f => !fromOrder.includes(f) && f !== 'delivery time'), eta = !list && all.includes('delivery time');
+    $('#dBody').innerHTML = `${list ? '' : `<label class="f"><span>Order${tip('Choose an order to fill in the details')}</span><span class="pick wide"><select id="eOrd" aria-label="Order"><option value="">None</option></select>${caret}</span></label><label class="f">To<input class="input" id="eTo" type="email" value="${esc(ctx.order ? ctx.order.email : '')}" placeholder="customer@example.com"></label>`}
+      ${eta ? `<label class="f">Delivery time<span class="pick wide"><select id="eEta" aria-label="Delivery time"><option value="">Choose</option>${ETAS.map(t => `<option${vals['delivery time'] === etaLine(t) ? ' selected' : ''}>${t}</option>`).join('')}</select>${caret}</span></label>` : ''}
       ${ask.length ? `<div class="fills">${ask.map(f => `<label class="f">${esc(f[0].toUpperCase() + f.slice(1))}<input class="input" data-v="${esc(f)}" value="${esc(vals[f] || '')}"></label>`).join('')}</div>` : ''}
       ${list ? `<label class="f">Send to<select class="input" id="eList"><option value="">Everyone subscribed</option></select></label>
         <label class="f">When<select class="input" id="eWhen"><option value="">Now</option><option value="later">Later</option></select></label>
         <input class="input" type="datetime-local" id="eAt" hidden style="margin-top:8px">
         <div class="copyrow" style="margin-top:16px"><input class="input" id="eTest" type="email" placeholder="Send a test to"><button class="btn g" id="eTestB">Send test</button></div>` : ''}
-      <p class="hint" style="margin:18px 0 8px">${list ? 'Preview, with each subscriber’s own name' : 'Preview'}</p><div id="ePv"></div>`;
-    $('#dFoot').innerHTML = `<span class="hint" id="eLeft"></span><button class="btn" id="eSend">${list ? 'Send all' : 'Send'}</button>`;
+      <p class="hint" style="margin:18px 0 8px">Preview</p><div id="ePv"></div>`;
+    $('#dFoot').innerHTML = `<span></span><button class="btn" id="eSend">${list ? 'Send all' : 'Send'}</button>`;
     const refresh = () => { $$('[data-v]').forEach(i => vals[i.dataset.v] = i.value.trim()); const shown = list ? {...vals, 'first name': 'Ada'} : vals;
-      $('#ePv').innerHTML = pv(d, shown); const left = ask.filter(f => !vals[f] && f !== 'first name').length;
-      $('#eLeft').textContent = left ? `${left} to fill in` : ''; };
+      const e = $('#eEta'); if (e) { if (e.value) vals['delivery time'] = etaLine(e.value); else delete vals['delivery time']; }
+      $('#ePv').innerHTML = pv(d, shown); };
     $('#dBody').oninput = refresh; refresh();
+    if (!list) { const sel = $('#eOrd'), cur = ctx.order;
+      const fillOpts = os => { if (!$('#eOrd')) return; const all = cur && !os.some(o => o.id === cur.id) ? [cur, ...os] : os;
+        sel.insertAdjacentHTML('beforeend', all.map(o => `<option value="${esc(o.id)}"${cur && o.id === cur.id ? ' selected' : ''}>${esc(`${o.number || 'Unpaid'}, ${o.name}, ${naira(o.total)}`)}</option>`).join(''));
+        sel.onchange = () => { const o = all.find(x => String(x.id) === sel.value); ctx.order = o || null;
+          if (o) { const keep = vals['delivery time']; Object.assign(vals, ORDER_FIELDS(o)); if (eta) { if (ETAS.some(t => etaLine(t) === keep)) vals['delivery time'] = keep; else delete vals['delivery time']; } } else for (const k of ORDER_KEYS) delete vals[k];
+          const to = $('#eTo').value; draw(); $('#eTo').value = o ? o.email : (cur ? '' : to); }; };
+      (ordersCache ? Promise.resolve(ordersCache) : api('orders?status=&q=').then(r => (ordersCache = r.orders))).then(fillOpts).catch(() => {}); }
     if (list) { api('email-lists').then(r => { const s = $('#eList'); if (s) s.insertAdjacentHTML('beforeend', r.lists.map(l => `<option value="${esc(l.id)}">${esc(l.name)}</option>`).join('')); }).catch(() => {});
       $('#eWhen').addEventListener('change', e => { $('#eAt').hidden = e.target.value !== 'later'; });
       $('#eTestB').addEventListener('click', e => run(e.currentTarget, async () => { refresh(); await api('email-campaign', {id: d.id, vars: vals, test: $('#eTest').value.trim(), list: $('#eList').value}); }, 'Test sent')); }
@@ -370,6 +379,7 @@ const openDraft = async (d, ctx = {}) => { if (!mail) await loadMail();
         return run(e.currentTarget, async () => { const r = await api('email-campaign', {id: d.id, vars: vals, list: $('#eList').value, when: at ? new Date(at).toISOString() : ''});
           if (r.status === 'Draft') { toast('Saved in Loops. Open it there to send'); window.open(r.url, '_blank', 'noopener'); } else toast(at ? 'Scheduled' : 'Sending to the mailing list');
           await loadMail(); if (current === 'emails') emails(); }); }
+      if (fromOrder.length && !ctx.order) return toast('Choose an order', true); const miss = ask.find(f => !vals[f] && f !== 'first name'); if (miss) return toast(`Fill in ${miss}`, true); if (eta && !vals['delivery time']) return toast('Choose a delivery time', true);
       const to = $('#eTo').value.trim(); if (!to) return toast('Enter who it is to', true);
       run(e.currentTarget, async () => { await api('email-send', {id: d.id, to, vars: vals}); await loadMail(); if (current === 'emails') emails(); closeDrawer(); }, 'Email sent'); });
   };
@@ -379,24 +389,22 @@ const openDraft = async (d, ctx = {}) => { if (!mail) await loadMail();
 
 // from an order: choose which email to send
 const emailCustomer = async o => { if (!mail) await loadMail();
-  drawer(`Email ${o.name.split(' ')[0]}`, `<p class="hint" style="margin-bottom:12px">Choose an email and the order details are added automatically</p>
-    <div class="picks">${mail.drafts.filter(d => d.type === 'customer').map(d => `<button data-id="${esc(d.id)}"><b>${esc(d.name)}</b><span>${esc(d.when)}</span></button>`).join('')}</div>`, '', {wide: true});
+  drawer(`Email ${o.name.split(' ')[0]}`, `<div class="picks">${mail.drafts.filter(d => d.type === 'customer').map(d => `<button data-id="${esc(d.id)}"><b>${esc(d.name)}</b><span>${esc(d.when)}</span></button>`).join('')}</div>`, '', {wide: true});
   $$('.picks button').forEach(b => b.addEventListener('click', () => openDraft(mail.drafts.find(d => d.id === b.dataset.id), {order: o, tab: 'send'}))); };
 
 // ---------- status: which accounts are connected ----------
 const SERVICES = {paystack: ['Paystack', 'Payments', 'https://dashboard.paystack.com'], loops: ['Loops', 'Emails and mailing list', 'https://app.loops.so']};
 const setup = async () => { const d = await api('setup');
   const state = (ok, txt) => ok === null || ok === undefined ? '<span class="state">Not connected</span>' : ok ? `<span class="state on">${txt}</span>` : '<span class="state bad">Not working</span>';
-  const card = (name, what, ok, note, extra, link, site, btn = '') => `<div class="card"><div class="top"><div><h3>${name}</h3><p>${what}</p></div>${state(ok, `Connected${note ? ' · ' + note : ''}`)}</div>${extra}
+  const card = (name, what, ok, note, extra, link, site, btn = '') => `<div class="card"><div class="top"><div><h3>${name}</h3><p>${what}</p></div>${state(ok, `Connected${note ? ` <span class="hint">${note}</span>` : ''}`)}</div>${extra}
     <div class="foot">${btn}<a class="link" href="${link}" target="_blank" rel="noopener" style="margin-left:auto">Open ${site}</a></div></div>`;
   const ps = d.services.paystack, lp = d.services.loops;
-  view.innerHTML = head('Status', 'The website uses the providers below') +
+  view.innerHTML = head('Status') +
     card('Database', 'Orders and accounts', d.database, '', '', 'https://supabase.com/dashboard', 'Supabase') +
     card(...SERVICES.paystack.slice(0, 2), ps.ok, ps.mode === 'live' ? 'Live' : ps.mode ? 'Test mode' : '', '', SERVICES.paystack[2], 'Paystack') +
     card(...SERVICES.loops.slice(0, 2), lp.ok, esc(lp.team),
-      lp.ok && lp.sending === false ? '<p class="hint" style="margin-top:12px">Loops accepted the key but not email sending. Ask Loops support to turn on API access to emails.</p>' : '',
-      SERVICES.loops[2], 'Loops', lp.ok ? '<button class="btn g" data-sync>Sync list</button>' : '') +
-    '<p class="hint">Keys are held in Vercel by the website manager</p>';
+      lp.ok && lp.sending === false ? '<p class="hint" style="margin-top:12px">Email sending is not enabled for this key. Contact Loops support.</p>' : '',
+      SERVICES.loops[2], 'Loops', lp.ok ? '<button class="btn g" data-sync>Sync list</button>' : '');
   const sy = $('[data-sync]', view); sy && sy.addEventListener('click', e => run(e.currentTarget, async () => { let from = 0, total = 1;
     while (from < total) { const r = await api('loops-sync', {from}); total = r.total; if (r.done === from) break; from = r.done; sy.textContent = `${from} of ${total}`; }
     sy.textContent = 'Sync list'; }, 'Subscribers sent to Loops'));
@@ -423,7 +431,7 @@ const saveTodos = () => api('settings', {todos});
 const todo = async () => { const {settings} = await api('settings'); todos = settings.todos || [];
   const draw = () => { view.innerHTML = head('To-do', '', '<button class="btn" id="tAdd">New task</button>') + `<div class="board">${COLS.map(c => { const list = todos.filter(t => t.status === c);
     return `<div class="col" data-s="${c}"><h3><span class="dot"></span>${c} <span class="cn">${list.length}</span><button class="x" data-new="${c}" aria-label="Add to ${c}"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></h3>
-      ${list.map(t => `<button class="task" draggable="true" data-id="${esc(t.id)}"><b>${esc(t.title)}</b>${t.due || t.note ? `<small>${t.due ? day(t.due) : ''}${t.due && t.note ? ' · ' : ''}${t.note ? esc(t.note.split('\n')[0].slice(0, 60)) : ''}</small>` : ''}</button>`).join('') || '<div class="empty">None</div>'}</div>`; }).join('')}</div>`;
+      ${list.map(t => `<button class="task" draggable="true" data-id="${esc(t.id)}"><b>${esc(t.title)}</b>${t.due || t.note ? `<small>${t.due ? day(t.due) : ''}${t.due && t.note ? ', ' : ''}${t.note ? esc(t.note.split('\n')[0].slice(0, 60)) : ''}</small>` : ''}</button>`).join('') || '<div class="empty">None</div>'}</div>`; }).join('')}</div>`;
     $('#tAdd').addEventListener('click', () => editTask({status: 'Planning'}, draw));
     $$('[data-new]', view).forEach(b => b.addEventListener('click', () => editTask({status: b.dataset.new}, draw)));
     $$('.task', view).forEach(el => { const t = todos.find(x => x.id === el.dataset.id);

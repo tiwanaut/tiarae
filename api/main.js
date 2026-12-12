@@ -107,7 +107,7 @@ const routes = {
     const items = (Array.isArray(body.items) ? body.items : []).slice(0, 30).map(x => {
       const c = L.CATALOGUE[x.k], q = Math.floor(+x.q), price = c && (s.prices[x.k] || {})[x.l];
       if (!c || !c.shades.includes(x.s) || !c.lens.includes(x.l) || !(q >= 1 && q <= 50) || !price) throw fail(400, 'Something in your cart is no longer available. Please check your cart.');
-      if (s.soldOut.includes(`${x.k}|${x.s}`)) throw fail(409, `${c.name} in ${x.s} has just sold out. Please remove it from your cart.`);
+      if (s.soldOut.includes(`${x.k}|${x.s}`) || s.soldOut.includes(`${x.k}|${x.s}|${x.l}`)) throw fail(409, `${c.name} in ${x.s}, ${x.l}, has just sold out. Please remove it from your cart.`);
       return {k: x.k, name: c.name, s: x.s, l: x.l, q, price}; });
     if (!items.length) throw fail(400, 'Your cart is empty.');
     const subtotal = items.reduce((n, x) => n + x.price * x.q, 0);
@@ -150,16 +150,19 @@ const routes = {
     const [live] = await sql()`select count(*) filter (where status in ('Paid','Processing')) as to_send, count(*) filter (where status = 'Out for delivery') as on_the_way from orders`;
     return {...t, ...c, ...live}; },
 
-  // sales over time and by texture and shade, for the charts on the Orders page; days are counted in Lagos time
-  'GET admin/stats': async req => { const days = [7, 30, 90, 365].includes(+req.query.days) ? +req.query.days : 30;
-    const rows = await sql()`select total, items, created_at from orders where status not in ('Awaiting payment','Cancelled') and created_at > now() - make_interval(days => ${days}::int)`;
+  // sales over time and by texture and shade for the Overview charts; days are counted in Lagos time
+  'GET admin/stats': async req => { const days = [1, 3, 7, 14, 30, 0].includes(+req.query.days) ? +req.query.days : 30; // 0 = all time
+    const rows = days ? await sql()`select total, items, created_at from orders where status not in ('Awaiting payment','Cancelled') and created_at > now() - make_interval(days => ${days}::int)`
+      : await sql()`select total, items, created_at from orders where status not in ('Awaiting payment','Cancelled')`;
     const lagos = d => new Date(new Date(d).getTime() + 36e5); // UTC+1 all year
-    const step = days <= 30 ? 'day' : days <= 90 ? 'week' : 'month';
-    const key = d => { const x = lagos(d); if (step === 'month') return x.toISOString().slice(0, 7);
+    const now = new Date(), first = rows.reduce((m, r) => Math.min(m, new Date(r.created_at).getTime()), now.getTime());
+    const span = days || Math.max(7, Math.ceil((now - first) / 864e5) + 1);
+    const step = span <= 1 ? 'hour' : span <= 31 ? 'day' : span <= 120 ? 'week' : 'month';
+    const key = d => { const x = lagos(d); if (step === 'hour') return x.toISOString().slice(0, 13); if (step === 'month') return x.toISOString().slice(0, 7);
       if (step === 'week') { const m = new Date(Date.UTC(x.getUTCFullYear(), x.getUTCMonth(), x.getUTCDate() - (x.getUTCDay() + 6) % 7)); return m.toISOString().slice(0, 10); }
       return x.toISOString().slice(0, 10); };
-    const buckets = new Map(), now = new Date();
-    for (let i = days - 1; i >= 0; i--) { const k = key(new Date(now.getTime() - i * 864e5)); if (!buckets.has(k)) buckets.set(k, {d: k, sales: 0, orders: 0, bundles: 0}); }
+    const buckets = new Map(), unit = step === 'hour' ? 36e5 : 864e5, n = step === 'hour' ? 24 : span;
+    for (let i = n - 1; i >= 0; i--) { const k = key(new Date(now.getTime() - i * unit)); if (!buckets.has(k)) buckets.set(k, {d: k, sales: 0, orders: 0, bundles: 0}); }
     const tex = {}, shade = {};
     for (const r of rows) { const b = buckets.get(key(r.created_at)); const n = r.items.reduce((a, x) => a + x.q, 0);
       if (b) { b.sales += r.total; b.orders += 1; b.bundles += n; }

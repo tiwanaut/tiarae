@@ -67,7 +67,8 @@ const stars = (label = '5 out of 5', n = 5) => `<span class="stars" role="img" a
 const shadeCard = (x, cls = '') => { const p = P[x.k]; return `<article class="sc ${cls}">
   <div class="ph"><a href="${url(x.k, x.i)}" tabindex="-1" aria-hidden="true"><img class="prod" src="${A(x.img)}" alt="" loading="lazy"></a>
     <button class="heart" aria-pressed="${isWished(x.k, x.s)}" aria-label="Save ${p.name} in ${shadeName(x.s)} to wishlist" data-wish="${x.k}|${x.s}">${heartSvg}</button>
-    <div class="quick"><span>Add to cart</span>${p.lens.map(l => `<button data-add="${x.k}|${x.s}|${l}">${l}</button>`).join('')}</div></div>
+    ${soldOut(x.k, x.s) ? '<span class="so-tag">Sold out</span>' : ''}
+    <div class="quick"><span>${soldOut(x.k, x.s) ? 'Sold out' : 'Add to cart'}</span>${p.lens.map(l => soldOut(x.k, x.s, l) ? `<button class="so" disabled aria-label="${l} sold out">${l}</button>` : `<button data-add="${x.k}|${x.s}|${l}">${l}</button>`).join('')}</div></div>
   <a class="sc-n" href="${url(x.k, x.i)}"><span class="serif">${p.name}</span> <span class="serif sc-s">in ${shadeName(x.s)}</span></a>
   <div class="sc-m"><span>${p.price}</span><small>${dot(x.s)}${p.len}</small></div></article>`; };
 
@@ -144,8 +145,10 @@ const fly = () => { const host = lastTap && lastTap.closest('.pc, .sc, .pdp, .fi
   g.animate([{transform: 'translate(0,0) scale(1) rotate(0)', opacity: 1, borderRadius: '12px'}, {transform: `translate(${dx * .55}px,${dy * .55 - 90}px) scale(.45) rotate(-8deg)`, opacity: 1, offset: .55}, {transform: `translate(${dx}px,${dy}px) scale(.08) rotate(-14deg)`, opacity: .2, borderRadius: '50%'}], {duration: 760, easing: 'cubic-bezier(.45,0,.2,1)'}).onfinish = () => { g.remove(); cartBtn.classList.remove('bump'); void cartBtn.offsetWidth; cartBtn.classList.add('bump'); };
   return 900; };
 let pendingMoriah = null;
-const soldOut = (k, s) => CFG.soldOut.includes(`${k}|${s}`);
-const addToCart = (k, s, l, q = 1, ok) => { if (soldOut(k, s)) { toast(imgOf(k, s), 'Sold out', `${P[k].name} in ${shadeName(s)} is sold out for now`); return; } if (k === 'moriah' && !ok) { pendingMoriah = [k, s, l, q]; show('moriah'); return; } const x = cart.find(c => c.k === k && c.s === s && c.l === l); x ? x.q += q : cart.push({k, s, l, q}); store.set('tiCart', cart); renderCart(); const wait = fly(); setTimeout(() => { show('cart', 'cart');
+// sold out per shade and length ('k|s|l'); 'k|s' means every length. Without a length: true only when every length is sold out
+const soldOut = (k, s, l) => { const so = CFG.soldOut || []; if (so.includes(`${k}|${s}`)) return true;
+  return l ? so.includes(`${k}|${s}|${l}`) : P[k].lens.every(x => so.includes(`${k}|${s}|${x}`)); };
+const addToCart = (k, s, l, q = 1, ok) => { if (soldOut(k, s, l)) { toast(imgOf(k, s), 'Sold out', `${P[k].name} in ${shadeName(s)}, ${l}, is sold out for now`); return; } if (k === 'moriah' && !ok) { pendingMoriah = [k, s, l, q]; show('moriah'); return; } const x = cart.find(c => c.k === k && c.s === s && c.l === l); x ? x.q += q : cart.push({k, s, l, q}); store.set('tiCart', cart); renderCart(); const wait = fly(); setTimeout(() => { show('cart', 'cart');
   const row = $(`#drCart .cl[data-i="${cart.findIndex(c => c.k === k && c.s === s && c.l === l)}"]`); row && row.classList.add('new'); }, wait); };
 document.addEventListener('click', e => {
   const h = e.target.closest('[data-wish]'); if (h) { e.preventDefault(); const [k, s] = h.dataset.wish.split('|'); const i = wish.findIndex(w => w.k === k && w.s === s);

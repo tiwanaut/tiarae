@@ -19,12 +19,12 @@ const info = () => { const price = PRICE(k, p.lens[li]); $('#pdpI').innerHTML = 
   <div class="pdp-price serif">${naira(price)}</div>
   <p class="pdp-d">${p.desc}</p>
   <div class="opt-h"><span>Colour <b>${shadeName(p.shades[si])}</b></span></div>
-  <div class="tiles" role="radiogroup" aria-label="Colour">${p.shades.map((s, i) => `<button class="tile" role="radio" aria-checked="${i === si}" data-i="${i}"><span><img class="prod" src="${A(p.imgs[i])}" alt=""></span><small>${s}</small></button>`).join('')}</div>
+  <div class="tiles" role="radiogroup" aria-label="Colour">${p.shades.map((s, i) => `<button class="tile${soldOut(k, s) ? ' so' : ''}" role="radio" aria-checked="${i === si}" data-i="${i}"><span><img class="prod" src="${A(p.imgs[i])}" alt=""></span><small>${s}${soldOut(k, s) ? ' <em>Sold out</em>' : ''}</small></button>`).join('')}</div>
   <div class="opt-h"><span>Length</span></div>
-  <div class="lens" role="radiogroup" aria-label="Length">${p.lens.map((l, i) => `<button class="len" role="radio" aria-checked="${i === li}" data-l="${i}"><b>${l}</b><span>${naira(PRICE(k, l))}</span></button>`).join('')}</div>
+  <div class="lens" role="radiogroup" aria-label="Length">${p.lens.map((l, i) => `<button class="len${soldOut(k, p.shades[si], l) ? ' so' : ''}" role="radio" aria-checked="${i === li}" data-l="${i}"><b>${l}</b><span>${soldOut(k, p.shades[si], l) ? 'Sold out' : naira(PRICE(k, l))}</span></button>`).join('')}</div>
   <div class="opt-h"><span>Quantity</span><small>Most full looks use four to six bundles. <button class="lk sm" data-open="finder">Work it out</button></small></div>
   <div class="buy"><div class="qty big" role="group" aria-label="Quantity"><button data-dq="-1" aria-label="One fewer">–</button><span id="pq">${qty}</span><button data-dq="1" aria-label="One more">+</button></div>
-    ${soldOut(k, p.shades[si]) ? '<button class="btn" id="pAdd" disabled>Sold out</button>' : `<button class="btn" id="pAdd">Add to cart<span class="sep"></span>${naira(price * qty)}</button>`}
+    ${soldOut(k, p.shades[si], p.lens[li]) ? `<button class="btn" id="pAdd" disabled>${soldOut(k, p.shades[si]) || p.lens.length === 1 ? 'Sold out' : 'Sold out in ' + p.lens[li]}</button>` : `<button class="btn" id="pAdd">Add to cart<span class="sep"></span>${naira(price * qty)}</button>`}
     <button class="heart sq" aria-pressed="${isWished(k, p.shades[si])}" aria-label="Save to wishlist" data-wish="${k}|${p.shades[si]}">${heartSvg}</button></div>
   <div class="perks"><span>${ic('truck')}24 to 48 hours in Lagos</span><span>${ic('lock')}Secure payment</span></div>
   <div class="accs">
@@ -33,7 +33,9 @@ const info = () => { const price = PRICE(k, p.lens[li]); $('#pdpI').innerHTML = 
     <div class="acc"><button class="acc-b" aria-expanded="false">Delivery and returns</button><div class="acc-p"><div><p>Lagos orders arrive within 24 to 48 hours, and delivery in Lagos is free on orders over ₦100,000. Orders to Ibadan take 2 to 5 working days. Because hair is a hygiene-sensitive product, all sales are final. <a class="lk" href="/care#returns">Read more</a></p></div></div></div>
   </div>`; };
 
-const render = () => { gallery(); info(); history.replaceState(null, '', `/product?k=${k}${si ? '&s=' + si : ''}`); };
+// keep the chosen length in stock for the chosen shade where possible
+const fit = () => { const s = p.shades[si]; if (soldOut(k, s, p.lens[li])) { const j = p.lens.findIndex(l => !soldOut(k, s, l)); if (j >= 0) li = j; } };
+const render = () => { fit(); gallery(); info(); history.replaceState(null, '', `/product?k=${k}${si ? '&s=' + si : ''}`); };
 const swap = i => { si = i; const g = $('#pdpG'); g.classList.add('swap'); setTimeout(() => { render(); g.classList.remove('swap'); }, 260); };
 document.addEventListener('click', e => {
   const t = e.target.closest('.tile, .g-alt'); if (t) { swap(+t.dataset.i); return; }
