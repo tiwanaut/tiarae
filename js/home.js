@@ -19,7 +19,7 @@ drawCol(); document.addEventListener('ti:config', drawCol);
 $('#collection').addEventListener('click', e => { const b = e.target.closest('.sw'); if (!b) return; const c = b.closest('.pc'), k = c.dataset.k, p = P[k], i = +b.dataset.i, s = p.shades[i];
   $$('.sw', c).forEach(x => x.setAttribute('aria-checked', x === b)); $('.pc-n', c).textContent = shadeName(s);
   const img = $('img.prod', c); img.style.opacity = 0; img.style.scale = '.96'; setTimeout(() => { img.onload = () => { img.style.opacity = 1; img.style.scale = '1'; }; img.src = A(p.imgs[i]); }, 180);
-  $$('a[href^="product.html"]', c).forEach(a => a.href = url(k, i));
+  $$('a[href^="/product"]', c).forEach(a => a.href = url(k, i));
   const h = $('[data-wish]', c); h.dataset.wish = `${k}|${s}`; h.setAttribute('aria-pressed', TI.isWished(k, s)); $$('[data-add]', c).forEach(x => { const l = x.dataset.add.split('|')[2]; x.dataset.add = `${k}|${s}|${l}`; }); });
 
 // community: films and stills from different installs, captioned by style, each with the hair used

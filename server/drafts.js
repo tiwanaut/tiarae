@@ -114,7 +114,7 @@ Here are a few tips to help your braids look as good weeks later as they do on i
 • Wrap your braids in a satin scarf and bonnet at night.
 • Avoid heavy or greasy products that cause build-up.
 
-You’ll find the full routine in our hair guide at {shop link}/guide.html.
+You’ll find the full routine in our hair guide at {shop link}/guide.
 
 Once your install is done, we’d love to see it! Tag @tiaraehairco on Instagram for a chance to be featured.
 
@@ -261,7 +261,7 @@ Thank you for reaching out! We’re delighted to help you find the perfect hair 
 
 For {style}, we recommend {texture} in {shade}. You’ll need {bundles} bundles for the look you described.
 
-Every shade is photographed in daylight, so the colour you see is the colour you receive. You can see it here: {shop link}/shop.html
+Every shade is photographed in daylight, so the colour you see is the colour you receive. You can see it here: {shop link}/shop
 
 If you’d like to check the number of bundles yourself, our bundle guide is at {shop link}/#bundles.
 
@@ -275,7 +275,7 @@ Hello {first name},
 
 You asked us to let you know, so here it is: {texture} in {shade} is back in stock!
 
-Popular shades sell out quickly, so we wanted you to hear first. You can order yours at {shop link}/shop.html.
+Popular shades sell out quickly, so we wanted you to hear first. You can order yours at {shop link}/shop.
 
 ${HELP}
 
@@ -306,7 +306,7 @@ We’re so excited to share something new with you. Meet {collection name}, the 
 
 Like every TIARAEHAIR texture, each shade is photographed in daylight, so the colour you see is the colour you receive.
 
-Be among the first to try it at {shop link}/shop.html.
+Be among the first to try it at {shop link}/shop.
 
 We can’t wait to see how you style it!
 
@@ -320,7 +320,7 @@ You asked, and we listened! {restocked shades} are back in stock.
 
 These shades sold out quickly last time, so if you’ve had your eye on them, now is the time.
 
-Shop the restock at {shop link}/shop.html.
+Shop the restock at {shop link}/shop.
 
 ${LOVE}`),
 
@@ -334,7 +334,7 @@ There’s always something lovely happening at TIARAEHAIR, and today it’s new 
 
 Every shade is photographed in daylight, so the colour you choose is the colour that arrives.
 
-Explore the new shades at {shop link}/shop.html.
+Explore the new shades at {shop link}/shop.
 
 ${LOVE}`),
 
@@ -348,7 +348,7 @@ Enjoy {percentage}% off your order with the code {code} at checkout. The offer e
 
 From beautifully defined curls to soft waves and sleek, straight finishes, now is the perfect time to stock up for your next style.
 
-Shop now at {shop link}/shop.html.
+Shop now at {shop link}/shop.
 
 ${LOVE}`),
 
@@ -362,7 +362,7 @@ Use the code {code} at checkout before {end date} to get your discount.
 
 If you’ve been planning your next install, now is the perfect time to get your hair ready.
 
-Shop now at {shop link}/shop.html.
+Shop now at {shop link}/shop.
 
 ${LOVE}`),
 
@@ -376,7 +376,7 @@ It’s the perfect time to stock up for your next few installs, or to shop toget
 
 Not sure how many bundles you need? Our bundle guide will help you work it out: {shop link}/#bundles
 
-Shop now at {shop link}/shop.html.
+Shop now at {shop link}/shop.
 
 ${LOVE}`),
 
@@ -390,7 +390,7 @@ Whatever is on your calendar, make sure your braids are ready for it. Braids are
 
 To make sure your hair arrives in time, please place your order by {last order date}.
 
-Shop the collection at {shop link}/shop.html.
+Shop the collection at {shop link}/shop.
 
 Wishing you a joyful and beautiful season!
 
@@ -406,7 +406,7 @@ Thank you so much for being part of our community this past year. Every order, e
 
 If a fresh new look is on your list for the year ahead, we’d love to help you find it. From soft waves to defined curls and sleek, straight finishes, there’s so much for you to explore.
 
-Shop now at {shop link}/shop.html.
+Shop now at {shop link}/shop.
 
 Here’s to a beautiful year ahead!
 
@@ -420,7 +420,7 @@ This Valentine’s Day, why not show yourself a little love?
 
 Whether you have special plans or simply want to feel your best, a fresh install is the perfect way to treat yourself. Our bundles are thoughtfully selected for quality and style, so your braids look beautiful from the first day to the last week of wear.
 
-Shop now at {shop link}/shop.html.
+Shop now at {shop link}/shop.
 
 Wishing you a lovely Valentine’s Day!
 
@@ -436,7 +436,7 @@ Treat your mum, or yourself, to beautiful new bundles for her next style. Choose
 
 To make sure it arrives in time, please order by {last order date}.
 
-Shop now at {shop link}/shop.html.
+Shop now at {shop link}/shop.
 
 Happy Mother’s Day to every amazing mum in our community!
 
@@ -452,7 +452,7 @@ The offer runs until {end date}, and popular shades sell out quickly, so we reco
 
 This is the perfect time to stock up for the festive season ahead.
 
-Shop now at {shop link}/shop.html.
+Shop now at {shop link}/shop.
 
 ${LOVE}`),
 
@@ -466,7 +466,7 @@ Our bundles are light, soft and easy for braiders to work with, and they stay ne
 
 To have the hair in time for braiding, please order by {last order date}.
 
-Shop now at {shop link}/shop.html.
+Shop now at {shop link}/shop.
 
 Wishing every student a wonderful new term!
 
@@ -492,7 +492,7 @@ Try to avoid:
 • Heavy or greasy products that cause build-up.
 • Tying your braids up too tightly, as this can create unnecessary tension.
 
-You’ll find the full routine in our hair guide at {shop link}/guide.html.
+You’ll find the full routine in our hair guide at {shop link}/guide.
 
 ${LOVE}`),
 
@@ -534,7 +534,7 @@ Orders to {city} take {delivery time}, and you’ll see the exact delivery fee a
 
 Thank you for your patience while we worked on this. We’re one step closer to nationwide delivery, and we’ll keep you in the loop as we grow.
 
-Shop now at {shop link}/shop.html.
+Shop now at {shop link}/shop.
 
 ${LOVE}`),
 
@@ -560,7 +560,7 @@ A lot has been happening at TIARAEHAIR, from new shades to restocks of your favo
 
 To welcome you back, here’s {percentage}% off your next order with the code {code}. The offer ends on {end date}.
 
-Shop now at {shop link}/shop.html.
+Shop now at {shop link}/shop.
 
 ${LOVE}`),
 
@@ -588,7 +588,7 @@ TIARAE was created with a simple belief: every woman deserves access to beautifu
 
 To say thank you, enjoy {percentage}% off with the code {code} until {end date}.
 
-Shop now at {shop link}/shop.html.
+Shop now at {shop link}/shop.
 
 Here’s to many more beautiful hairstyles together!
 

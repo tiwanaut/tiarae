@@ -13,7 +13,7 @@ const gallery = () => { $('#pdpG').innerHTML = `<div class="g-main"><img class="
   ${others().map(i => `<button class="g-alt" data-i="${i}" aria-label="Show ${shadeName(p.shades[i])}"><img class="prod" src="${A(p.imgs[i])}" alt=""><span class="g-cap">Also in ${shadeName(p.shades[i])}</span></button>`).join('')}`; };
 
 const info = () => { const price = PRICE(k, p.lens[li]); $('#pdpI').innerHTML = `
-  <nav class="crumb" aria-label="Breadcrumb"><a href="shop.html">Shop</a><span>/</span><a href="shop.html?t=${k}">${p.name}</a></nav>
+  <nav class="crumb" aria-label="Breadcrumb"><a href="/shop">Shop</a><span>/</span><a href="/shop?t=${k}">${p.name}</a></nav>
   <h1 class="serif d1">${p.first} ${p.last}</h1>
   <a class="row ac g12 rate" href="#prT">${stars(p.rate + ' out of 5')}<span>${p.rate} from ${p.rev} reviews</span></a>
   <div class="pdp-price serif">${naira(price)}</div>
@@ -29,11 +29,11 @@ const info = () => { const price = PRICE(k, p.lens[li]); $('#pdpI').innerHTML = 
   <div class="perks"><span>${ic('truck')}24 to 48 hours in Lagos</span><span>${ic('lock')}Secure payment</span></div>
   <div class="accs">
     <div class="acc"><button class="acc-b" aria-expanded="false">Details</button><div class="acc-p"><div><ul><li>Texture: ${p.line.toLowerCase()}</li><li>Best for: ${p.best.toLowerCase()}</li><li>Length: ${p.len.replace(/″/g, ' inches')}</li></ul></div></div></div>
-    <div class="acc"><button class="acc-b" aria-expanded="false">Hair care</button><div class="acc-p"><div><p>Mist lightly with water and apply oil sheen before braiding. Wrap your braids in satin at night. The full routine is in the <a class="lk" href="guide.html">hair guide</a>.</p></div></div></div>
-    <div class="acc"><button class="acc-b" aria-expanded="false">Delivery and returns</button><div class="acc-p"><div><p>Lagos orders arrive within 24 to 48 hours, and delivery in Lagos is free on orders over ₦100,000. Orders to Ibadan take 2 to 5 working days. Because hair is a hygiene-sensitive product, all sales are final. <a class="lk" href="care.html#returns">Read more</a></p></div></div></div>
+    <div class="acc"><button class="acc-b" aria-expanded="false">Hair care</button><div class="acc-p"><div><p>Mist lightly with water and apply oil sheen before braiding. Wrap your braids in satin at night. The full routine is in the <a class="lk" href="/guide">hair guide</a>.</p></div></div></div>
+    <div class="acc"><button class="acc-b" aria-expanded="false">Delivery and returns</button><div class="acc-p"><div><p>Lagos orders arrive within 24 to 48 hours, and delivery in Lagos is free on orders over ₦100,000. Orders to Ibadan take 2 to 5 working days. Because hair is a hygiene-sensitive product, all sales are final. <a class="lk" href="/care#returns">Read more</a></p></div></div></div>
   </div>`; };
 
-const render = () => { gallery(); info(); history.replaceState(null, '', `product.html?k=${k}${si ? '&s=' + si : ''}`); };
+const render = () => { gallery(); info(); history.replaceState(null, '', `/product?k=${k}${si ? '&s=' + si : ''}`); };
 const swap = i => { si = i; const g = $('#pdpG'); g.classList.add('swap'); setTimeout(() => { render(); g.classList.remove('swap'); }, 260); };
 document.addEventListener('click', e => {
   const t = e.target.closest('.tile, .g-alt'); if (t) { swap(+t.dataset.i); return; }

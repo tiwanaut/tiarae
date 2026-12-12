@@ -7,20 +7,21 @@ const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.mp4': 'video/mp4', '.woff2': 'font/woff2', '.webp': 'image/webp'};
 const server = http.createServer((req, res) => {
-  const f = path.join(ROOT, decodeURIComponent(new URL(req.url, 'http://x').pathname));
+  let p = decodeURIComponent(new URL(req.url, 'http://x').pathname); if (p === '/') p = '/home'; if (!path.extname(p)) p += '.html';
+  const f = path.join(ROOT, p);
   if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); }
   res.writeHead(200, {'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream'}); fs.createReadStream(f).pipe(res);
 });
 
 const PAGES = [
-  ['index', 'Home', ['index.html']],
-  ['shop', 'Shop', ['shop.html']],
-  ['product', 'Product pages', ['product.html?k=amara', 'product.html?k=noa', 'product.html?k=moriah']],
-  ['about', 'About', ['about.html']],
-  ['guide', 'Hair guide', ['guide.html']],
-  ['care', 'Customer care', ['care.html']],
-  ['checkout', 'Checkout', ['checkout.html']],
-  ['reset', 'Password reset', ['reset.html']],
+  ['index', 'Home', ['']],
+  ['shop', 'Shop', ['shop']],
+  ['product', 'Product pages', ['product?k=amara', 'product?k=noa', 'product?k=moriah']],
+  ['about', 'About', ['about']],
+  ['guide', 'Hair guide', ['guide']],
+  ['care', 'Customer care', ['care']],
+  ['checkout', 'Checkout', ['checkout']],
+  ['reset', 'Password reset', ['reset']],
 ];
 
 // collected in the page: text outside <main> belongs to every page (header, footer and pop-ups)
@@ -42,7 +43,7 @@ const collect = () => {
   const base = `http://127.0.0.1:${server.address().port}/`;
   const browser = await chromium.launch(), page = await browser.newPage();
   await page.route(/\/api\//, r => r.fulfill({status: 404, body: '{}'}));
-  await page.goto(base + 'index.html');
+  await page.goto(base);
   await page.evaluate(() => { localStorage.setItem('tiCart', JSON.stringify([{k: 'amara', s: 'Black', l: '24″', q: 1}])); localStorage.removeItem('tiCopy'); });
   const groups = [], all = [];
   for (const [id, name, urls] of PAGES) {

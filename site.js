@@ -57,7 +57,7 @@ const SH = []; for (const k of KEYS) P[k].shades.forEach((s, i) => SH.push({k, s
 const CFG = {prices:{amara:{'12″':7500, '24″':9000}, noa:{'28″':14500}, moriah:{'26″':16500}}, free:100000, fees:{lagos:2500, ibadan:4500}, soldOut:[]};
 const PRICE = (k, l) => (CFG.prices[k] || {})[l] || 0;
 const naira = n => '₦' + Math.round(n).toLocaleString('en-GB');
-const url = (k, i = 0) => `product.html?k=${k}${i ? '&s=' + i : ''}`;
+const url = (k, i = 0) => `/product?k=${k}${i ? '&s=' + i : ''}`;
 const imgOf = (k, s) => P[k].imgs[Math.max(0, P[k].shades.indexOf(s))];
 const heartSvg = '<svg viewBox="0 0 24 24"><path d="M12 19.5s-7-4.4-7-9.6A4 4 0 0 1 12 7.7a4 4 0 0 1 7 2.2c0 5.2-7 9.6-7 9.6z"/></svg>';
 const STAR = '<svg viewBox="0 0 12 12"><path d="M6 .8l1.55 3.3 3.6.45-2.65 2.5.68 3.57L6 8.85 2.82 10.62l.68-3.57L.85 4.55l3.6-.45z"/></svg>';
@@ -120,11 +120,11 @@ const line = (x, i) => { const p = P[x.k]; return `<div class="cl" data-i="${i}"
 const renderCart = () => { const n = cartCount(), sub = subtotal();
   $$('#cartCount').forEach(c => { c.textContent = n; c.hidden = !n; }); $('#wishCount').textContent = wish.length; $('#wishCount').hidden = !wish.length;
   $('#dcN').textContent = n; $('#dwN').textContent = wish.length;
-  $('#drCart').innerHTML = cart.length ? cart.map(line).join('') : `<div class="dr-empty"><p class="serif d3">Your cart is empty</p><p class="muted">Most full looks use four to six bundles.</p><a class="btn" href="shop.html">Shop the collection</a></div>`;
-  $('#drWish').innerHTML = wish.length ? wish.map((w, i) => `<div class="cl"><a class="cl-img" href="${url(w.k, P[w.k].shades.indexOf(w.s))}"><img src="${A(imgOf(w.k, w.s))}" alt=""></a><div class="cl-b"><div class="row jb"><a class="serif cl-n" href="${url(w.k, P[w.k].shades.indexOf(w.s))}">${P[w.k].name}</a><span>${P[w.k].price}</span></div><div class="cl-m">${dot(w.s)}${shadeName(w.s)}</div><div class="row jb ac"><button class="add" data-add="${w.k}|${w.s}|${P[w.k].lens[P[w.k].lens.length - 1]}">Add to cart<svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button><button class="lk muted sm" data-unwish="${i}">Remove</button></div></div></div>`).join('') : `<div class="dr-empty"><p class="serif d3">Nothing saved yet</p><p class="muted">Tap the heart on any shade to keep it here.</p><a class="btn o" href="shop.html">Browse shades</a></div>`;
+  $('#drCart').innerHTML = cart.length ? cart.map(line).join('') : `<div class="dr-empty"><p class="serif d3">Your cart is empty</p><p class="muted">Most full looks use four to six bundles.</p><a class="btn" href="/shop">Shop the collection</a></div>`;
+  $('#drWish').innerHTML = wish.length ? wish.map((w, i) => `<div class="cl"><a class="cl-img" href="${url(w.k, P[w.k].shades.indexOf(w.s))}"><img src="${A(imgOf(w.k, w.s))}" alt=""></a><div class="cl-b"><div class="row jb"><a class="serif cl-n" href="${url(w.k, P[w.k].shades.indexOf(w.s))}">${P[w.k].name}</a><span>${P[w.k].price}</span></div><div class="cl-m">${dot(w.s)}${shadeName(w.s)}</div><div class="row jb ac"><button class="add" data-add="${w.k}|${w.s}|${P[w.k].lens[P[w.k].lens.length - 1]}">Add to cart<svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button><button class="lk muted sm" data-unwish="${i}">Remove</button></div></div></div>`).join('') : `<div class="dr-empty"><p class="serif d3">Nothing saved yet</p><p class="muted">Tap the heart on any shade to keep it here.</p><a class="btn o" href="/shop">Browse shades</a></div>`;
   const left = Math.max(0, free() - sub);
   $('#drFoot').innerHTML = `<div class="free"><span>${left ? `${naira(left)} away from free delivery in Lagos` : 'You have free delivery in Lagos'}</span><i><b style="width:${Math.min(100, sub / free() * 100)}%"></b></i></div>
-    <div class="row jb tot"><span>Subtotal</span><span>${naira(sub)}</span></div><p class="fine">Delivery is worked out at checkout.</p><a class="btn w" href="checkout.html">Checkout</a>`;
+    <div class="row jb tot"><span>Subtotal</span><span>${naira(sub)}</span></div><p class="fine">Delivery is worked out at checkout.</p><a class="btn w" href="/checkout">Checkout</a>`;
   if (open && open.id === 'm-cart') $('#drFoot').hidden = $('#drCart').hidden || !cart.length;
   $$('[data-wish]').forEach(h => { const [k, s] = h.dataset.wish.split('|'); h.setAttribute('aria-pressed', isWished(k, s)); });
   document.dispatchEvent(new CustomEvent('ti:cart')); };

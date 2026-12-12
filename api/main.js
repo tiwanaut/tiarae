@@ -39,6 +39,7 @@ const cleanCopy = c => { const out = {}; for (const [pg, m] of Object.entries(c 
 
 const routes = {
   // ---------- storefront ----------
+  'GET health': async () => ({commit: (process.env.VERCEL_GIT_COMMIT_SHA || 'local').slice(0, 7), env: Object.fromEntries(['DATABASE_URL', 'ADMIN_PASSWORD', 'SESSION_SECRET', 'PAYSTACK_SECRET_KEY', 'LOOPS_API_KEY'].map(k => [k, !!process.env[k]]))}),
   'GET config': async () => { const s = await L.getSettings(); return {prices: s.prices, free: s.free, fees: s.fees, soldOut: s.soldOut, copy: s.copy}; },
 
   'GET reviews': async () => { const s = await L.getSettings();
@@ -87,7 +88,7 @@ const routes = {
     const [u] = await sql()`select id, first from customers where email = ${email}`;
     if (u) { const raw = L.crypto.randomBytes(24).toString('base64url'), h = L.crypto.createHash('sha256').update(raw).digest('hex');
       await sql()`insert into resets (token_hash, customer_id, expires_at) values (${h}, ${u.id}, now() + interval '1 hour')`;
-      await LP.mail('reset', email, E.reset(u.first, `${L.site()}/reset.html?t=${raw}`)); }
+      await LP.mail('reset', email, E.reset(u.first, `${L.site()}/reset?t=${raw}`)); }
     return {ok: true}; },
 
   'POST reset': async (req, res, body) => { const pw = String(body.password || ''); if (pw.length < 8) throw fail(400, 'Please use at least 8 characters for your password.');
@@ -117,7 +118,7 @@ const routes = {
     const [o] = await sql()`insert into orders (reference, email, phone, name, address, area, city, deliver_to, items, subtotal, discount, code, delivery, total, customer_id)
       values (${reference}, ${email}, ${f.phone}, ${f.name}, ${f.address}, ${f.area}, ${city}, ${body.to === 'braider' ? 'braider' : 'me'}, ${sql().json(items)}, ${subtotal}, ${discount}, ${pct ? code : null}, ${delivery}, ${total}, ${who ? who.uid : null}) returning id`;
     const number = orderNumber(o.id); await sql()`update orders set number = ${number} where id = ${o.id}`;
-    const t = await L.paystack('/transaction/initialize', {email, amount: total * 100, currency: 'NGN', reference, callback_url: `${L.site()}/checkout.html`,
+    const t = await L.paystack('/transaction/initialize', {email, amount: total * 100, currency: 'NGN', reference, callback_url: `${L.site()}/checkout`,
       metadata: {order: number, custom_fields: [{display_name: 'Order', variable_name: 'order', value: number}, {display_name: 'Phone', variable_name: 'phone', value: f.phone}]}});
     return {access_code: t.access_code, reference, number}; },
 

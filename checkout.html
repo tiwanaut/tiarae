@@ -10,8 +10,8 @@
 <meta property="og:site_name" content="TIARAE Hair">
 <meta property="og:title" content="Checkout | TIARAE Hair">
 <meta property="og:description" content="Secure checkout with Paystack.">
-<meta property="og:url" content="https://tiarae.vercel.app/checkout.html">
-<meta property="og:image" content="https://tiarae.vercel.app/assets/og-wordmark.jpg">
+<meta property="og:url" content="https://www.tiaraehair.com/checkout">
+<meta property="og:image" content="https://www.tiaraehair.com/assets/og-wordmark.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="TIARAE Hair">
@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Checkout | TIARAE Hair">
 <meta name="twitter:description" content="Secure checkout with Paystack.">
-<meta name="twitter:image" content="https://tiarae.vercel.app/assets/og-wordmark.jpg">
+<meta name="twitter:image" content="https://www.tiaraehair.com/assets/og-wordmark.jpg">
 <link rel="apple-touch-icon" href="assets/touch-icon.png">
 <link rel="icon" href="assets/monogram-cocoa.png">
 <link rel="preload" href="assets/fonts/cormorant-300.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="assets/fonts/poppins-300.woff2" as="font" type="font/woff2" crossorigin>
@@ -34,7 +34,7 @@
 <header class="hdr" id="hdr">
   <div class="hdr-top wrap">
     <div class="hdr-l"><button class="icon" data-open="search" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg></button></div>
-    <a href="index.html" class="logo" aria-label="TIARAE Hair home"><img src="assets/wordmark-cocoa.png" alt="TIARAE"></a>
+    <a href="/" class="logo" aria-label="TIARAE Hair home"><img src="assets/wordmark-cocoa.png" alt="TIARAE"></a>
     <div class="hdr-r">
       <button class="icon hide-s" data-open="account" aria-label="Account"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.4-3.6 4.2-5.4 7.5-5.4s6.1 1.8 7.5 5.4"/></svg></button>
       <button class="icon" data-open="cart" data-tab="wish" aria-label="Wishlist"><svg viewBox="0 0 24 24"><path d="M12 19.5s-7-4.4-7-9.6A4 4 0 0 1 12 7.7a4 4 0 0 1 7 2.2c0 5.2-7 9.6-7 9.6z"/></svg><i class="count" id="wishCount" hidden>0</i></button>
@@ -42,7 +42,7 @@
     </div>
   </div>
   <nav class="nav" aria-label="Main">
-    <a href="index.html" data-p="index">Home</a><a href="shop.html" data-p="shop">Shop</a><a href="about.html" data-p="about">About</a><a href="guide.html" data-p="guide">Hair Guide</a><a href="care.html" data-p="care">Customer Care</a>
+    <a href="/" data-p="index">Home</a><a href="/shop" data-p="shop">Shop</a><a href="/about" data-p="about">About</a><a href="/guide" data-p="guide">Hair Guide</a><a href="/care" data-p="care">Customer Care</a>
   </nav>
   <div class="toast" id="toast" role="status" aria-live="polite" hidden>
     <div class="toast-img"><img id="toastImg" alt=""></div>
@@ -88,7 +88,7 @@
     <div class="done-g">
       <div class="card"><h3 class="lab">Your order</h3><div id="dItems"></div></div>
       <div class="card"><h3 class="lab">Delivering to</h3><div class="dl"><svg class="pi" viewBox="0 0 256 256" aria-hidden="true"><path d="M128,66a38,38,0,1,0,38,38A38,38,0,0,0,128,66Zm0,64a26,26,0,1,1,26-26A26,26,0,0,1,128,130Zm0-112a86.1,86.1,0,0,0-86,86c0,30.91,14.34,63.74,41.47,94.94a252.32,252.32,0,0,0,41.09,38,6,6,0,0,0,6.88,0,252.32,252.32,0,0,0,41.09-38c27.13-31.2,41.47-64,41.47-94.94A86.1,86.1,0,0,0,128,18Zm0,206.51C113,212.93,54,163.62,54,104a74,74,0,0,1,148,0C202,163.62,143,212.93,128,224.51Z"/></svg><div id="dAddr"></div></div><div class="dl"><svg class="pi" viewBox="0 0 256 256" aria-hidden="true"><path d="M253.57,117.78l-14-35a13.93,13.93,0,0,0-13-8.8H190V64a6,6,0,0,0-6-6H32A14,14,0,0,0,18,72V184a14,14,0,0,0,14,14H50.6a30,30,0,0,0,58.8,0h53.2a30,30,0,0,0,58.8,0H240a14,14,0,0,0,14-14V120A6,6,0,0,0,253.57,117.78ZM190,86h36.58a2,2,0,0,1,1.86,1.26L239.14,114H190ZM30,72a2,2,0,0,1,2-2H178v68H30ZM80,210a18,18,0,1,1,18-18A18,18,0,0,1,80,210Zm82.6-24H109.4a30,30,0,0,0-58.8,0H32a2,2,0,0,1-2-2V150H178v15.48A30.1,30.1,0,0,0,162.6,186ZM192,210a18,18,0,1,1,18-18A18,18,0,0,1,192,210Zm50-26a2,2,0,0,1-2,2H221.4A30.05,30.05,0,0,0,192,162c-.67,0-1.34,0-2,.07V126h52Z"/></svg><div id="dShip"></div></div>
-        <div class="done-b"><a class="btn w" href="care.html#account">Track order</a><a class="btn o w" href="shop.html">Continue shopping</a></div></div>
+        <div class="done-b"><a class="btn w" href="/care#account">Track order</a><a class="btn o w" href="/shop">Continue shopping</a></div></div>
     </div>
   </div>
 </section>
@@ -103,9 +103,9 @@
       </div>
     </div>
     <div class="foot-cols">
-      <div><h3>Shop</h3><a href="shop.html">Shop all</a><a href="product.html?k=amara">Amara Curls</a><a href="product.html?k=noa">Noa Straight</a><a href="product.html?k=moriah">Moriah Wave</a></div>
-      <div><h3>Help</h3><a href="care.html">Customer care</a><a href="care.html#faqs">FAQs</a><a href="care.html#delivery">Delivery</a><a href="care.html#returns">Returns</a></div>
-      <div><h3>TIARAE</h3><a href="about.html">About</a><a href="guide.html">Hair guide</a><a href="https://www.instagram.com/tiaraehairco/" target="_blank" rel="noopener">Instagram</a><button data-open="account">My account</button></div>
+      <div><h3>Shop</h3><a href="/shop">Shop all</a><a href="/product?k=amara">Amara Curls</a><a href="/product?k=noa">Noa Straight</a><a href="/product?k=moriah">Moriah Wave</a></div>
+      <div><h3>Help</h3><a href="/care">Customer care</a><a href="/care#faqs">FAQs</a><a href="/care#delivery">Delivery</a><a href="/care#returns">Returns</a></div>
+      <div><h3>TIARAE</h3><a href="/about">About</a><a href="/guide">Hair guide</a><a href="https://www.instagram.com/tiaraehairco/" target="_blank" rel="noopener">Instagram</a><button data-open="account">My account</button></div>
     </div>
   </div>
   <div class="wrap foot-b">
@@ -116,7 +116,7 @@
       <span class="pb verve" aria-label="Verve">Verve</span>
       <span class="pay-note">Secure checkout with Paystack</span>
     </div>
-    <span class="legal"><a href="care.html#privacy">Privacy</a><a href="care.html#terms">Terms</a></span>
+    <span class="legal"><a href="/care#privacy">Privacy</a><a href="/care#terms">Terms</a></span>
   </div>
 </footer>
 
@@ -190,8 +190,8 @@
   <p class="fine c" data-msg></p>
   <div id="acctMe" hidden></div>
   <div class="or"><span>or</span></div>
-  <a class="btn o w" href="checkout.html">Continue as a guest</a>
-  <p class="fine c">By continuing you agree to our <a href="care.html#terms">Terms</a> and <a href="care.html#privacy">Privacy policy</a>.</p>
+  <a class="btn o w" href="/checkout">Continue as a guest</a>
+  <p class="fine c">By continuing you agree to our <a href="/care#terms">Terms</a> and <a href="/care#privacy">Privacy policy</a>.</p>
 </div>
 
 <aside class="drawer" id="m-cart" role="dialog" aria-modal="true" aria-label="Cart and wishlist" hidden>

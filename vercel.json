@@ -1,8 +1,30 @@
 {
+  "cleanUrls": true,
   "redirects": [
     {
-      "source": "/admin.html",
+      "source": "/home",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/index",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/admin",
       "missing": [
+        {
+          "type": "host",
+          "value": "admin\\..*"
+        }
+      ],
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/admin",
+      "has": [
         {
           "type": "host",
           "value": "admin\\..*"
@@ -14,13 +36,27 @@
   ],
   "rewrites": [
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "admin\\..*"
+        }
+      ],
+      "destination": "/admin"
+    },
+    {
+      "source": "/",
+      "destination": "/home"
+    },
+    {
       "source": "/api/:route((?!main$).*)",
       "destination": "/api/main?route=:route"
     }
   ],
   "headers": [
     {
-      "source": "/admin.html",
+      "source": "/admin",
       "headers": [
         {
           "key": "X-Robots-Tag",

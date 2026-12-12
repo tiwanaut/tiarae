@@ -289,7 +289,7 @@ const ORDER_FIELDS = o => ({'first name': String(o.name || '').split(' ')[0], 'o
   address: `${o.name}, ${o.address}, ${o.area}, ${city(o.city)}`,
   'delivery time': o.city === 'lagos' ? 'Orders in Lagos are delivered within 24 to 48 hours.' : 'Orders to Ibadan take 2 to 5 working days.'});
 const SAMPLE = {'first name': 'Ada', 'order number': 'TH-10001', items: 'Amara Curls Black 24 inches × 6', discount: 'None', delivery: 'Free', total: '₦54,000',
-  address: 'Ada Obi, 12 Admiralty Way, Lekki, Lagos', 'delivery time': 'Orders in Lagos are delivered within 24 to 48 hours.', 'reset link': 'https://tiaraehair.com/reset.html', 'unsubscribe link': 'https://tiaraehair.com/unsubscribe'};
+  address: 'Ada Obi, 12 Admiralty Way, Lekki, Lagos', 'delivery time': 'Orders in Lagos are delivered within 24 to 48 hours.', 'reset link': 'https://tiaraehair.com/reset', 'unsubscribe link': 'https://tiaraehair.com/unsubscribe'};
 const KINDS = [['auto', 'Automatic'], ['customer', 'Customer'], ['list', 'Mailing list'], ['sent', 'Sent']];
 let mail = null, mailTab = 'customer';
 const loadMail = async () => { mail = await api('emails'); return mail; };
@@ -403,8 +403,8 @@ const setup = async () => { const d = await api('setup');
 };
 
 // ---------- preview: the shop in the side panel, showing unsaved wording while it is edited ----------
-const PREVIEW_PATH = {index: '/', shop: '/shop.html', product: '/product.html?k=amara', about: '/about.html', guide: '/guide.html', care: '/care.html', checkout: '/checkout.html', reset: '/reset.html', all: '/'};
-const PAGES = [['/', 'Home'], ['/shop.html', 'Shop'], ['/product.html?k=amara', 'Amara Curls'], ['/product.html?k=noa', 'Noa Straight'], ['/product.html?k=moriah', 'Moriah Wave'], ['/about.html', 'About'], ['/guide.html', 'Hair guide'], ['/care.html', 'Customer care'], ['/checkout.html', 'Checkout']];
+const PREVIEW_PATH = {index: '/', shop: '/shop', product: '/product?k=amara', about: '/about', guide: '/guide', care: '/care', checkout: '/checkout', reset: '/reset', all: '/'};
+const PAGES = [['/', 'Home'], ['/shop', 'Shop'], ['/product?k=amara', 'Amara Curls'], ['/product?k=noa', 'Noa Straight'], ['/product?k=moriah', 'Moriah Wave'], ['/about', 'About'], ['/guide', 'Hair guide'], ['/care', 'Customer care'], ['/checkout', 'Checkout']];
 let draft = null, dt;
 const sendDraft = c => { clearTimeout(dt); dt = setTimeout(() => { const f = $('#pvFrame'); if (f && f.contentWindow) f.contentWindow.postMessage({tiCopy: c}, SHOP); }, 150); };
 const preview = path => {
