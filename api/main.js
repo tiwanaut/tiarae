@@ -137,7 +137,7 @@ const routes = {
   'POST admin/login': async (req, res, body) => {
     const want = process.env.ADMIN_PASSWORD; if (!want) throw fail(503, 'ADMIN_PASSWORD is not set.');
     const a = Buffer.from(String(body.password || '')), b = Buffer.from(want);
-    if (a.length !== b.length || !L.crypto.timingSafeEqual(a, b)) { await new Promise(r => setTimeout(r, 800)); throw fail(401, 'That password is not right.'); }
+    if (a.length !== b.length || !L.crypto.timingSafeEqual(a, b)) { await new Promise(r => setTimeout(r, 800)); throw fail(401, 'Incorrect password'); }
     L.setCookie(res, 'ti_a', L.token({admin: true}, 0.5), 0.5); return {ok: true}; },
   'POST admin/logout': async (req, res) => { L.setCookie(res, 'ti_a', '', 0); return {ok: true}; },
 
